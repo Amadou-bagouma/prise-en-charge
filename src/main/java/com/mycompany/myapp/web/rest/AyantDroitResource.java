@@ -219,7 +219,8 @@ public class AyantDroitResource {
     @PreAuthorize("hasAnyAuthority('" + ActionsConstants.AYANT_DROIT_CONSULTER + "', '" + AuthoritiesConstants.ADMIN + "')")
     public ResponseEntity<List<AyantDroitDTO>> getAllAyantDroits(
         AyantDroitCriteria criteria,
-        @org.springdoc.core.annotations.ParameterObject Pageable pageable
+        @org.springdoc.core.annotations.ParameterObject Pageable pageable,
+        @RequestParam(required = false) String matriculeAgent
     ) {
         LOG.debug("REST request to get AyantDroits by criteria: {}", criteria);
         // Un agent connecte a son espace ne voit que ce qui le concerne : le critere est impose
@@ -230,7 +231,7 @@ public class AyantDroitResource {
             criteria.setAgentId(siens);
         });
 
-        Page<AyantDroitDTO> page = ayantDroitQueryService.findByCriteria(criteria, pageable);
+        Page<AyantDroitDTO> page = ayantDroitQueryService.findByCriteria(criteria, pageable, matriculeAgent);
         HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), page);
         return ResponseEntity.ok().headers(headers).body(page.getContent());
     }
@@ -243,7 +244,7 @@ public class AyantDroitResource {
      */
     @GetMapping("/count")
     @PreAuthorize("hasAnyAuthority('" + ActionsConstants.AYANT_DROIT_CONSULTER + "', '" + AuthoritiesConstants.ADMIN + "')")
-    public ResponseEntity<Long> countAyantDroits(AyantDroitCriteria criteria) {
+    public ResponseEntity<Long> countAyantDroits(AyantDroitCriteria criteria, @RequestParam(required = false) String matriculeAgent) {
         LOG.debug("REST request to count AyantDroits by criteria: {}", criteria);
         // Un agent connecte a son espace ne voit que ce qui le concerne : le critere est impose
         // ici, apres celui que l'appelant a pu envoyer, de sorte qu'il ne puisse pas l'elargir.
@@ -252,7 +253,7 @@ public class AyantDroitResource {
             siens.setEquals(sien);
             criteria.setAgentId(siens);
         });
-        return ResponseEntity.ok().body(ayantDroitQueryService.countByCriteria(criteria));
+        return ResponseEntity.ok().body(ayantDroitQueryService.countByCriteria(criteria, matriculeAgent));
     }
 
     /**

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 
 import { Alert, AlertError } from 'app/shared/alert';
+import { ConfirmService } from 'app/shared/confirm';
 import { IParametre } from './parametre.model';
 import { ParametreService } from './service/parametre.service';
 
@@ -47,6 +48,7 @@ export class Parametre {
   readonly images = signal<Record<string, string>>({});
 
   protected readonly parametreService = inject(ParametreService);
+  protected readonly confirmService = inject(ConfirmService);
 
   constructor() {
     this.charger();
@@ -73,22 +75,30 @@ export class Parametre {
   }
 
   enregistrer(parametre: IParametre): void {
-    this.enregistrement.set(parametre.id);
-    this.enregistre.set(null);
-    this.parametreService.update(parametre).subscribe({
-      next: misAJour => {
-        this.enregistrement.set(null);
-        this.enregistre.set(misAJour.id);
-        this.parametres.update(liste => liste.map(p => (p.id === misAJour.id ? { ...misAJour, valeurBinaire: null } : p)));
-        // Recharger l'aperçu après un dépôt : sans cela, l'écran montrerait l'image précédente,
-        // et l'on croirait le dépôt sans effet.
-        if (misAJour.valeurBinaireContentType) {
-          this.chargerImage(misAJour.code);
-        }
-      },
-      // Le refus — un nombre attendu, une valeur négative — est affiché par jhi-alert-error.
-      error: () => this.enregistrement.set(null),
-    });
+    this.confirmService
+      .confirmer({
+        titre: 'Enregistrer le paramètre',
+        message: `La nouvelle valeur du paramètre « ${parametre.libelle || parametre.code} » sera appliquée à l’application.`,
+        libelleConfirmer: 'Enregistrer',
+      })
+      .subscribe(() => {
+        this.enregistrement.set(parametre.id);
+        this.enregistre.set(null);
+        this.parametreService.update(parametre).subscribe({
+          next: misAJour => {
+            this.enregistrement.set(null);
+            this.enregistre.set(misAJour.id);
+            this.parametres.update(liste => liste.map(p => (p.id === misAJour.id ? { ...misAJour, valeurBinaire: null } : p)));
+            // Recharger l'aperçu après un dépôt : sans cela, l'écran montrerait l'image précédente,
+            // et l'on croirait le dépôt sans effet.
+            if (misAJour.valeurBinaireContentType) {
+              this.chargerImage(misAJour.code);
+            }
+          },
+          // Le refus — un nombre attendu, une valeur négative — est affiché par jhi-alert-error.
+          error: () => this.enregistrement.set(null),
+        });
+      });
   }
 
   /**

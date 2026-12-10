@@ -1,3 +1,4 @@
+@import '../../app/shared/select-search/select-search';
 @import 'bootstrap-variables';
 @import 'bootstrap/scss/functions';
 @import 'bootstrap/scss/variables';
@@ -238,11 +239,11 @@ angular-cli removes postcss-rtl processed inline css, processed rules must be ad
 App shell: vertical sidebar + content
 ========================================================================== */
 
-/* Mesures du design system : navigation 216 px, en-tête 52 px. */
+/* Mesures du design system : navigation 216 px, en-tête 60 px. */
 .app-shell {
   display: grid;
   grid-template-columns: 216px 1fr;
-  grid-template-rows: 52px 1fr;
+  grid-template-rows: 60px 1fr;
   grid-template-areas:
     'topbar topbar'
     'sidebar content';

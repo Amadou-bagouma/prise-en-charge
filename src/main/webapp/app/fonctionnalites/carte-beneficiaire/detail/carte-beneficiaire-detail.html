@@ -1,4 +1,4 @@
-@if (carteBeneficiaire(); as carte) {
+@if (carteAffichee(); as carte) {
   <div class="pec-ecran">
     <div class="pec-titre-ecran">
       <h1 data-cy="carteBeneficiaireDetailsHeading">Carte {{ carte.numeroCarte }}</h1>
@@ -11,6 +11,20 @@
 
     <jhi-alert-error />
     <jhi-alert />
+
+    <section class="pec-panneau">
+      <div class="pec-panneau__tete">
+        <span class="pec-panneau__titre">Circuit de validation</span>
+        <span class="pec-badge" [ngClass]="carte.statutValidation === 'VALIDEE' ? 'pec-badge--ok' : 'pec-badge--warn'">
+          <span class="pec-badge__pt"></span>{{ libelleValidation(carte) }}
+        </span>
+      </div>
+      <div class="pec-panneau__corps">
+        @if (carte.statutValidation !== 'VALIDEE') {
+          <p class="pec-muted">La carte ne peut être imprimée qu'après les deux visas DRH.</p>
+        }
+      </div>
+    </section>
 
     <section class="pec-panneau">
       <div class="pec-panneau__tete">
@@ -73,25 +87,36 @@
     </section>
 
     <div class="pec-dossier__actions">
-      <button
-        type="button"
-        [routerLink]="['/carte-beneficiaire', carte.id, 'print']"
-        class="pec-btn pec-btn--primaire"
-        data-cy="entityPrintButton"
-      >
-        <fa-icon class="pec-btn__ico" icon="print" />
-        <span>Imprimer la carte</span>
-      </button>
+      @if (peutValider()) {
+        <button type="button" (click)="valider()" class="pec-btn pec-btn--primaire" data-cy="validerCarte">
+          <fa-icon class="pec-btn__ico" icon="check" />
+          <span>Valider l’étape DRH</span>
+        </button>
+      }
 
-      <button
-        type="button"
-        [routerLink]="['/carte-beneficiaire', carte.id, 'edit']"
-        class="pec-btn pec-btn--secondaire"
-        data-cy="entityEditButton"
-      >
-        <fa-icon class="pec-btn__ico" icon="pencil-alt" />
-        <span jhiTranslate="entity.action.edit">Editer</span>
-      </button>
+      @if (peutImprimer()) {
+        <button
+          type="button"
+          [routerLink]="['/carte-beneficiaire', carte.id, 'print']"
+          class="pec-btn pec-btn--primaire"
+          data-cy="entityPrintButton"
+        >
+          <fa-icon class="pec-btn__ico" icon="print" />
+          <span>Imprimer la carte</span>
+        </button>
+      }
+
+      @if (peutModifier()) {
+        <button
+          type="button"
+          [routerLink]="['/carte-beneficiaire', carte.id, 'edit']"
+          class="pec-btn pec-btn--secondaire"
+          data-cy="entityEditButton"
+        >
+          <fa-icon class="pec-btn__ico" icon="pencil-alt" />
+          <span jhiTranslate="entity.action.edit">Editer</span>
+        </button>
+      }
 
       <button
         type="button"

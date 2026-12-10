@@ -8,6 +8,7 @@ import dayjs from 'dayjs/esm';
 
 import { DataUtils } from 'app/core/util/data-util.service';
 import { Alert, AlertError } from 'app/shared/alert';
+import { ConfirmService } from 'app/shared/confirm';
 import { FormatMediumDatePipe, FormatMediumDatetimePipe } from 'app/shared/date';
 import { ChangementStatutDialog, ResultatChangementStatut } from 'app/shared/statut/changement-statut-dialog';
 import { STATUTS_AYANT_DROIT, libelleStatut, tonStatut } from 'app/shared/statut/statuts';
@@ -106,7 +107,10 @@ export class AyantDroitDetail {
    * un rattachement que personne n'a contrôlé reviendrait à attester de ce qu'on ignore.
    */
   readonly peutEtablirCarte = computed(
-    () => this.statutValidation() === 'VALIDE' && this.accountService.hasAnyAuthority([Action.CARTE_CREER, Authority.ADMIN]),
+    () =>
+      this.statutValidation() === 'VALIDE' &&
+      this.accountService.hasAnyAuthority(Action.CARTE_CREER) &&
+      this.accountService.hasAnyAuthority(Authority.VALIDATEUR_DRH),
   );
 
   readonly carteEnCours = signal(false);
@@ -120,6 +124,7 @@ export class AyantDroitDetail {
   readonly carteValide = signal<ICarteBeneficiaire | null>(null);
   protected readonly ayantDroitService = inject(AyantDroitService);
   protected readonly modalService = inject(NgbModal);
+  protected readonly confirmService = inject(ConfirmService);
 
   private readonly ayantDroitRemplace = signal<IAyantDroit | null>(null);
 
@@ -174,7 +179,13 @@ export class AyantDroitDetail {
     if (!ayantDroit?.id) {
       return;
     }
-    this.ayantDroitService.valider(ayantDroit.id).subscribe(misAJour => this.ayantDroitRemplace.set(misAJour));
+    this.confirmService
+      .confirmer({
+        titre: 'Valider le rattachement',
+        message: `Vous confirmez que ${this.identite()} est bien rattaché à son agent.`,
+        libelleConfirmer: 'Valider le rattachement',
+      })
+      .subscribe(() => this.ayantDroitService.valider(ayantDroit.id!).subscribe(misAJour => this.ayantDroitRemplace.set(misAJour)));
   }
 
   /** Établit la carte de l'ayant droit, puis l'ouvre pour impression. */
@@ -206,15 +217,23 @@ export class AyantDroitDetail {
     if (!ayantDroit?.id || this.carteEnCours()) {
       return;
     }
-    this.carteEnCours.set(true);
-    this.carteService.generer('AYANT_DROIT', ayantDroit.id).subscribe({
-      next: carte => {
-        this.carteEnCours.set(false);
-        this.carteValide.set(carte);
-        void this.routeur.navigate(['/carte-beneficiaire', carte.id, 'print']);
-      },
-      error: () => this.carteEnCours.set(false),
-    });
+    this.confirmService
+      .confirmer({
+        titre: 'Établir la carte bénéficiaire',
+        message: `Une nouvelle carte sera créée pour ${this.identite()}. Son numéro et sa période de validité seront attribués automatiquement.`,
+        libelleConfirmer: 'Établir la carte',
+      })
+      .subscribe(() => {
+        this.carteEnCours.set(true);
+        this.carteService.generer('AYANT_DROIT', ayantDroit.id!).subscribe({
+          next: carte => {
+            this.carteEnCours.set(false);
+            this.carteValide.set(carte);
+            void this.routeur.navigate(['/carte-beneficiaire', carte.id, 'view']);
+          },
+          error: () => this.carteEnCours.set(false),
+        });
+      });
   }
 
   previousState(): void {

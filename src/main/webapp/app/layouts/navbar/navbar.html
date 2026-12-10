@@ -5,7 +5,7 @@
     (click)="isNavbarCollapsed.update(collapsed => !collapsed)"
     [attr.aria-expanded]="!isNavbarCollapsed()"
     aria-controls="appSidebar"
-    aria-label="Toggle navigation"
+    [attr.aria-label]="isNavbarCollapsed() ? 'Ouvrir le menu' : 'Fermer le menu'"
   >
     <fa-icon icon="bars" />
   </button>
@@ -42,7 +42,7 @@
 
     @if (languages.length > 1) {
       <div ngbDropdown class="topbar-dropdown" display="static" placement="bottom-end">
-        <button type="button" class="topbar-link" ngbDropdownToggle id="languagesnavBarDropdown">
+        <button type="button" class="topbar-link topbar-language" ngbDropdownToggle id="languagesnavBarDropdown">
           <fa-icon icon="flag" [fixedWidth]="true" />
           <span jhiTranslate="global.menu.language">Language</span>
         </button>

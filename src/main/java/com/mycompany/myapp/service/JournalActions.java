@@ -32,6 +32,8 @@ public class JournalActions {
 
     public static final String CIBLE_AYANT_DROIT = "AYANT_DROIT";
 
+    public static final String CIBLE_CARTE_BENEFICIAIRE = "CARTE_BENEFICIAIRE";
+
     private final HistoriqueActionRepository historiqueActionRepository;
 
     private final UserRepository userRepository;
@@ -49,7 +51,7 @@ public class JournalActions {
     }
 
     /**
-     * Trace une action portant sur un agent ou un ayant droit.
+     * Trace une action portant sur un agent, un ayant droit ou une carte bénéficiaire.
      *
      * <p>Sans auteur identifiable - un traitement de demarrage, par exemple - la trace est tout de
      * meme ecrite : mieux vaut savoir qu'une radiation a eu lieu sans savoir par qui, que de ne

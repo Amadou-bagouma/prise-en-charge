@@ -38,6 +38,9 @@ public interface CarteBeneficiaireService {
      */
     CarteBeneficiaireDTO dupliquer(Long carteId, String motif);
 
+    /** Valide l'etape courante de la carte avec le droit correspondant. */
+    CarteBeneficiaireDTO valider(Long carteId);
+
     /**
      * Save a carteBeneficiaire.
      *

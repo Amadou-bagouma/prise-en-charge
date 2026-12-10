@@ -1,84 +1,80 @@
-<div class="home-page">
-  <div class="home-header">
-    <div class="home-header-icon">
-      <fa-icon icon="heart-pulse" />
-    </div>
-    <h1>Caisse Nationale de Sécurité Sociale (CNSS)</h1>
-  </div>
-
-  <div class="home-hero">
-    <div class="home-welcome">
-      <h2>Bienvenue sur la gestion de prise en charge médicale</h2>
-
-      <p class="home-welcome-text">
-        Plateforme de gestion des demandes de prise en charge médicale&nbsp;: suivi des bénéficiaires, des agents et ayants droit, des
-        pièces justificatives et des tâches associées.
-      </p>
-    </div>
-
-    <div class="home-side">
+<main class="accueil">
+  <header class="accueil-entete">
+    <div>
+      <p class="accueil-entete__surtitre">Tableau de bord</p>
       @if (account(); as acc) {
-        <div class="home-side-card">
-          <div class="home-side-card-header">Espace personnel</div>
-          <p class="home-side-welcome">Bienvenue, {{ acc.firstName || acc.login }}.</p>
-        </div>
+        <h1>Bonjour{{ acc.firstName ? ', ' + acc.firstName : '' }}</h1>
+        <p class="accueil-entete__texte">Voici les éléments qui nécessitent votre attention.</p>
       } @else {
-        <div class="home-side-card">
-          <div class="home-side-card-header">Système d'Informations Métiers</div>
-          <p class="home-side-welcome">Accédez à votre espace pour gérer les demandes de prise en charge médicale.</p>
-          <button type="button" class="btn btn-accent home-connect-button" (click)="login()">
-            <fa-icon icon="sign-in-alt" />&nbsp;Se connecter
-          </button>
-        </div>
+        <h1>Prise en charge médicale</h1>
+        <p class="accueil-entete__texte">Connectez-vous pour consulter les dossiers et les indicateurs de votre activité.</p>
       }
     </div>
-  </div>
+    @if (!account()) {
+      <button type="button" class="accueil-bouton" (click)="login()">
+        <fa-icon icon="sign-in-alt" aria-hidden="true" />
+        <span>Se connecter</span>
+      </button>
+    }
+  </header>
 
   @if (account()) {
-    <div class="home-quick-links">
-      <!--<a class="home-quick-link" routerLink="/demande-prise-en-charge/new">
-        <fa-icon icon="plus" />
-        <span>Nouvelle demande</span>
-      </a>-->
-
-      <a class="home-quick-link" routerLink="/demande-prise-en-charge">
-        <fa-icon icon="clipboard-list" />
-        <span>Demandes de prise en charge</span>
-      </a>
-
-      <a class="home-quick-link" routerLink="/tache">
-        <fa-icon icon="tasks" />
-        <span>Mes tâches</span>
-      </a>
-
-      <a class="home-quick-link" routerLink="/notification">
-        <fa-icon icon="bell" />
-        <span>Notifications</span>
-      </a>
-
-      <a class="home-quick-link" routerLink="/agent">
-        <fa-icon icon="users" />
-        <span>Agents</span>
-      </a>
-
-      <!-- <a class="home-quick-link" routerLink="/ayant-droit">
-        <fa-icon icon="user-plus" />
-        <span>Ayants droit</span>
-      </a>-->
-
-      @if (voitReferentiel()) {
-        <a class="home-quick-link" routerLink="/etablissement-sante">
-          <fa-icon icon="hospital" />
-          <span>Établissements de santé</span>
+    <section class="accueil-statistiques" aria-label="Indicateurs de votre activité">
+      @if (peutVoirDemandes()) {
+        <a class="accueil-stat" routerLink="/demande-prise-en-charge">
+          <span class="accueil-stat__icone accueil-stat__icone--bleu" aria-hidden="true"><fa-icon icon="clipboard-list" /></span>
+          <span class="accueil-stat__libelle">Demandes à traiter</span>
+          <strong class="accueil-stat__valeur">{{ chargeTravail.demandes() ?? '—' }}</strong>
+          <span class="accueil-stat__detail">Dans votre périmètre</span>
+          <fa-icon class="accueil-stat__fleche" icon="chevron-right" aria-hidden="true" />
         </a>
       }
+      @if (peutVoirTaches()) {
+        <a class="accueil-stat" routerLink="/tache">
+          <span class="accueil-stat__icone accueil-stat__icone--ambre" aria-hidden="true"><fa-icon icon="tasks" /></span>
+          <span class="accueil-stat__libelle">Tâches ouvertes</span>
+          <strong class="accueil-stat__valeur">{{ chargeTravail.taches() ?? '—' }}</strong>
+          <span class="accueil-stat__detail">À suivre ou à terminer</span>
+          <fa-icon class="accueil-stat__fleche" icon="chevron-right" aria-hidden="true" />
+        </a>
+      }
+      @if (peutVoirNotifications()) {
+        <a class="accueil-stat" routerLink="/notification">
+          <span class="accueil-stat__icone accueil-stat__icone--vert" aria-hidden="true"><fa-icon icon="bell" /></span>
+          <span class="accueil-stat__libelle">Avis non lus</span>
+          <strong class="accueil-stat__valeur">{{ chargeTravail.notifications() ?? '—' }}</strong>
+          <span class="accueil-stat__detail">Nouveaux avis reçus</span>
+          <fa-icon class="accueil-stat__fleche" icon="chevron-right" aria-hidden="true" />
+        </a>
+      }
+    </section>
 
-      <a class="home-quick-link" routerLink="/piece-justificative">
-        <fa-icon icon="file-medical" />
-        <span>Pièces justificatives</span>
-      </a>
-    </div>
+    <section class="accueil-raccourcis" aria-labelledby="raccourcis-titre">
+      <div class="accueil-section-entete">
+        <div>
+          <p class="accueil-surtitre accueil-surtitre--bleu">Navigation</p>
+          <h2 id="raccourcis-titre">Accès rapides</h2>
+        </div>
+        <span class="accueil-section-entete__aide">Les rubriques dépendent de vos habilitations.</span>
+      </div>
+      @if (raccourcis().length) {
+        <div class="accueil-grille">
+          @for (raccourci of raccourcis(); track raccourci.route) {
+            <a class="accueil-carte" [routerLink]="raccourci.route">
+              <span [class]="'accueil-carte__icone ' + raccourci.couleur" aria-hidden="true"><fa-icon [icon]="raccourci.icone" /></span>
+              <span class="accueil-carte__texte"
+                ><strong>{{ raccourci.titre }}</strong
+                ><span>{{ raccourci.description }}</span></span
+              >
+              <fa-icon class="accueil-carte__fleche" icon="chevron-right" aria-hidden="true" />
+            </a>
+          }
+        </div>
+      } @else {
+        <div class="accueil-vide">Aucun accès métier n’est associé à votre profil. Contactez votre administrateur si nécessaire.</div>
+      }
+    </section>
   }
 
-  <div class="home-footer">Copyright © CNSS — Gestion de la prise en charge médicale</div>
-</div>
+  <footer class="accueil-pied"><span>CNSS Niger</span><span>Gestion de la prise en charge médicale</span></footer>
+</main>

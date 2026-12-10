@@ -1,104 +1,117 @@
 @if (carteBeneficiaire(); as carte) {
-  <div class="print-toolbar no-print">
-    <button type="button" (click)="previousState()" class="pec-btn pec-btn--discret">
-      <fa-icon class="pec-btn__ico" icon="arrow-left" />
-      <span jhiTranslate="entity.action.back">Retour</span>
-    </button>
+  @if (carte.statutValidation !== 'VALIDEE') {
+    <div class="pec-ecran">
+      <jhi-alert-error />
+      <div class="pec-alerte pec-alerte--warn" role="status">
+        La carte ne peut pas être imprimée avant la fin de ses deux validations DRH.
+      </div>
+      <button type="button" (click)="previousState()" class="pec-btn pec-btn--discret">
+        <fa-icon class="pec-btn__ico" icon="arrow-left" />
+        <span jhiTranslate="entity.action.back">Retour</span>
+      </button>
+    </div>
+  } @else {
+    <div class="print-toolbar no-print">
+      <button type="button" (click)="previousState()" class="pec-btn pec-btn--discret">
+        <fa-icon class="pec-btn__ico" icon="arrow-left" />
+        <span jhiTranslate="entity.action.back">Retour</span>
+      </button>
 
-    <button type="button" (click)="print()" class="pec-btn pec-btn--primaire" data-cy="imprimerCarte">
-      <fa-icon class="pec-btn__ico" icon="print" />
-      <span jhiTranslate="peccnssApp.carteBeneficiaire.print">Imprimer</span>
-    </button>
-  </div>
+      <button type="button" (click)="print()" class="pec-btn pec-btn--primaire" data-cy="imprimerCarte">
+        <fa-icon class="pec-btn__ico" icon="print" />
+        <span jhiTranslate="peccnssApp.carteBeneficiaire.print">Imprimer</span>
+      </button>
+    </div>
 
-  <!--
+    <!--
     Dit avant d'imprimer, pas après : une carte sortie au mauvais format se jette, et le PVC
     coûte. Le format est celui de l'impression, pas celui de l'écran.
   -->
-  <p class="print-aide no-print">
-    Carte PVC au format CR80 (85,6 × 54 mm) : page 1 le recto, page 2 le verso. Dans la fenêtre d'impression, choisissez l'<strong
-      >imprimante à cartes</strong
-    >, le format <strong>CR80</strong>, des marges <strong>nulles</strong>, l'échelle <strong>100 %</strong> et cochez
-    <strong>graphiques d'arrière-plan</strong> — sans quoi les aplats ne sont pas encrés. Activez le <strong>recto-verso</strong> dans les
-    préférences de l'imprimante si elle le permet ; sinon, imprimez la page 1, retournez la carte, puis la page 2.
-  </p>
+    <p class="print-aide no-print">
+      Carte PVC au format CR80 (85,6 × 54 mm) : page 1 le recto, page 2 le verso. Dans la fenêtre d'impression, choisissez l'<strong
+        >imprimante à cartes</strong
+      >, le format <strong>CR80</strong>, des marges <strong>nulles</strong>, l'échelle <strong>100 %</strong> et cochez
+      <strong>graphiques d'arrière-plan</strong> — sans quoi les aplats ne sont pas encrés. Activez le <strong>recto-verso</strong> dans les
+      préférences de l'imprimante si elle le permet ; sinon, imprimez la page 1, retournez la carte, puis la page 2.
+    </p>
 
-  <div class="cartes">
-    <!-- ------------------------------------------------------------- recto -->
-    <div class="carte carte__face" data-cy="carteRecto">
-      <div class="carte__bandeau">
-        <span class="carte__logo"><img src="content/images/logo-cnss.png" alt="" /></span>
-        <div class="carte__institution">
-          <b>Caisse Nationale de Sécurité Sociale</b>
-          <span class="carte__titre">Carte de santé</span>
-          <span class="carte__numero">N° {{ carte.numeroCarte }}</span>
+    <div class="cartes">
+      <!-- ------------------------------------------------------------- recto -->
+      <div class="carte carte__face" data-cy="carteRecto">
+        <div class="carte__bandeau">
+          <span class="carte__logo"><img src="content/images/logo-cnss.png" alt="" /></span>
+          <div class="carte__institution">
+            <b>Caisse Nationale de Sécurité Sociale</b>
+            <span class="carte__titre">Carte de santé</span>
+            <span class="carte__numero">N° {{ carte.numeroCarte }}</span>
+          </div>
         </div>
-      </div>
 
-      <div class="carte__corps">
-        <div class="carte__identite">
-          <div class="carte__nom">{{ titulairePrenom() }} {{ titulaireNom() }}</div>
+        <div class="carte__corps">
+          <div class="carte__identite">
+            <div class="carte__nom">{{ titulairePrenom() }} {{ titulaireNom() }}</div>
 
-          <dl class="carte__infos">
-            @if (carte.typeBeneficiaire === 'AGENT') {
+            <dl class="carte__infos">
+              @if (carte.typeBeneficiaire === 'AGENT') {
+                <div>
+                  <dt>Fonction :</dt>
+                  <dd>{{ agent()?.fonction?.libelle }}</dd>
+                </div>
+              }
               <div>
-                <dt>Fonction :</dt>
-                <dd>{{ agent()?.fonction?.libelle }}</dd>
+                <dt>Né(e) le :</dt>
+                <dd>{{ dateNaissance() }}</dd>
               </div>
-            }
-            <div>
-              <dt>Né(e) le :</dt>
-              <dd>{{ dateNaissance() }}</dd>
-            </div>
-            <div>
-              <dt>Téléphone :</dt>
-              <dd>{{ telephone() }}</dd>
-            </div>
-            <div>
-              <dt>Validité :</dt>
-              <dd>{{ jour(carte.dateFinValidite) }}</dd>
-            </div>
-          </dl>
+              <div>
+                <dt>Téléphone :</dt>
+                <dd>{{ telephone() }}</dd>
+              </div>
+              <div>
+                <dt>Validité :</dt>
+                <dd>{{ jour(carte.dateFinValidite) }}</dd>
+              </div>
+            </dl>
+          </div>
+
+          @if (photo(); as photoValue) {
+            <img class="carte__photo" [src]="'data:' + photoContentType() + ';base64,' + photoValue" alt="" />
+          } @else {
+            <div class="carte__photo"></div>
+          }
         </div>
-
-        @if (photo(); as photoValue) {
-          <img class="carte__photo" [src]="'data:' + photoContentType() + ';base64,' + photoValue" alt="" />
-        } @else {
-          <div class="carte__photo"></div>
-        }
       </div>
-    </div>
 
-    <!-- ------------------------------------------------------------- verso -->
-    <div class="carte carte__face carte--verso" data-cy="carteVerso">
-      <p class="carte__appel">
-        En cas de perte ou de découverte,<br />
-        prière de la retourner à l'adresse suivante :
-      </p>
-      <p class="carte__adresse">
-        CNSS - Direction générale<br />
-        @if (telephoneDirection(); as tel) {
-          Tél : {{ tel }}<br />
-        }
-        @if (telephoneInfirmerie(); as tel) {
-          Flotte infirmerie du personnel : {{ tel }}
-        }
-      </p>
+      <!-- ------------------------------------------------------------- verso -->
+      <div class="carte carte__face carte--verso" data-cy="carteVerso">
+        <p class="carte__appel">
+          En cas de perte ou de découverte,<br />
+          prière de la retourner à l'adresse suivante :
+        </p>
+        <p class="carte__adresse">
+          CNSS - Direction générale<br />
+          @if (telephoneDirection(); as tel) {
+            Tél : {{ tel }}<br />
+          }
+          @if (telephoneInfirmerie(); as tel) {
+            Flotte infirmerie du personnel : {{ tel }}
+          }
+        </p>
 
-      <!--
+        <!--
         La signature fait de l'imprimé une pièce de l'institution, et le nom l'accompagne : une
         signature seule ne se lit pas. L'emplacement reste vide si rien n'a été déposé au
         référentiel — bloquer l'impression pour cela priverait l'agent de sa carte.
       -->
-      <div class="carte__directeur">
-        <span class="carte__qualite">Le Directeur général</span>
-        @if (signature(); as image) {
-          <img [src]="image" alt="" />
-        }
-        @if (nomDirecteur(); as nom) {
-          <span class="carte__signataire">{{ nom }}</span>
-        }
+        <div class="carte__directeur">
+          <span class="carte__qualite">Le Directeur général</span>
+          @if (signature(); as image) {
+            <img [src]="image" alt="" />
+          }
+          @if (nomDirecteur(); as nom) {
+            <span class="carte__signataire">{{ nom }}</span>
+          }
+        </div>
       </div>
     </div>
-  </div>
+  }
 }

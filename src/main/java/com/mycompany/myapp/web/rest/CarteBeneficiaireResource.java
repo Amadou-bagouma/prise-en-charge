@@ -85,7 +85,15 @@ public class CarteBeneficiaireResource {
      * @return {@link ResponseEntity} avec le statut {@code 201 (Created)} et la carte etablie.
      */
     @PostMapping("/generer")
-    @PreAuthorize("hasAnyAuthority('" + ActionsConstants.CARTE_CREER + "', '" + AuthoritiesConstants.ADMIN + "')")
+    @PreAuthorize(
+        "hasAuthority('" +
+            AuthoritiesConstants.VALIDATEUR_DRH +
+            "') and hasAnyAuthority('" +
+            ActionsConstants.CARTE_CREER +
+            "', '" +
+            AuthoritiesConstants.ADMIN +
+            "')"
+    )
     public ResponseEntity<CarteBeneficiaireDTO> genererCarteBeneficiaire(
         @RequestParam("typeBeneficiaire") TypeBeneficiaire typeBeneficiaire,
         @RequestParam("beneficiaireId") Long beneficiaireId
@@ -105,7 +113,15 @@ public class CarteBeneficiaireResource {
      * @return {@link ResponseEntity} avec le statut {@code 201 (Created)} et le duplicata.
      */
     @PostMapping("/{id}/duplicata")
-    @PreAuthorize("hasAnyAuthority('" + ActionsConstants.CARTE_CREER + "', '" + AuthoritiesConstants.ADMIN + "')")
+    @PreAuthorize(
+        "hasAuthority('" +
+            AuthoritiesConstants.VALIDATEUR_DRH +
+            "') and hasAnyAuthority('" +
+            ActionsConstants.CARTE_CREER +
+            "', '" +
+            AuthoritiesConstants.ADMIN +
+            "')"
+    )
     public ResponseEntity<CarteBeneficiaireDTO> dupliquerCarteBeneficiaire(@PathVariable("id") Long id, @RequestParam("motif") String motif)
         throws URISyntaxException {
         LOG.debug("REST request to duplicate CarteBeneficiaire {}", id);
@@ -115,8 +131,24 @@ public class CarteBeneficiaireResource {
             .body(duplicata);
     }
 
+    /** {@code POST /carte-beneficiaires/:id/valider} : valide l'etape de workflow courante. */
+    @PostMapping("/{id}/valider")
+    @PreAuthorize("hasAnyAuthority('" + ActionsConstants.CARTE_VALIDER_DRH_1 + "', '" + ActionsConstants.CARTE_VALIDER_DRH_2 + "')")
+    public ResponseEntity<CarteBeneficiaireDTO> validerCarteBeneficiaire(@PathVariable("id") Long id) {
+        LOG.debug("REST request to validate CarteBeneficiaire : {}", id);
+        return ResponseEntity.ok(carteBeneficiaireService.valider(id));
+    }
+
     @PostMapping("")
-    @PreAuthorize("hasAnyAuthority('" + ActionsConstants.CARTE_CREER + "', '" + AuthoritiesConstants.ADMIN + "')")
+    @PreAuthorize(
+        "hasAuthority('" +
+            AuthoritiesConstants.VALIDATEUR_DRH +
+            "') and hasAnyAuthority('" +
+            ActionsConstants.CARTE_CREER +
+            "', '" +
+            AuthoritiesConstants.ADMIN +
+            "')"
+    )
     public ResponseEntity<CarteBeneficiaireDTO> createCarteBeneficiaire(@Valid @RequestBody CarteBeneficiaireDTO carteBeneficiaireDTO)
         throws URISyntaxException {
         LOG.debug("REST request to save CarteBeneficiaire : {}", carteBeneficiaireDTO);
@@ -208,10 +240,22 @@ public class CarteBeneficiaireResource {
      * @return the {@link ResponseEntity} with status {@code 200 (OK)} and the list of Carte Beneficiaires in body.
      */
     @GetMapping("")
-    @PreAuthorize("hasAnyAuthority('" + ActionsConstants.CARTE_CONSULTER + "', '" + AuthoritiesConstants.ADMIN + "')")
+    @PreAuthorize(
+        "hasAnyAuthority('" +
+            ActionsConstants.CARTE_CONSULTER +
+            "', '" +
+            ActionsConstants.CARTE_VALIDER_DRH_1 +
+            "', '" +
+            ActionsConstants.CARTE_VALIDER_DRH_2 +
+            "', '" +
+            AuthoritiesConstants.ADMIN +
+            "')"
+    )
     public ResponseEntity<List<CarteBeneficiaireDTO>> getAllCarteBeneficiaires(
         CarteBeneficiaireCriteria criteria,
-        @org.springdoc.core.annotations.ParameterObject Pageable pageable
+        @org.springdoc.core.annotations.ParameterObject Pageable pageable,
+        @RequestParam(required = false) String validite,
+        @RequestParam(required = false) String statutValidation
     ) {
         LOG.debug("REST request to get CarteBeneficiaires by criteria: {}", criteria);
         // Un agent connecte a son espace ne voit que ce qui le concerne : le critere est impose
@@ -222,7 +266,7 @@ public class CarteBeneficiaireResource {
             criteria.setAgentId(siens);
         });
 
-        Page<CarteBeneficiaireDTO> page = carteBeneficiaireQueryService.findByCriteria(criteria, pageable);
+        Page<CarteBeneficiaireDTO> page = carteBeneficiaireQueryService.findByCriteria(criteria, pageable, validite, statutValidation);
         HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), page);
         return ResponseEntity.ok().headers(headers).body(page.getContent());
     }
@@ -234,8 +278,22 @@ public class CarteBeneficiaireResource {
      * @return the {@link ResponseEntity} with status {@code 200 (OK)} and the count in body.
      */
     @GetMapping("/count")
-    @PreAuthorize("hasAnyAuthority('" + ActionsConstants.CARTE_CONSULTER + "', '" + AuthoritiesConstants.ADMIN + "')")
-    public ResponseEntity<Long> countCarteBeneficiaires(CarteBeneficiaireCriteria criteria) {
+    @PreAuthorize(
+        "hasAnyAuthority('" +
+            ActionsConstants.CARTE_CONSULTER +
+            "', '" +
+            ActionsConstants.CARTE_VALIDER_DRH_1 +
+            "', '" +
+            ActionsConstants.CARTE_VALIDER_DRH_2 +
+            "', '" +
+            AuthoritiesConstants.ADMIN +
+            "')"
+    )
+    public ResponseEntity<Long> countCarteBeneficiaires(
+        CarteBeneficiaireCriteria criteria,
+        @RequestParam(required = false) String validite,
+        @RequestParam(required = false) String statutValidation
+    ) {
         LOG.debug("REST request to count CarteBeneficiaires by criteria: {}", criteria);
         // Un agent connecte a son espace ne voit que ce qui le concerne : le critere est impose
         // ici, apres celui que l'appelant a pu envoyer, de sorte qu'il ne puisse pas l'elargir.
@@ -244,7 +302,7 @@ public class CarteBeneficiaireResource {
             siens.setEquals(sien);
             criteria.setAgentId(siens);
         });
-        return ResponseEntity.ok().body(carteBeneficiaireQueryService.countByCriteria(criteria));
+        return ResponseEntity.ok().body(carteBeneficiaireQueryService.countByCriteria(criteria, validite, statutValidation));
     }
 
     /**
@@ -254,7 +312,17 @@ public class CarteBeneficiaireResource {
      * @return the {@link ResponseEntity} with status {@code 200 (OK)} and with body the carteBeneficiaireDTO, or with status {@code 404 (Not Found)}.
      */
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyAuthority('" + ActionsConstants.CARTE_CONSULTER + "', '" + AuthoritiesConstants.ADMIN + "')")
+    @PreAuthorize(
+        "hasAnyAuthority('" +
+            ActionsConstants.CARTE_CONSULTER +
+            "', '" +
+            ActionsConstants.CARTE_VALIDER_DRH_1 +
+            "', '" +
+            ActionsConstants.CARTE_VALIDER_DRH_2 +
+            "', '" +
+            AuthoritiesConstants.ADMIN +
+            "')"
+    )
     public ResponseEntity<CarteBeneficiaireDTO> getCarteBeneficiaire(@PathVariable("id") Long id) {
         LOG.debug("REST request to get CarteBeneficiaire : {}", id);
         // Une adresse tapee a la main ne doit pas ouvrir la fiche d'un autre.

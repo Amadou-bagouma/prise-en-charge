@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="20261209090000-1" author="codex">
+        <!-- Les cartes déjà émises restent valides ; seules les nouvelles entrent dans le circuit. -->
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="carte_beneficiaire" columnName="statut_validation"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="carte_beneficiaire">
+            <column name="statut_validation" type="varchar(40)" defaultValue="VALIDEE">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+    <changeSet id="20261209090000-1b" author="codex">
+        <!-- Répare aussi une colonne créée hors du suivi Liquibase (par exemple manuellement). -->
+        <update tableName="carte_beneficiaire">
+            <column name="statut_validation" value="VALIDEE"/>
+            <where>statut_validation IS NULL</where>
+        </update>
+        <addDefaultValue tableName="carte_beneficiaire" columnName="statut_validation" columnDataType="varchar(40)" defaultValue="VALIDEE"/>
+        <addNotNullConstraint tableName="carte_beneficiaire" columnName="statut_validation" columnDataType="varchar(40)"/>
+    </changeSet>
+    <changeSet id="20261209090000-2" author="codex">
+        <sql>
+            INSERT INTO jhi_authority(name)
+            SELECT 'ROLE_CARTE_VALIDER_DRH_1'
+            WHERE NOT EXISTS (SELECT 1 FROM jhi_authority WHERE name = 'ROLE_CARTE_VALIDER_DRH_1')
+        </sql>
+        <sql>
+            INSERT INTO jhi_authority(name)
+            SELECT 'ROLE_CARTE_VALIDER_DRH_2'
+            WHERE NOT EXISTS (SELECT 1 FROM jhi_authority WHERE name = 'ROLE_CARTE_VALIDER_DRH_2')
+        </sql>
+    </changeSet>
+    <changeSet id="20261209090000-3" author="codex">
+        <sql>INSERT INTO jhi_authority(name) SELECT 'ROLE_CARTE_CREER' WHERE NOT EXISTS (SELECT 1 FROM jhi_authority WHERE name = 'ROLE_CARTE_CREER')</sql>
+        <sql>
+            INSERT INTO rel_profil__authority(profil_id, authority_name)
+            SELECT p.id, 'ROLE_CARTE_CREER' FROM profil p
+            WHERE p.nom = 'Validateur DRH'
+              AND NOT EXISTS (
+                  SELECT 1 FROM rel_profil__authority r
+                  WHERE r.profil_id = p.id AND r.authority_name = 'ROLE_CARTE_CREER'
+              )
+        </sql>
+    </changeSet>
+</databaseChangeLog>

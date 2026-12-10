@@ -8,6 +8,7 @@ import dayjs from 'dayjs/esm';
 
 import { fontAwesomeIcons } from './config/font-awesome-icons';
 import Main from './layouts/main/main';
+import { activerRechercheDansLesSelecteurs } from './shared/select-search/select-search';
 
 @Component({
   selector: 'jhi-app',
@@ -22,5 +23,6 @@ export default class App {
     registerLocaleData(locale);
     this.iconLibrary.addIcons(...fontAwesomeIcons);
     this.dpConfig.minDate = { year: dayjs().subtract(100, 'year').year(), month: 1, day: 1 };
+    activerRechercheDansLesSelecteurs();
   }
 }

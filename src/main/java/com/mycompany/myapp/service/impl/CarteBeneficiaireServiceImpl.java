@@ -5,10 +5,13 @@ import com.mycompany.myapp.domain.AyantDroit;
 import com.mycompany.myapp.domain.CarteBeneficiaire;
 import com.mycompany.myapp.domain.enumeration.LienParente;
 import com.mycompany.myapp.domain.enumeration.StatutValidationAyantDroit;
+import com.mycompany.myapp.domain.enumeration.StatutValidationCarte;
 import com.mycompany.myapp.domain.enumeration.TypeBeneficiaire;
 import com.mycompany.myapp.repository.AgentRepository;
 import com.mycompany.myapp.repository.AyantDroitRepository;
 import com.mycompany.myapp.repository.CarteBeneficiaireRepository;
+import com.mycompany.myapp.security.ActionsConstants;
+import com.mycompany.myapp.security.SecurityUtils;
 import com.mycompany.myapp.service.CarteBeneficiaireService;
 import com.mycompany.myapp.service.JournalActions;
 import com.mycompany.myapp.service.Parametres;
@@ -23,6 +26,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -129,6 +133,7 @@ public class CarteBeneficiaireServiceImpl implements CarteBeneficiaireService {
         carte.setDateEmission(aujourdhui);
         carte.setDateDebutValidite(aujourdhui);
         carte.setDateFinValidite(aujourdhui.plusYears(validiteAnnees()));
+        carte.setStatutValidation(StatutValidationCarte.EN_ATTENTE_VALIDATION_DRH_1);
         return carteBeneficiaireMapper.toDto(carteBeneficiaireRepository.save(carte));
     }
 
@@ -154,10 +159,13 @@ public class CarteBeneficiaireServiceImpl implements CarteBeneficiaireService {
             );
         }
 
-        // La carte perdue cesse d'etre valable aujourd'hui. Elle n'est pas supprimee : elle a pu
-        // servir, et son numero doit rester reconnaissable si elle reapparait.
-        perdue.setDateFinValidite(aujourdhui);
-        carteBeneficiaireRepository.save(perdue);
+        if (perdue.getStatutValidation() != StatutValidationCarte.VALIDEE) {
+            throw new BadRequestAlertException(
+                "Seule une carte validee peut etre remplacee par duplicata",
+                ENTITY_NAME,
+                "duplicata.nonvalidee"
+            );
+        }
 
         CarteBeneficiaire duplicata = new CarteBeneficiaire();
         duplicata.setTypeBeneficiaire(perdue.getTypeBeneficiaire());
@@ -168,6 +176,7 @@ public class CarteBeneficiaireServiceImpl implements CarteBeneficiaireService {
         duplicata.setDateEmission(aujourdhui);
         duplicata.setDateDebutValidite(aujourdhui);
         duplicata.setDateFinValidite(terme);
+        duplicata.setStatutValidation(StatutValidationCarte.EN_ATTENTE_VALIDATION_DRH_1);
         duplicata = carteBeneficiaireRepository.save(duplicata);
 
         boolean surAyantDroit = perdue.getAyantDroit() != null;
@@ -175,22 +184,78 @@ public class CarteBeneficiaireServiceImpl implements CarteBeneficiaireService {
             surAyantDroit ? JournalActions.CIBLE_AYANT_DROIT : JournalActions.CIBLE_AGENT,
             surAyantDroit ? perdue.getAyantDroit().getId() : perdue.getAgent() == null ? null : perdue.getAgent().getId(),
             "DUPLICATA_CARTE",
-            "Carte %s remplacee par %s. Motif : %s".formatted(perdue.getNumeroCarte(), duplicata.getNumeroCarte(), motif)
+            "Duplicata de la carte %s cree sous le numero %s. Motif : %s".formatted(
+                perdue.getNumeroCarte(),
+                duplicata.getNumeroCarte(),
+                motif
+            )
         );
         return carteBeneficiaireMapper.toDto(duplicata);
     }
 
+    @Override
+    public CarteBeneficiaireDTO valider(Long carteId) {
+        CarteBeneficiaire carte = carteBeneficiaireRepository
+            .findById(carteId)
+            .orElseThrow(() -> new BadRequestAlertException("Cette carte n'existe pas", ENTITY_NAME, "idnotfound"));
+        StatutValidationCarte suivant;
+        String droit;
+        String action;
+        switch (carte.getStatutValidation()) {
+            case EN_ATTENTE_VALIDATION_DRH_1 -> {
+                droit = ActionsConstants.CARTE_VALIDER_DRH_1;
+                suivant = StatutValidationCarte.EN_ATTENTE_VALIDATION_DRH_2;
+                action = "VALIDATION_CARTE_DRH_1";
+            }
+            case EN_ATTENTE_VALIDATION_DRH_2 -> {
+                droit = ActionsConstants.CARTE_VALIDER_DRH_2;
+                suivant = StatutValidationCarte.VALIDEE;
+                action = "VALIDATION_CARTE_DRH_2";
+            }
+            default -> throw new BadRequestAlertException(
+                "Cette carte a deja recu ses deux validations",
+                ENTITY_NAME,
+                "validation.dejaeffectuee"
+            );
+        }
+        if (!SecurityUtils.hasCurrentUserAnyOfAuthorities(droit)) {
+            throw new AccessDeniedException("L'utilisateur courant n'a pas l'autorite " + droit);
+        }
+        carte.setStatutValidation(suivant);
+        carte = carteBeneficiaireRepository.save(carte);
+        journal.surBeneficiaire(
+            JournalActions.CIBLE_CARTE_BENEFICIAIRE,
+            carte.getId(),
+            action,
+            "Carte " + carte.getNumeroCarte() + " : " + suivant.name()
+        );
+        return carteBeneficiaireMapper.toDto(carte);
+    }
+
     /**
-     * Refuse d'etablir une seconde carte tant que la precedente court.
+     * Refuse d'etablir une seconde carte tant que la precedente est en cours de validation
+     * ou validee et encore en cours de validite.
      *
      * <p>Deux cartes valides pour la meme personne, c'est un doublon qui circule : celle qu'on
-     * presente au guichet n'est plus forcement celle que l'application connait. Une carte
-     * perdue se remplace en abregeant la premiere, geste qui laisse une trace.
+     * presente au guichet n'est plus forcement celle que l'application connait.
      */
     private void exigerAucuneCarteValide(List<CarteBeneficiaire> existantes) {
         LocalDate aujourdhui = LocalDate.now(ZoneId.systemDefault());
         existantes
             .stream()
+            .filter(carte -> carte.getStatutValidation() != StatutValidationCarte.VALIDEE)
+            .filter(carte -> carte.getDateFinValidite() != null && !carte.getDateFinValidite().isBefore(aujourdhui))
+            .findFirst()
+            .ifPresent(carte -> {
+                throw new BadRequestAlertException(
+                    "Une carte est deja en cours de validation : " + carte.getNumeroCarte(),
+                    ENTITY_NAME,
+                    "carte.validationencours"
+                );
+            });
+        existantes
+            .stream()
+            .filter(carte -> carte.getStatutValidation() == StatutValidationCarte.VALIDEE)
             .filter(carte -> carte.getDateFinValidite() != null && !carte.getDateFinValidite().isBefore(aujourdhui))
             .findFirst()
             .ifPresent(carte -> {
@@ -254,6 +319,7 @@ public class CarteBeneficiaireServiceImpl implements CarteBeneficiaireService {
     public CarteBeneficiaireDTO save(CarteBeneficiaireDTO carteBeneficiaireDTO) {
         LOG.debug("Request to save CarteBeneficiaire : {}", carteBeneficiaireDTO);
         CarteBeneficiaire carteBeneficiaire = carteBeneficiaireMapper.toEntity(carteBeneficiaireDTO);
+        carteBeneficiaire.setStatutValidation(StatutValidationCarte.EN_ATTENTE_VALIDATION_DRH_1);
         carteBeneficiaire = carteBeneficiaireRepository.save(carteBeneficiaire);
         return carteBeneficiaireMapper.toDto(carteBeneficiaire);
     }
@@ -261,7 +327,12 @@ public class CarteBeneficiaireServiceImpl implements CarteBeneficiaireService {
     @Override
     public CarteBeneficiaireDTO update(CarteBeneficiaireDTO carteBeneficiaireDTO) {
         LOG.debug("Request to update CarteBeneficiaire : {}", carteBeneficiaireDTO);
+        CarteBeneficiaire existante = carteBeneficiaireRepository
+            .findById(carteBeneficiaireDTO.getId())
+            .orElseThrow(() -> new BadRequestAlertException("Cette carte n'existe pas", ENTITY_NAME, "idnotfound"));
+        exigerCarteNonValidee(existante, "modifiee");
         CarteBeneficiaire carteBeneficiaire = carteBeneficiaireMapper.toEntity(carteBeneficiaireDTO);
+        carteBeneficiaire.setStatutValidation(StatutValidationCarte.EN_ATTENTE_VALIDATION_DRH_1);
         carteBeneficiaire = carteBeneficiaireRepository.save(carteBeneficiaire);
         return carteBeneficiaireMapper.toDto(carteBeneficiaire);
     }
@@ -273,7 +344,9 @@ public class CarteBeneficiaireServiceImpl implements CarteBeneficiaireService {
         return carteBeneficiaireRepository
             .findById(carteBeneficiaireDTO.getId())
             .map(existingCarteBeneficiaire -> {
+                exigerCarteNonValidee(existingCarteBeneficiaire, "modifiee");
                 carteBeneficiaireMapper.partialUpdate(existingCarteBeneficiaire, carteBeneficiaireDTO);
+                existingCarteBeneficiaire.setStatutValidation(StatutValidationCarte.EN_ATTENTE_VALIDATION_DRH_1);
 
                 return existingCarteBeneficiaire;
             })
@@ -295,6 +368,20 @@ public class CarteBeneficiaireServiceImpl implements CarteBeneficiaireService {
     @Override
     public void delete(Long id) {
         LOG.debug("Request to delete CarteBeneficiaire : {}", id);
-        carteBeneficiaireRepository.deleteById(id);
+        CarteBeneficiaire carte = carteBeneficiaireRepository
+            .findById(id)
+            .orElseThrow(() -> new BadRequestAlertException("Cette carte n'existe pas", ENTITY_NAME, "idnotfound"));
+        exigerCarteNonValidee(carte, "supprimee");
+        carteBeneficiaireRepository.delete(carte);
+    }
+
+    private void exigerCarteNonValidee(CarteBeneficiaire carte, String operation) {
+        if (carte.getStatutValidation() == StatutValidationCarte.VALIDEE) {
+            throw new BadRequestAlertException(
+                "Une carte validee ne peut plus etre " + operation,
+                ENTITY_NAME,
+                "carte.validee.nonmodifiable"
+            );
+        }
     }
 }

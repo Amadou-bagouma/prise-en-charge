@@ -35,7 +35,7 @@ const historiqueActionRoute: Routes = [
       historiqueAction: HistoriqueActionResolve,
     },
     data: {
-      authorities: [Action.HISTORIQUE_CONSULTER, Authority.ADMIN],
+      authorities: [Authority.ADMIN],
     },
     canActivate: [userRouteAccessService],
   },
@@ -46,7 +46,7 @@ const historiqueActionRoute: Routes = [
       historiqueAction: HistoriqueActionResolve,
     },
     data: {
-      authorities: [Action.HISTORIQUE_CONSULTER, Authority.ADMIN],
+      authorities: [Authority.ADMIN],
     },
     canActivate: [userRouteAccessService],
   },

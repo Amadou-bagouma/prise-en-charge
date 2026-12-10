@@ -13,7 +13,7 @@ const carteBeneficiaireRoute: Routes = [
     loadComponent: () => import('./list/carte-beneficiaire').then(m => m.CarteBeneficiaire),
     data: {
       defaultSort: `id,${ASC}`,
-      authorities: [Action.CARTE_CONSULTER, Authority.ADMIN],
+      authorities: [Action.CARTE_CONSULTER, Action.CARTE_VALIDER_DRH_1, Action.CARTE_VALIDER_DRH_2, Authority.ADMIN],
     },
     canActivate: [userRouteAccessService],
   },
@@ -24,7 +24,7 @@ const carteBeneficiaireRoute: Routes = [
       carteBeneficiaire: CarteBeneficiaireResolve,
     },
     data: {
-      authorities: [Action.CARTE_CONSULTER, Authority.ADMIN],
+      authorities: [Action.CARTE_CONSULTER, Action.CARTE_VALIDER_DRH_1, Action.CARTE_VALIDER_DRH_2, Authority.ADMIN],
     },
     canActivate: [userRouteAccessService],
   },
@@ -46,7 +46,7 @@ const carteBeneficiaireRoute: Routes = [
       carteBeneficiaire: CarteBeneficiaireResolve,
     },
     data: {
-      authorities: [Action.CARTE_CREER, Authority.ADMIN],
+      authorities: [Authority.VALIDATEUR_DRH],
     },
     canActivate: [userRouteAccessService],
   },

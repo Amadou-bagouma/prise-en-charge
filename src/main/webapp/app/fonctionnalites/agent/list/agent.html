@@ -14,8 +14,8 @@
       <input
         type="search"
         class="pec-champ__ctrl"
-        placeholder="Matricule"
-        aria-label="Rechercher un agent par son matricule"
+        placeholder="Nom, prénom ou matricule"
+        aria-label="Rechercher un agent par son nom, son prénom ou son matricule"
         data-cy="searchInput"
         [value]="searchTerm()"
         (input)="searchTerm.set($any($event.target).value)"
@@ -24,6 +24,51 @@
     </div>
 
     <jhi-filter [filters]="filters" />
+
+    @if (voitReferentiel()) {
+      <div>
+        <label class="visually-hidden" for="filtreFonctionAgent">Filtrer par fonction</label>
+        <select
+          id="filtreFonctionAgent"
+          class="pec-champ__ctrl"
+          [value]="valeurFiltre('fonctionId.equals')"
+          (change)="definirFiltre('fonctionId.equals', $any($event.target).value)"
+        >
+          <option value="">Toutes les fonctions</option>
+          @for (fonction of fonctions(); track fonction.id) {
+            <option [value]="fonction.id">{{ fonction.libelle }}</option>
+          }
+        </select>
+      </div>
+      <div>
+        <label class="visually-hidden" for="filtreDirectionAgent">Filtrer par direction</label>
+        <select
+          id="filtreDirectionAgent"
+          class="pec-champ__ctrl"
+          [value]="valeurFiltre('directionId.equals')"
+          (change)="definirFiltre('directionId.equals', $any($event.target).value)"
+        >
+          <option value="">Toutes les directions</option>
+          @for (direction of directions(); track direction.id) {
+            <option [value]="direction.id">{{ direction.nom }}</option>
+          }
+        </select>
+      </div>
+      <div>
+        <label class="visually-hidden" for="filtreGestionAgent">Filtrer par gestion</label>
+        <select
+          id="filtreGestionAgent"
+          class="pec-champ__ctrl"
+          [value]="valeurFiltre('gestionId.equals')"
+          (change)="definirFiltre('gestionId.equals', $any($event.target).value)"
+        >
+          <option value="">Toutes les gestions</option>
+          @for (gestion of gestions(); track gestion.id) {
+            <option [value]="gestion.id">{{ gestion.nom }}</option>
+          }
+        </select>
+      </div>
+    }
 
     <div class="pec-filtres__actions">
       <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" (click)="load()" [disabled]="isLoading()" data-cy="actualiser">

@@ -9,6 +9,7 @@ import { IAyantDroit } from 'app/fonctionnalites/ayant-droit/ayant-droit.model';
 import { AyantDroitService } from 'app/fonctionnalites/ayant-droit/service/ayant-droit.service';
 import { IParametre } from 'app/fonctionnalites/parametre/parametre.model';
 import { ParametreService } from 'app/fonctionnalites/parametre/service/parametre.service';
+import { AlertError } from 'app/shared/alert';
 import { TranslateDirective } from 'app/shared/language';
 import { ICarteBeneficiaire } from '../carte-beneficiaire.model';
 
@@ -16,7 +17,7 @@ import { ICarteBeneficiaire } from '../carte-beneficiaire.model';
   selector: 'jhi-carte-beneficiaire-print',
   templateUrl: './carte-beneficiaire-print.html',
   styleUrl: './carte-beneficiaire-print.scss',
-  imports: [FontAwesomeModule, TranslateDirective],
+  imports: [FontAwesomeModule, AlertError, TranslateDirective],
 })
 export class CarteBeneficiairePrint implements OnInit {
   readonly carteBeneficiaire = input<ICarteBeneficiaire | null>(null);
@@ -49,8 +50,11 @@ export class CarteBeneficiairePrint implements OnInit {
   private readonly ayantDroitService = inject(AyantDroitService);
 
   ngOnInit(): void {
-    this.chargerSignature();
     const carte = this.carteBeneficiaire();
+    if (carte?.statutValidation !== 'VALIDEE') {
+      return;
+    }
+    this.chargerSignature();
     const agentId = carte?.agent?.id;
     const ayantDroitId = carte?.ayantDroit?.id;
 
@@ -76,6 +80,9 @@ export class CarteBeneficiairePrint implements OnInit {
   }
 
   print(): void {
+    if (this.carteBeneficiaire()?.statutValidation !== 'VALIDEE') {
+      return;
+    }
     globalThis.print();
   }
 

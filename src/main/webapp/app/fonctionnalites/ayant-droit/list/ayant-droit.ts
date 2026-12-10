@@ -12,6 +12,7 @@ import { combineLatest, filter, map, tap } from 'rxjs';
 
 import { DEFAULT_SORT_DATA, ITEMS_PER_PAGE, ITEM_DELETED_EVENT, PAGE_HEADER, SORT, TOTAL_COUNT_RESPONSE_HEADER } from 'app/config';
 import { Alert, AlertError } from 'app/shared/alert';
+import { ConfirmService } from 'app/shared/confirm';
 import { HasAnyAuthorityDirective } from 'app/shared/auth';
 import { FormatMediumDatePipe } from 'app/shared/date';
 import { Filter, FilterOption, FilterOptions, IFilterOption, IFilterOptions } from 'app/shared/filter';
@@ -54,6 +55,7 @@ export class AyantDroit {
   sortState = sortStateSignal({});
   filters: IFilterOptions = new FilterOptions();
   readonly searchTerm = signal('');
+  readonly matriculeAgent = signal('');
   private readonly searchFilterName = 'nom.contains';
 
   readonly itemsPerPage = signal(ITEMS_PER_PAGE);
@@ -62,6 +64,7 @@ export class AyantDroit {
 
   readonly router = inject(Router);
   protected readonly ayantDroitService = inject(AyantDroitService);
+  protected readonly confirmService = inject(ConfirmService);
   // eslint-disable-next-line @typescript-eslint/member-ordering
   readonly isLoading = this.ayantDroitService.ayantDroitsResource.isLoading;
   protected readonly activatedRoute = inject(ActivatedRoute);
@@ -135,7 +138,14 @@ export class AyantDroit {
     if (!ayantDroit.id) {
       return;
     }
-    this.ayantDroitService.valider(ayantDroit.id).subscribe(() => this.load());
+    const identite = [ayantDroit.prenom, ayantDroit.nom].filter(Boolean).join(' ') || ayantDroit.codeAyantDroit || 'cet ayant droit';
+    this.confirmService
+      .confirmer({
+        titre: 'Valider le rattachement',
+        message: `Vous confirmez que ${identite} est bien rattaché à son agent.`,
+        libelleConfirmer: 'Valider le rattachement',
+      })
+      .subscribe(() => this.ayantDroitService.valider(ayantDroit.id!).subscribe(() => this.load()));
   }
 
   delete(ayantDroit: IAyantDroit): void {
@@ -175,6 +185,7 @@ export class AyantDroit {
     this.sortState.set(this.sortService.parseSortParam(params.get(SORT) ?? data[DEFAULT_SORT_DATA]));
     this.filters.initializeFromParams(params);
     this.searchTerm.set(this.filters.filterOptions.find(option => option.name === this.searchFilterName)?.values[0] ?? '');
+    this.matriculeAgent.set(params.get('matriculeAgent') ?? '');
   }
 
   protected fillComponentAttributesFromResponseBody(data: IAyantDroit[]): IAyantDroit[] {
@@ -196,6 +207,7 @@ export class AyantDroit {
     for (const filterOption of this.filters.filterOptions) {
       queryObject[filterOption.name] = filterOption.values;
     }
+    if (this.matriculeAgent().trim()) queryObject.matriculeAgent = this.matriculeAgent().trim();
     this.ayantDroitService.ayantDroitsParams.set(queryObject);
   }
 
@@ -204,6 +216,7 @@ export class AyantDroit {
       page,
       size: this.itemsPerPage(),
       sort: this.sortService.buildSortParam(sortState),
+      matriculeAgent: this.matriculeAgent().trim() || null,
     };
 
     if (filterOptions) {
