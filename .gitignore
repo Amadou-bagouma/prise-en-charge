@@ -151,3 +151,6 @@ Desktop.ini
 ######################
 coverage/
 .nyc_output/
+
+# Reglages locaux de chaque poste (base, mot de passe) : voir README, section « Base de donnees locale ».
+/config/
