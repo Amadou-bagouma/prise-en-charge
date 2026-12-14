@@ -37,7 +37,11 @@
 
       <div class="carte__corps">
         <div class="carte__identite">
-          <div class="carte__nom">{{ titulairePrenom() }} {{ titulaireNom() }}</div>
+          <!-- Nom puis prénom, chacun sur sa ligne : un nom composé ne se mélange pas au prénom. -->
+          <div class="carte__nom" data-cy="carteNom">
+            <span class="carte__nom-ligne"><span class="carte__nom-libelle">Nom :</span> {{ titulaireNom() }}</span>
+            <span class="carte__nom-ligne"><span class="carte__nom-libelle">Prénom :</span> {{ titulairePrenom() }}</span>
+          </div>
 
           <dl class="carte__infos">
             @if (carte.typeBeneficiaire === 'AGENT') {
@@ -56,7 +60,7 @@
             </div>
             <div>
               <dt>Validité :</dt>
-              <dd>{{ jour(carte.dateFinValidite) }}</dd>
+              <dd data-cy="carteValidite">du {{ jour(carte.dateDebutValidite) }} au {{ jour(carte.dateFinValidite) }}</dd>
             </div>
           </dl>
         </div>
@@ -81,7 +85,7 @@
           Tél : {{ tel }}<br />
         }
         @if (telephoneInfirmerie(); as tel) {
-          Flotte infirmerie du personnel : {{ tel }}
+          Flotte : {{ tel }}
         }
       </p>
 

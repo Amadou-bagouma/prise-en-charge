@@ -22,6 +22,7 @@ type AyantDroitFormGroupContent = {
   nom: FormControl<IAyantDroit['nom']>;
   prenom: FormControl<IAyantDroit['prenom']>;
   dateNaissance: FormControl<IAyantDroit['dateNaissance']>;
+  groupeSanguin: FormControl<IAyantDroit['groupeSanguin']>;
   lien: FormControl<IAyantDroit['lien']>;
   photo: FormControl<IAyantDroit['photo']>;
   photoContentType: FormControl<IAyantDroit['photoContentType']>;
@@ -56,6 +57,7 @@ export class AyantDroitFormService {
         validators: [Validators.required],
       }),
       dateNaissance: new FormControl(ayantDroitRawValue.dateNaissance),
+      groupeSanguin: new FormControl(ayantDroitRawValue.groupeSanguin ?? null),
       lien: new FormControl(ayantDroitRawValue.lien, {
         validators: [Validators.required],
       }),

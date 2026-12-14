@@ -16,6 +16,39 @@
     </p>
 
     <div class="jhi-form-grid">
+      @let lienRef = editForm.controls.lien;
+      <div class="jhi-field">
+        <label class="form-label" for="dialog_lien" jhiTranslate="peccnssApp.ayantDroit.lien">Lien</label>
+        <select class="form-control" name="lien" formControlName="lien" id="dialog_lien" data-cy="lien">
+          <option [ngValue]="null">{{ 'peccnssApp.LienParente.null' | translate }}</option>
+          @for (lienParente of lienParenteValues; track $index) {
+            <option [value]="lienParente">{{ 'peccnssApp.LienParente.' + lienParente | translate }}</option>
+          }
+        </select>
+        @if (lienRef.invalid && (lienRef.dirty || lienRef.touched) && lienRef.errors?.required) {
+          <small class="form-text text-danger" jhiTranslate="entity.validation.required">Ce champ est obligatoire.</small>
+        }
+      </div>
+
+      <div class="jhi-field">
+        <label class="form-label" for="dialog_codeAyantDroit" jhiTranslate="peccnssApp.ayantDroit.codeAyantDroit">Code</label>
+        <input
+          type="text"
+          class="form-control"
+          name="codeAyantDroit"
+          id="dialog_codeAyantDroit"
+          data-cy="codeAyantDroit"
+          formControlName="codeAyantDroit"
+          [readonly]="true"
+        />
+        <!-- Ce qui s'affiche est un aperçu : le code définitif est attribué par le serveur à
+             l'enregistrement, pour que deux saisies simultanées n'obtiennent pas le même. -->
+        <small class="form-text text-muted">
+          Attribué automatiquement : les 4 caractères du matricule, puis 2 pour un conjoint ou 3 pour un enfant (adopté compris), puis un
+          numéro d'ordre.
+        </small>
+      </div>
+
       @let nomRef = editForm.controls.nom;
       <div class="jhi-field">
         <label class="form-label" for="dialog_nom" jhiTranslate="peccnssApp.ayantDroit.nom">Nom</label>
@@ -30,20 +63,6 @@
         <label class="form-label" for="dialog_prenom" jhiTranslate="peccnssApp.ayantDroit.prenom">Prenom</label>
         <input type="text" class="form-control" name="prenom" id="dialog_prenom" data-cy="prenom" formControlName="prenom" />
         @if (prenomRef.invalid && (prenomRef.dirty || prenomRef.touched) && prenomRef.errors?.required) {
-          <small class="form-text text-danger" jhiTranslate="entity.validation.required">Ce champ est obligatoire.</small>
-        }
-      </div>
-
-      @let lienRef = editForm.controls.lien;
-      <div class="jhi-field">
-        <label class="form-label" for="dialog_lien" jhiTranslate="peccnssApp.ayantDroit.lien">Lien</label>
-        <select class="form-control" name="lien" formControlName="lien" id="dialog_lien" data-cy="lien">
-          <option [ngValue]="null">{{ 'peccnssApp.LienParente.null' | translate }}</option>
-          @for (lienParente of lienParenteValues; track $index) {
-            <option [value]="lienParente">{{ 'peccnssApp.LienParente.' + lienParente | translate }}</option>
-          }
-        </select>
-        @if (lienRef.invalid && (lienRef.dirty || lienRef.touched) && lienRef.errors?.required) {
           <small class="form-text text-danger" jhiTranslate="entity.validation.required">Ce champ est obligatoire.</small>
         }
       </div>
@@ -68,22 +87,13 @@
       </div>
 
       <div class="jhi-field">
-        <label class="form-label" for="dialog_codeAyantDroit" jhiTranslate="peccnssApp.ayantDroit.codeAyantDroit">Code</label>
-        <input
-          type="text"
-          class="form-control"
-          name="codeAyantDroit"
-          id="dialog_codeAyantDroit"
-          data-cy="codeAyantDroit"
-          formControlName="codeAyantDroit"
-          [readonly]="true"
-        />
-        <!-- Ce qui s'affiche est un aperçu : le code définitif est attribué par le serveur à
-             l'enregistrement, pour que deux saisies simultanées n'obtiennent pas le même. -->
-        <small class="form-text text-muted">
-          Attribué automatiquement : les 4 caractères du matricule, puis 2 pour un conjoint ou 3 pour un enfant (adopté ou en charge
-          compris), puis un numéro d'ordre.
-        </small>
+        <label class="form-label" for="dialog_groupeSanguin" jhiTranslate="peccnssApp.ayantDroit.groupeSanguin">Groupe sanguin</label>
+        <select class="form-control" name="groupeSanguin" formControlName="groupeSanguin" id="dialog_groupeSanguin" data-cy="groupeSanguin">
+          <option [ngValue]="null">—</option>
+          @for (gs of groupeSanguinValues; track gs) {
+            <option [value]="gs">{{ gs }}</option>
+          }
+        </select>
       </div>
 
       <div class="jhi-field">

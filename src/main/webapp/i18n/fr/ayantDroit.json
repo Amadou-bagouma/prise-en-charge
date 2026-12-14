@@ -21,6 +21,7 @@
       "nom": "Nom",
       "prenom": "Prénom",
       "dateNaissance": "Date de naissance",
+      "groupeSanguin": "Groupe sanguin",
       "lien": "Lien de parenté",
       "photo": "Photo",
       "agent": "Agent",

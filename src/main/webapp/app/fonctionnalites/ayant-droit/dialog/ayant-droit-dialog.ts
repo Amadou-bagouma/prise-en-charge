@@ -11,9 +11,11 @@ import { AlertService } from 'app/core/util/alert.service';
 import { DataUtils, FileLoadError } from 'app/core/util/data-util.service';
 import { IAgent } from 'app/fonctionnalites/agent/agent.model';
 import { LienParente } from 'app/fonctionnalites/enumerations/lien-parente.model';
+import { GROUPES_SANGUINS } from 'app/fonctionnalites/enumerations/groupe-sanguin.model';
 import { AlertError } from 'app/shared/alert';
 import { TranslateDirective } from 'app/shared/language';
 import { IAyantDroit, NewAyantDroit } from '../ayant-droit.model';
+import { preremplirNomEnfant } from '../nom-enfant';
 import { AyantDroitService } from '../service/ayant-droit.service';
 import { AyantDroitFormGroup, AyantDroitFormService } from '../update/ayant-droit-form.service';
 
@@ -46,7 +48,9 @@ export class AyantDroitDialog {
   agent!: IAgent;
 
   readonly isSaving = signal(false);
-  readonly lienParenteValues = Object.keys(LienParente);
+  // « Enfant en charge » n'est plus propose a la saisie. La valeur reste connue pour afficher d'eventuels anciens enregistrements.
+  readonly lienParenteValues = Object.keys(LienParente).filter(lien => lien !== 'ENFANT_EN_CHARGE');
+  readonly groupeSanguinValues = GROUPES_SANGUINS;
 
   protected readonly activeModal = inject(NgbActiveModal);
   protected readonly dataUtils = inject(DataUtils);
@@ -59,9 +63,18 @@ export class AyantDroitDialog {
   // eslint-disable-next-line @typescript-eslint/member-ordering
   readonly editForm: AyantDroitFormGroup = this.ayantDroitFormService.createAyantDroitFormGroup();
 
+  /** Nom repris de l'agent pour un enfant, tant qu'on ne l'a pas modifie a la main. */
+  private nomPrerempli: string | null = null;
+
   constructor() {
-    // Le lien seul fait varier le code : l'agent, lui, ne bougera pas de ce dialogue.
-    this.editForm.controls.lien.valueChanges.subscribe(() => this.rafraichirCodeSuggere());
+    // Le lien seul fait varier le code et le nom : l'agent, lui, ne bougera pas de ce dialogue.
+    this.editForm.controls.lien.valueChanges.subscribe(lien => {
+      this.rafraichirCodeSuggere();
+      this.nomPrerempli = preremplirNomEnfant(this.editForm.controls.nom, lien, this.agent, this.nomPrerempli);
+      if (lien === 'ENFANT') {
+        this.elementRef.nativeElement.querySelector('#dialog_prenom')?.focus();
+      }
+    });
   }
 
   annuler(): void {

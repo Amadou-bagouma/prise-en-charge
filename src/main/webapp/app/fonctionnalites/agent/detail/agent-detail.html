@@ -66,8 +66,11 @@
               <dt jhiTranslate="peccnssApp.agent.sexe">Sexe</dt>
               <dd>{{ agentRef.sexe ? ('peccnssApp.Sexe.' + agentRef.sexe | translate) : '—' }}</dd>
 
-              <dt jhiTranslate="peccnssApp.agent.groupe">Groupe</dt>
+              <dt jhiTranslate="peccnssApp.agent.groupe">Catégorie Socio Professionnelle</dt>
               <dd>{{ agentRef.groupe ? ('peccnssApp.GroupeAgent.' + agentRef.groupe | translate) : '—' }}</dd>
+
+              <dt jhiTranslate="peccnssApp.agent.groupeSanguin">Groupe sanguin</dt>
+              <dd>{{ agentRef.groupeSanguin || '—' }}</dd>
 
               <dt jhiTranslate="peccnssApp.agent.dateEmbauche">Date Embauche</dt>
               <dd class="pec-defs--mono">
@@ -79,6 +82,9 @@
 
               <dt jhiTranslate="peccnssApp.agent.telephone">Telephone</dt>
               <dd class="pec-defs--mono">{{ agentRef.telephone || '—' }}</dd>
+
+              <dt jhiTranslate="peccnssApp.agent.personneAContacter">Personnel à contacter en cas de problème</dt>
+              <dd>{{ agentRef.personneAContacter || '—' }}</dd>
 
               <dt jhiTranslate="peccnssApp.agent.fonction">Fonction</dt>
               <dd>{{ agentRef.fonction?.libelle || '—' }}</dd>

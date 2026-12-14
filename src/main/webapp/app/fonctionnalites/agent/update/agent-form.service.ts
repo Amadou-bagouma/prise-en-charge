@@ -27,6 +27,8 @@ type AgentFormGroupContent = {
   groupe: FormControl<IAgent['groupe']>;
   dateEmbauche: FormControl<IAgent['dateEmbauche']>;
   telephone: FormControl<IAgent['telephone']>;
+  personneAContacter: FormControl<IAgent['personneAContacter']>;
+  groupeSanguin: FormControl<IAgent['groupeSanguin']>;
   fonction: FormControl<IAgent['fonction']>;
   photo: FormControl<IAgent['photo']>;
   photoContentType: FormControl<IAgent['photoContentType']>;
@@ -69,6 +71,8 @@ export class AgentFormService {
       groupe: new FormControl(agentRawValue.groupe),
       dateEmbauche: new FormControl(agentRawValue.dateEmbauche),
       telephone: new FormControl(agentRawValue.telephone),
+      personneAContacter: new FormControl(agentRawValue.personneAContacter, { validators: [Validators.maxLength(255)] }),
+      groupeSanguin: new FormControl(agentRawValue.groupeSanguin ?? null),
       fonction: new FormControl(agentRawValue.fonction),
       photo: new FormControl(agentRawValue.photo),
       photoContentType: new FormControl(agentRawValue.photoContentType),

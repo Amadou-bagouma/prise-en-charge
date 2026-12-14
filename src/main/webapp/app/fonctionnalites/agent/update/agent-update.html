@@ -95,11 +95,27 @@
         </div>
 
         <div class="jhi-field">
-          <label class="form-label" for="field_groupe" jhiTranslate="peccnssApp.agent.groupe">Groupe</label>
+          <label class="form-label" for="field_groupe" jhiTranslate="peccnssApp.agent.groupe">Catégorie Socio Professionnelle</label>
           <select class="form-control" name="groupe" formControlName="groupe" id="field_groupe" data-cy="groupe">
             <option [ngValue]="null">{{ 'peccnssApp.GroupeAgent.null' | translate }}</option>
             @for (groupe of groupeAgentValues; track $index) {
               <option [value]="groupe">{{ 'peccnssApp.GroupeAgent.' + groupe | translate }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="jhi-field">
+          <label class="form-label" for="field_groupeSanguin" jhiTranslate="peccnssApp.agent.groupeSanguin">Groupe sanguin</label>
+          <select
+            class="form-control"
+            name="groupeSanguin"
+            formControlName="groupeSanguin"
+            id="field_groupeSanguin"
+            data-cy="groupeSanguin"
+          >
+            <option [ngValue]="null">—</option>
+            @for (gs of groupeSanguinValues; track gs) {
+              <option [value]="gs">{{ gs }}</option>
             }
           </select>
         </div>
@@ -124,6 +140,21 @@
         <div class="jhi-field">
           <label class="form-label" for="field_telephone" jhiTranslate="peccnssApp.agent.telephone">Telephone</label>
           <input type="text" class="form-control" name="telephone" id="field_telephone" data-cy="telephone" formControlName="telephone" />
+        </div>
+
+        <div class="jhi-field">
+          <label class="form-label" for="field_personneAContacter" jhiTranslate="peccnssApp.agent.personneAContacter"
+            >Personnel à contacter en cas de problème</label
+          >
+          <input
+            type="text"
+            class="form-control"
+            name="personneAContacter"
+            id="field_personneAContacter"
+            data-cy="personneAContacter"
+            formControlName="personneAContacter"
+            maxlength="255"
+          />
         </div>
 
         <div class="jhi-field">

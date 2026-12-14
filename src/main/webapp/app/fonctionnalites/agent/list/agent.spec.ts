@@ -177,6 +177,17 @@ describe('Agent Management Component', () => {
     expect(service.agentsParams()).toMatchObject({ sort: ['id,desc'] });
   });
 
+  it('should break ties on prenom then id when sorting by nom', () => {
+    // GIVEN
+    comp.sortState.set({ predicate: 'nom', order: 'asc' });
+
+    // WHEN
+    (comp as any).queryBackend();
+
+    // THEN
+    expect(service.agentsParams()).toMatchObject({ sort: ['nom,asc', 'prenom,asc', 'id,asc'] });
+  });
+
   it('should calculate the filter attribute', () => {
     // WHEN
     TestBed.tick();

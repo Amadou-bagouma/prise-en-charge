@@ -32,6 +32,9 @@ public class AyantDroitDTO implements Serializable {
 
     private LocalDate dateNaissance;
 
+    @Pattern(regexp = "^(A|B|AB|O)[+-]$", message = "Le groupe sanguin doit etre A+, A-, B+, B-, AB+, AB-, O+ ou O-.")
+    private String groupeSanguin;
+
     @NotNull
     private LienParente lien;
 
@@ -98,6 +101,14 @@ public class AyantDroitDTO implements Serializable {
 
     public void setDateNaissance(LocalDate dateNaissance) {
         this.dateNaissance = dateNaissance;
+    }
+
+    public String getGroupeSanguin() {
+        return groupeSanguin;
+    }
+
+    public void setGroupeSanguin(String groupeSanguin) {
+        this.groupeSanguin = groupeSanguin;
     }
 
     public LienParente getLien() {
@@ -209,6 +220,7 @@ public class AyantDroitDTO implements Serializable {
             ", nom='" + getNom() + "'" +
             ", prenom='" + getPrenom() + "'" +
             ", dateNaissance='" + getDateNaissance() + "'" +
+            ", groupeSanguin='" + getGroupeSanguin() + "'" +
             ", lien='" + getLien() + "'" +
             ", agent=" + getAgent() +
             ", statut='" + getStatut() + "'" +

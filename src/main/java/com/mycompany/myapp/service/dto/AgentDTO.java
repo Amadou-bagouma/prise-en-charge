@@ -41,6 +41,12 @@ public class AgentDTO implements Serializable {
 
     private String telephone;
 
+    @Size(max = 255)
+    private String personneAContacter;
+
+    @Pattern(regexp = "^(A|B|AB|O)[+-]$", message = "Le groupe sanguin doit etre A+, A-, B+, B-, AB+, AB-, O+ ou O-.")
+    private String groupeSanguin;
+
     private FonctionDTO fonction;
 
     private byte[] photo;
@@ -137,6 +143,22 @@ public class AgentDTO implements Serializable {
 
     public void setTelephone(String telephone) {
         this.telephone = telephone;
+    }
+
+    public String getPersonneAContacter() {
+        return personneAContacter;
+    }
+
+    public void setPersonneAContacter(String personneAContacter) {
+        this.personneAContacter = personneAContacter;
+    }
+
+    public String getGroupeSanguin() {
+        return groupeSanguin;
+    }
+
+    public void setGroupeSanguin(String groupeSanguin) {
+        this.groupeSanguin = groupeSanguin;
     }
 
     public FonctionDTO getFonction() {
@@ -238,6 +260,8 @@ public class AgentDTO implements Serializable {
             ", groupe='" + getGroupe() + "'" +
             ", dateEmbauche='" + getDateEmbauche() + "'" +
             ", telephone='" + getTelephone() + "'" +
+            ", personneAContacter='" + getPersonneAContacter() + "'" +
+            ", groupeSanguin='" + getGroupeSanguin() + "'" +
             ", fonction=" + getFonction() +
             ", direction=" + getDirection() +
             ", gestion=" + getGestion() +
