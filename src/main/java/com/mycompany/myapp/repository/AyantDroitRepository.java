@@ -1,6 +1,10 @@
 package com.mycompany.myapp.repository;
 
 import com.mycompany.myapp.domain.AyantDroit;
+import com.mycompany.myapp.domain.enumeration.LienParente;
+import com.mycompany.myapp.domain.enumeration.StatutAyantDroit;
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -50,6 +54,23 @@ public interface AyantDroitRepository extends JpaRepository<AyantDroit, Long>, J
      */
     /** Les ayants droit d'un agent, pour repercuter le statut de celui-ci. */
     List<AyantDroit> findByAgentId(Long agentId);
+
+    /**
+     * Les enfants encore couverts nes entre deux dates : ceux qui atteignent l'age limite dans la
+     * periode. Un enfant dont la couverture n'est suspendue que par repercussion de l'agent
+     * ({@code statutAvantCascade} actif) compte aussi : sa propre fin de droit doit etre posee,
+     * sinon la reintegration de l'agent le rendrait couvert au-dela de la limite.
+     */
+    @Query(
+        "select a from AyantDroit a join fetch a.agent where a.lien in :liens and a.dateNaissance between :nesApres and :nesAvant" +
+            " and (a.statut = :actif or a.statutAvantCascade = :actif) order by a.dateNaissance asc"
+    )
+    List<AyantDroit> findEnfantsCouvertsNesEntre(
+        @Param("liens") Collection<LienParente> liens,
+        @Param("nesApres") LocalDate nesApres,
+        @Param("nesAvant") LocalDate nesAvant,
+        @Param("actif") StatutAyantDroit actif
+    );
 
     @Query("select max(a.codeAyantDroit) from AyantDroit a where a.codeAyantDroit like concat(:prefixe, '%')")
     Optional<String> trouverDernierCode(@Param("prefixe") String prefixe);

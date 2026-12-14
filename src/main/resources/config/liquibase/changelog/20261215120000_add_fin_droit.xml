@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        Fins de droit des agents et des ayants droit : cause, date d'effet, acte, et suivi
+        (programmee, appliquee, annulee, levee par une reintegration).
+    -->
+    <changeSet id="20261215120000-1" author="manual">
+        <createTable tableName="fin_droit">
+            <column name="id" type="bigint">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="type" type="varchar(30)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="etat" type="varchar(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_effet" type="date">
+                <constraints nullable="false"/>
+            </column>
+            <column name="reference" type="varchar(255)"/>
+            <column name="observation" type="varchar(1000)"/>
+            <column name="agent_id" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ayant_droit_id" type="bigint"/>
+            <column name="cree_par" type="varchar(50)"/>
+            <column name="cree_le" type="${datetimeType}">
+                <constraints nullable="false"/>
+            </column>
+            <column name="applique_le" type="${datetimeType}"/>
+            <column name="cloture_le" type="${datetimeType}"/>
+            <column name="cloture_par" type="varchar(50)"/>
+            <column name="motif_cloture" type="varchar(500)"/>
+        </createTable>
+
+        <addForeignKeyConstraint baseTableName="fin_droit" baseColumnNames="agent_id"
+                                 constraintName="fk_fin_droit__agent_id"
+                                 referencedTableName="agent" referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="fin_droit" baseColumnNames="ayant_droit_id"
+                                 constraintName="fk_fin_droit__ayant_droit_id"
+                                 referencedTableName="ayant_droit" referencedColumnNames="id"/>
+
+        <createIndex tableName="fin_droit" indexName="idx_fin_droit__etat_date">
+            <column name="etat"/>
+            <column name="date_effet"/>
+        </createIndex>
+        <createIndex tableName="fin_droit" indexName="idx_fin_droit__agent">
+            <column name="agent_id"/>
+        </createIndex>
+        <createIndex tableName="fin_droit" indexName="idx_fin_droit__ayant_droit">
+            <column name="ayant_droit_id"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>

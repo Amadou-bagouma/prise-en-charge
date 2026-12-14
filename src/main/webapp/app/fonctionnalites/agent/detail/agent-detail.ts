@@ -17,6 +17,11 @@ import { AgentService } from 'app/fonctionnalites/agent/service/agent.service';
 import { ICarteBeneficiaire } from 'app/fonctionnalites/carte-beneficiaire/carte-beneficiaire.model';
 import { CarteBeneficiaireService } from 'app/fonctionnalites/carte-beneficiaire/service/carte-beneficiaire.service';
 import { ChangementStatutDialog, ResultatChangementStatut } from 'app/shared/statut/changement-statut-dialog';
+import { FinDroitDialog } from 'app/shared/fin-droit/fin-droit-dialog';
+import { FinDroitHistorique } from 'app/shared/fin-droit/fin-droit-historique';
+import { IFinDroit, TYPES_FIN_DROIT_AGENT } from 'app/shared/fin-droit/fin-droit.model';
+import { DecisionFinDroit, FinDroitService } from 'app/shared/fin-droit/fin-droit.service';
+import { MotifDialog } from 'app/shared/fin-droit/motif-dialog';
 import { STATUTS_AGENT, STATUTS_AYANT_DROIT, libelleStatut, tonStatut } from 'app/shared/statut/statuts';
 import { IAyantDroit } from 'app/fonctionnalites/ayant-droit/ayant-droit.model';
 import { AyantDroitService } from 'app/fonctionnalites/ayant-droit/service/ayant-droit.service';
@@ -61,6 +66,7 @@ function anneesRevolues(date?: dayjs.Dayjs | null): number | null {
     NgbDropdownItem,
     NgbDropdownMenu,
     NgbDropdownToggle,
+    FinDroitHistorique,
   ],
 })
 export class AgentDetail {
@@ -137,8 +143,19 @@ export class AgentDetail {
 
   private readonly agentRemplace = signal<IAgent | null>(null);
 
+  protected readonly finDroitService = inject(FinDroitService);
+
+  /** Les fins de droit de l'agent et de ses ayants droit, les plus récentes d'abord. */
+  readonly finsDroit = signal<IFinDroit[]>([]);
+
+  /** La fin de droit de l'agent lui-même qui attend sa date d'effet. */
+  readonly finDroitProgrammee = computed(() => this.finsDroit().find(f => !f.ayantDroitId && f.etat === 'PROGRAMMEE') ?? null);
+
+  readonly peutDeciderFinDroit = computed(() => this.accountService.hasAnyAuthority([Action.AGENT_CHANGER_STATUT, Authority.ADMIN]));
+
   constructor() {
     effect(() => this.chargerAyantsDroit(this.agent()?.id));
+    effect(() => this.chargerFinsDroit(this.agent()?.id));
     // La carte en cours, pour ne pas proposer d'en etablir une a qui en a deja une.
     effect(() => {
       this.agent();
@@ -204,6 +221,54 @@ export class AgentDetail {
         // La répercussion a pu changer les ayants droit : la liste est relue, sans vider l'écran.
         this.chargerAyantsDroit(agent.id, { discret: true });
       });
+    });
+  }
+
+  /** Met fin au droit de l'agent : aussitôt, ou à une date à venir. */
+  deciderFinDroit(): void {
+    const agent = this.agent();
+    if (!agent?.id) {
+      return;
+    }
+    const modalRef = this.modalService.open(FinDroitDialog, { size: 'lg', backdrop: 'static' });
+    modalRef.componentInstance.intitule = `${this.identite()} — matricule ${agent.matricule ?? ''}`;
+    modalRef.componentInstance.types =
+      this.statutAffiche() === 'SUSPENDU' ? TYPES_FIN_DROIT_AGENT.filter(t => t.valeur !== 'DISPONIBILITE') : TYPES_FIN_DROIT_AGENT;
+    modalRef.componentInstance.repercute = true;
+    modalRef.closed.subscribe((decision: DecisionFinDroit) => {
+      this.finDroitService.deciderPourAgent(agent.id, decision).subscribe(() => this.rafraichirSituation(agent.id));
+    });
+  }
+
+  /** Rend son droit à l'agent : fin de disponibilité, décision annulée. */
+  reintegrer(): void {
+    const agent = this.agent();
+    if (!agent?.id) {
+      return;
+    }
+    const modalRef = this.modalService.open(MotifDialog, { backdrop: 'static' });
+    modalRef.componentInstance.titre = 'Réintégration';
+    modalRef.componentInstance.intitule = `${this.identite()} — matricule ${agent.matricule ?? ''}`;
+    modalRef.componentInstance.explication =
+      'L’agent redevient actif. Ses ayants droit retrouvent la situation qui était la leur. Les cartes abrégées ne sont pas prolongées : établissez-en de nouvelles.';
+    modalRef.componentInstance.action = 'Réintégrer';
+    modalRef.closed.subscribe((motif: string) => {
+      this.finDroitService.reintegrerAgent(agent.id, motif).subscribe(() => this.rafraichirSituation(agent.id));
+    });
+  }
+
+  annulerFinDroit(finDroit: IFinDroit): void {
+    const agentId = this.agent()?.id;
+    if (!finDroit.id || !agentId) {
+      return;
+    }
+    const modalRef = this.modalService.open(MotifDialog, { backdrop: 'static' });
+    modalRef.componentInstance.titre = 'Annuler la fin de droit';
+    modalRef.componentInstance.intitule = `${finDroit.libelleType} — ${finDroit.dateEffet?.format('DD/MM/YYYY') ?? ''}`;
+    modalRef.componentInstance.explication = 'Elle ne s’appliquera pas. Elle reste visible dans l’historique, comme annulée.';
+    modalRef.componentInstance.action = 'Annuler la fin de droit';
+    modalRef.closed.subscribe((motif: string) => {
+      this.finDroitService.annuler(finDroit.id!, motif).subscribe(() => this.chargerFinsDroit(agentId));
     });
   }
 
@@ -335,6 +400,22 @@ export class AgentDetail {
   }
 
   /** Le rattachement se lit sur le serveur : `agentId.equals` existe déjà sur les critères. */
+  private chargerFinsDroit(agentId?: number): void {
+    if (!agentId) {
+      this.finsDroit.set([]);
+      return;
+    }
+    this.finDroitService.historiqueAgent(agentId).subscribe(liste => this.finsDroit.set(liste));
+  }
+
+  /** Après une fin de droit ou une réintégration : situation, ayants droit, historique et carte. */
+  private rafraichirSituation(agentId: number): void {
+    this.agentService.find(agentId).subscribe(misAJour => this.agentRemplace.set(misAJour));
+    this.chargerAyantsDroit(agentId, { discret: true });
+    this.chargerFinsDroit(agentId);
+    this.chargerCarte();
+  }
+
   private chargerAyantsDroit(agentId?: number, options?: { discret: boolean }): void {
     if (!agentId) {
       this.ayantsDroit.set([]);

@@ -100,6 +100,12 @@ const routes: Routes = [
     loadChildren: () => import('./carte-beneficiaire/carte-beneficiaire.routes'),
   },
   {
+    // Le suivi des fins de droit : a venir (retraites, limites d'age) et decisions prises.
+    path: 'fins-droit',
+    title: 'peccnssApp.finDroit.home.title',
+    loadChildren: () => import('./fin-droit/fin-droit.routes'),
+  },
+  {
     // L'espace d'un agent : ses dossiers, ses ayants droit, sa carte. Le serveur borne deja ce
     // que les listes lui rapportent ; cet ecran les rassemble en une page.
     path: 'mon-espace',

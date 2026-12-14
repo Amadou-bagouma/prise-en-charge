@@ -15,6 +15,18 @@
         <fa-icon class="pec-btn__ico" icon="pencil-alt" />
         <span>Changer la situation</span>
       </button>
+      @if (peutDeciderFinDroit() && (statutAffiche() === 'ACTIF' || statutAffiche() === 'SUSPENDU') && !finDroitProgrammee()) {
+        <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" (click)="deciderFinDroit()" data-cy="finDroitAgent">
+          <fa-icon class="pec-btn__ico" icon="flag" />
+          <span>Fin de droit</span>
+        </button>
+      }
+      @if (peutDeciderFinDroit() && statutAffiche() !== 'ACTIF' && statutAffiche() !== 'DECEDE') {
+        <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" (click)="reintegrer()" data-cy="reintegrerAgent">
+          <fa-icon class="pec-btn__ico" icon="clock-rotate-left" />
+          <span>Réintégrer</span>
+        </button>
+      }
     </div>
 
     @if (motifStatut() && statutAffiche() !== 'ACTIF') {
@@ -24,6 +36,20 @@
             Motif : {{ motifStatut() }}
             @if (dateStatut()) {
               · depuis le {{ dateStatut() | formatMediumDatetime }}
+            }
+          </span>
+        </div>
+      </section>
+    }
+
+    @if (finDroitProgrammee(); as programmee) {
+      <section class="pec-panneau" data-cy="finDroitProgrammeeAgent">
+        <div class="pec-panneau__corps">
+          <span class="pec-muted">
+            <fa-icon icon="flag" /> Fin de droit programmée : <strong>{{ programmee.libelleType }}</strong> le
+            <strong>{{ programmee.dateEffet | formatMediumDate }}</strong>
+            @if (programmee.reference) {
+              · réf. {{ programmee.reference }}
             }
           </span>
         </div>
@@ -221,6 +247,20 @@
                 </table>
               </div>
             }
+          </div>
+        </section>
+
+        <section class="pec-panneau" data-cy="panneauFinsDroit">
+          <div class="pec-panneau__tete">
+            <span class="pec-panneau__titre">Fins de droit</span>
+          </div>
+          <div class="pec-panneau__corps">
+            <jhi-fin-droit-historique
+              [finsDroit]="finsDroit()"
+              [avecBeneficiaire]="true"
+              [peutAnnuler]="peutDeciderFinDroit()"
+              (annuler)="annulerFinDroit($event)"
+            />
           </div>
         </section>
 

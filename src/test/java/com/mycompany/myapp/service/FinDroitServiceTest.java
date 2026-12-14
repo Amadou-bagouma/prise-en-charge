@@ -1,0 +1,263 @@
+package com.mycompany.myapp.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.mycompany.myapp.domain.Agent;
+import com.mycompany.myapp.domain.AyantDroit;
+import com.mycompany.myapp.domain.CarteBeneficiaire;
+import com.mycompany.myapp.domain.FinDroit;
+import com.mycompany.myapp.domain.enumeration.EtatFinDroit;
+import com.mycompany.myapp.domain.enumeration.LienParente;
+import com.mycompany.myapp.domain.enumeration.StatutAgent;
+import com.mycompany.myapp.domain.enumeration.StatutAyantDroit;
+import com.mycompany.myapp.domain.enumeration.TypeFinDroit;
+import com.mycompany.myapp.repository.AgentRepository;
+import com.mycompany.myapp.repository.AyantDroitRepository;
+import com.mycompany.myapp.repository.CarteBeneficiaireRepository;
+import com.mycompany.myapp.repository.FinDroitRepository;
+import com.mycompany.myapp.service.dto.DecisionFinDroitDTO;
+import com.mycompany.myapp.service.dto.FinDroitDTO;
+import com.mycompany.myapp.web.rest.errors.BadRequestAlertException;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
+class FinDroitServiceTest {
+
+    @Mock
+    private FinDroitRepository finDroitRepository;
+
+    @Mock
+    private AgentRepository agentRepository;
+
+    @Mock
+    private AyantDroitRepository ayantDroitRepository;
+
+    @Mock
+    private CarteBeneficiaireRepository carteRepository;
+
+    @Mock
+    private AgentService agentService;
+
+    @Mock
+    private AyantDroitService ayantDroitService;
+
+    @Mock
+    private Parametres parametres;
+
+    @Mock
+    private JournalActions journal;
+
+    private FinDroitService service;
+
+    private Agent agent;
+
+    private final LocalDate aujourdhui = LocalDate.now();
+
+    @BeforeEach
+    void preparer() {
+        service = new FinDroitService(
+            finDroitRepository,
+            agentRepository,
+            ayantDroitRepository,
+            carteRepository,
+            agentService,
+            ayantDroitService,
+            parametres,
+            journal
+        );
+        agent = new Agent();
+        agent.setId(1L);
+        agent.setMatricule("1737");
+        agent.setStatut(StatutAgent.ACTIF);
+        when(agentRepository.findById(1L)).thenReturn(Optional.of(agent));
+        when(finDroitRepository.save(any(FinDroit.class))).thenAnswer(i -> i.getArgument(0));
+        when(parametres.entier(eq(Parametres.AGE_LIMITE_ENFANT), anyInt())).thenReturn(21);
+    }
+
+    @Test
+    void uneDateFutureProgrammeSansToucherAuStatut() {
+        FinDroitDTO resultat = service.deciderPourAgent(
+            1L,
+            new DecisionFinDroitDTO(TypeFinDroit.DEPART_RETRAITE, aujourdhui.plusMonths(6), "ARR-12", null)
+        );
+
+        assertThat(resultat.etat()).isEqualTo(EtatFinDroit.PROGRAMMEE);
+        verify(agentService, never()).changerStatut(anyLong(), anyString(), anyString());
+    }
+
+    @Test
+    void uneDateAtteinteAppliqueEtAbregeLesCartes() {
+        CarteBeneficiaire carte = new CarteBeneficiaire();
+        carte.setDateDebutValidite(aujourdhui.minusYears(1));
+        carte.setDateFinValidite(aujourdhui.plusYears(2));
+        when(carteRepository.findByAgentIdOrderByDateFinValiditeDesc(1L)).thenReturn(List.of(carte));
+
+        FinDroitDTO resultat = service.deciderPourAgent(1L, new DecisionFinDroitDTO(TypeFinDroit.LICENCIEMENT, aujourdhui, "DEC-9", null));
+
+        assertThat(resultat.etat()).isEqualTo(EtatFinDroit.APPLIQUEE);
+        verify(agentService).changerStatut(eq(1L), eq("RADIE"), anyString());
+        assertThat(carte.getDateFinValidite()).isEqualTo(aujourdhui);
+    }
+
+    @Test
+    void laDisponibiliteSuspendSansAbregerLesCartes() {
+        service.deciderPourAgent(1L, new DecisionFinDroitDTO(TypeFinDroit.DISPONIBILITE, aujourdhui, null, null));
+
+        verify(agentService).changerStatut(eq(1L), eq("SUSPENDU"), anyString());
+        verify(carteRepository, never()).findByAgentIdOrderByDateFinValiditeDesc(anyLong());
+    }
+
+    @Test
+    void unTypeReserveAuxAyantsDroitEstRefusePourUnAgent() {
+        assertThatThrownBy(() ->
+            service.deciderPourAgent(1L, new DecisionFinDroitDTO(TypeFinDroit.DIVORCE, aujourdhui, null, null))
+        ).isInstanceOf(BadRequestAlertException.class);
+    }
+
+    @Test
+    void autreCauseExigeUneObservation() {
+        assertThatThrownBy(() ->
+            service.deciderPourAgent(1L, new DecisionFinDroitDTO(TypeFinDroit.AUTRE, aujourdhui, null, " "))
+        ).isInstanceOf(BadRequestAlertException.class);
+    }
+
+    @Test
+    void uneSecondeFinDroitProgrammeeEstRefusee() {
+        when(finDroitRepository.findDeLAgent(1L, EtatFinDroit.PROGRAMMEE)).thenReturn(List.of(new FinDroit()));
+
+        assertThatThrownBy(() ->
+            service.deciderPourAgent(1L, new DecisionFinDroitDTO(TypeFinDroit.DEPART_RETRAITE, aujourdhui.plusDays(10), null, null))
+        ).isInstanceOf(BadRequestAlertException.class);
+    }
+
+    @Test
+    void unAgentEnDisponibilitePeutEtreLicencieEtLaDisponibiliteEstLevee() {
+        agent.setStatut(StatutAgent.SUSPENDU);
+        FinDroit disponibilite = finDroit(TypeFinDroit.DISPONIBILITE, EtatFinDroit.APPLIQUEE);
+        when(finDroitRepository.findDeLAgent(1L, EtatFinDroit.APPLIQUEE)).thenReturn(List.of(disponibilite));
+
+        service.deciderPourAgent(1L, new DecisionFinDroitDTO(TypeFinDroit.LICENCIEMENT, aujourdhui, null, null));
+
+        assertThat(disponibilite.getEtat()).isEqualTo(EtatFinDroit.LEVEE);
+        verify(agentService).changerStatut(eq(1L), eq("RADIE"), anyString());
+    }
+
+    @Test
+    void laReintegrationRendLeDroitEtLeveLaFinDeDroit() {
+        agent.setStatut(StatutAgent.SUSPENDU);
+        FinDroit disponibilite = finDroit(TypeFinDroit.DISPONIBILITE, EtatFinDroit.APPLIQUEE);
+        when(finDroitRepository.findDeLAgent(1L, EtatFinDroit.APPLIQUEE)).thenReturn(List.of(disponibilite));
+
+        service.reintegrerAgent(1L, "Fin de disponibilité");
+
+        verify(agentService).changerStatut(eq(1L), eq("ACTIF"), anyString());
+        assertThat(disponibilite.getEtat()).isEqualTo(EtatFinDroit.LEVEE);
+    }
+
+    @Test
+    void unAgentDecedeNeSeReintegrePas() {
+        agent.setStatut(StatutAgent.DECEDE);
+
+        assertThatThrownBy(() -> service.reintegrerAgent(1L, null)).isInstanceOf(BadRequestAlertException.class);
+    }
+
+    @Test
+    void seuleUneFinDroitProgrammeeSAnnule() {
+        FinDroit appliquee = finDroit(TypeFinDroit.LICENCIEMENT, EtatFinDroit.APPLIQUEE);
+        when(finDroitRepository.findOneById(5L)).thenReturn(Optional.of(appliquee));
+        FinDroit programmee = finDroit(TypeFinDroit.DEPART_RETRAITE, EtatFinDroit.PROGRAMMEE);
+        when(finDroitRepository.findOneById(6L)).thenReturn(Optional.of(programmee));
+
+        assertThatThrownBy(() -> service.annuler(5L, null)).isInstanceOf(BadRequestAlertException.class);
+        assertThat(service.annuler(6L, "erreur").etat()).isEqualTo(EtatFinDroit.ANNULEE);
+    }
+
+    @Test
+    void lEcheanceAppliqueLesProgrammeesEtRadieLesEnfantsAyantAtteintLAge() {
+        FinDroit retraite = finDroit(TypeFinDroit.DEPART_RETRAITE, EtatFinDroit.PROGRAMMEE);
+        when(finDroitRepository.findByEtatAndDateEffetLessThanEqualOrderByDateEffetAsc(EtatFinDroit.PROGRAMMEE, aujourdhui)).thenReturn(
+            List.of(retraite)
+        );
+        AyantDroit enfant = enfant(aujourdhui.minusYears(21).minusDays(3));
+        when(
+            ayantDroitRepository.findEnfantsCouvertsNesEntre(any(), any(), eq(aujourdhui.minusYears(21)), eq(StatutAyantDroit.ACTIF))
+        ).thenReturn(List.of(enfant));
+
+        int appliquees = service.traiterEcheances();
+
+        assertThat(appliquees).isEqualTo(2);
+        assertThat(retraite.getEtat()).isEqualTo(EtatFinDroit.APPLIQUEE);
+        verify(agentService).changerStatut(eq(1L), eq("RETRAITE"), anyString());
+        verify(ayantDroitService).changerStatut(eq(9L), eq("RADIE"), anyString());
+    }
+
+    @Test
+    void unEnfantSuspenduParRepercussionGardeSaFinDeDroitEnMemoire() {
+        AyantDroit enfant = enfant(aujourdhui.minusYears(22));
+        enfant.setStatut(StatutAyantDroit.SUSPENDU);
+        enfant.setStatutAvantCascade(StatutAyantDroit.ACTIF);
+        when(ayantDroitRepository.findEnfantsCouvertsNesEntre(any(), any(), any(), any())).thenReturn(List.of(enfant));
+
+        service.traiterEcheances();
+
+        // La reintegration de l'agent lui rendra RADIE, pas ACTIF.
+        assertThat(enfant.getStatutAvantCascade()).isEqualTo(StatutAyantDroit.RADIE);
+        assertThat(enfant.getStatut()).isEqualTo(StatutAyantDroit.SUSPENDU);
+        verify(ayantDroitService, never()).changerStatut(anyLong(), anyString(), anyString());
+    }
+
+    @Test
+    void laCarteDUnEnfantNeDepassePasLaLimiteDAge() {
+        AyantDroit enfant = enfant(LocalDate.of(2008, 3, 1));
+
+        assertThat(service.plafondDeValidite(agent, enfant)).contains(LocalDate.of(2029, 3, 1));
+    }
+
+    @Test
+    void laCarteDUnAgentNeDepassePasSaRetraiteProgrammee() {
+        FinDroit retraite = finDroit(TypeFinDroit.DEPART_RETRAITE, EtatFinDroit.PROGRAMMEE);
+        retraite.setDateEffet(aujourdhui.plusMonths(8));
+        when(finDroitRepository.findDeLAgent(1L, EtatFinDroit.PROGRAMMEE)).thenReturn(List.of(retraite));
+
+        assertThat(service.plafondDeValidite(agent, null)).contains(aujourdhui.plusMonths(8));
+    }
+
+    private FinDroit finDroit(TypeFinDroit type, EtatFinDroit etat) {
+        FinDroit finDroit = new FinDroit();
+        finDroit.setId(100L);
+        finDroit.setType(type);
+        finDroit.setEtat(etat);
+        finDroit.setDateEffet(aujourdhui);
+        finDroit.setAgent(agent);
+        return finDroit;
+    }
+
+    private AyantDroit enfant(LocalDate naissance) {
+        AyantDroit enfant = new AyantDroit();
+        enfant.setId(9L);
+        enfant.setLien(LienParente.ENFANT);
+        enfant.setStatut(StatutAyantDroit.ACTIF);
+        enfant.setDateNaissance(naissance);
+        enfant.setAgent(agent);
+        return enfant;
+    }
+}

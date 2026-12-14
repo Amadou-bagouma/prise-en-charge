@@ -20,6 +20,18 @@
         <fa-icon class="pec-btn__ico" icon="pencil-alt" />
         <span>Changer la situation</span>
       </button>
+      @if (peutDeciderFinDroit() && couvertEnPropre() && !finDroitProgrammee()) {
+        <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" (click)="deciderFinDroit()" data-cy="finDroitAyantDroit">
+          <fa-icon class="pec-btn__ico" icon="flag" />
+          <span>Fin de droit</span>
+        </button>
+      }
+      @if (peutDeciderFinDroit() && statutAffiche() !== 'ACTIF' && statutAffiche() !== 'DECEDE' && !repercuteDepuisAgent()) {
+        <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" (click)="reintegrer()" data-cy="reintegrerAyantDroit">
+          <fa-icon class="pec-btn__ico" icon="clock-rotate-left" />
+          <span>Réintégrer</span>
+        </button>
+      }
       @if (peutValider()) {
         <button type="button" class="pec-btn pec-btn--primaire pec-btn--sm" (click)="validerRattachement()" data-cy="validerRattachement">
           <fa-icon class="pec-btn__ico" icon="check" />
@@ -96,6 +108,26 @@
                 <span [jhiTranslate]="'peccnssApp.LienParente.' + (ayantDroitRef.lien ?? 'null')">{{ ayantDroitRef.lien }}</span>
               </dd>
             </dl>
+          </div>
+        </section>
+
+        <section class="pec-panneau" data-cy="panneauFinsDroitAyantDroit">
+          <div class="pec-panneau__tete">
+            <span class="pec-panneau__titre">Fins de droit</span>
+          </div>
+          <div class="pec-panneau__corps">
+            @if (finDroitProgrammee(); as programmee) {
+              <p class="pec-muted" data-cy="finDroitProgrammeeAyantDroit">
+                <fa-icon icon="flag" /> Programmée : <strong>{{ programmee.libelleType }}</strong> le
+                <strong>{{ programmee.dateEffet | formatMediumDate }}</strong>
+              </p>
+            } @else if (dateLimiteAge()) {
+              <p class="pec-muted" data-cy="limiteAgeAyantDroit">
+                Limite d'âge : le droit prendra fin le <strong>{{ dateLimiteAge() | formatMediumDate }}</strong
+                >.
+              </p>
+            }
+            <jhi-fin-droit-historique [finsDroit]="finsDroit()" [peutAnnuler]="peutDeciderFinDroit()" (annuler)="annulerFinDroit($event)" />
           </div>
         </section>
 
