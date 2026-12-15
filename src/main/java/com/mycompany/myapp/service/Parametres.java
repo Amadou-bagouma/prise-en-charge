@@ -32,6 +32,12 @@ public class Parametres {
     /** Duree de validite d'une carte de beneficiaire, en annees. */
     public static final String VALIDITE_CARTE_ANNEES = "VALIDITE_CARTE_ANNEES";
 
+    /** Age auquel un enfant (ou enfant adopte) cesse d'etre couvert, en annees. */
+    public static final String AGE_LIMITE_ENFANT = "AGE_LIMITE_ENFANT";
+
+    /** Horizon de la liste des fins de droit a venir, en jours. */
+    public static final String ALERTE_FIN_DROIT_JOURS = "ALERTE_FIN_DROIT_JOURS";
+
     /** Delai avant echeance a partir duquel une carte est signalee comme a renouveler, en jours. */
     public static final String ALERTE_CARTE_JOURS = "ALERTE_CARTE_JOURS";
 

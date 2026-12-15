@@ -1,0 +1,209 @@
+<div class="pec-ecran">
+  <div class="pec-titre-ecran">
+    <h1 data-cy="finsDroitHeading">Fins de droit</h1>
+  </div>
+
+  <jhi-alert-error />
+
+  <ul class="nav nav-tabs mb-3">
+    <li class="nav-item">
+      <button
+        type="button"
+        class="nav-link"
+        [class.active]="onglet() === 'A_VENIR'"
+        (click)="choisirOnglet('A_VENIR')"
+        data-cy="ongletAVenir"
+      >
+        À venir
+      </button>
+    </li>
+    <li class="nav-item">
+      <button
+        type="button"
+        class="nav-link"
+        [class.active]="onglet() === 'HISTORIQUE'"
+        (click)="choisirOnglet('HISTORIQUE')"
+        data-cy="ongletHistorique"
+      >
+        Décisions
+      </button>
+    </li>
+  </ul>
+
+  @if (onglet() === 'A_VENIR') {
+    <section class="pec-panneau">
+      <div class="pec-panneau__tete">
+        <span class="pec-panneau__titre">
+          Dans les
+          <select
+            class="form-select form-select-sm d-inline-block w-auto mx-1"
+            [ngModel]="jours()"
+            (ngModelChange)="changerHorizon($event)"
+            data-cy="horizonFinsDroit"
+          >
+            @for (h of horizons; track h) {
+              <option [ngValue]="h">{{ h }}</option>
+            }
+          </select>
+          prochains jours
+          @if (!chargement()) {
+            <span class="pec-panneau__n">{{ aVenir().length }}</span>
+          }
+        </span>
+      </div>
+      <div class="pec-panneau__corps">
+        <p class="pec-muted small">
+          Les fins de droit programmées s'appliquent d'elles-mêmes à leur date. Les enfants qui atteignent la limite d'âge sont radiés
+          automatiquement le jour de leur anniversaire.
+        </p>
+        @if (aVenir().length === 0 && !chargement()) {
+          <p class="pec-muted" data-cy="aucuneFinDroitAVenir">Aucune fin de droit dans cette période.</p>
+        } @else {
+          <div class="table-responsive">
+            <table class="table table-sm align-middle" data-cy="tableAVenir">
+              <thead>
+                <tr>
+                  <th scope="col">Date d'effet</th>
+                  <th scope="col">Dans</th>
+                  <th scope="col">Cause</th>
+                  <th scope="col">Agent</th>
+                  <th scope="col">Concerne</th>
+                  <th scope="col">État</th>
+                  <th scope="col">Référence</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (f of aVenir(); track $index) {
+                  <tr data-cy="ligneAVenir">
+                    <td>{{ f.dateEffet | formatMediumDate }}</td>
+                    <td>
+                      @if (joursRestants(f); as j) {
+                        {{ j > 0 ? j + ' j' : 'échue' }}
+                      } @else {
+                        aujourd'hui
+                      }
+                    </td>
+                    <td>{{ f.libelleType }}</td>
+                    <td>
+                      <a [routerLink]="['/agent', f.agentId, 'view']">{{ f.agentMatricule }} — {{ agent(f) }}</a>
+                    </td>
+                    <td>
+                      @if (f.ayantDroitId) {
+                        <a [routerLink]="['/ayant-droit', f.ayantDroitId, 'view']">{{ concerne(f) }}</a>
+                      } @else {
+                        {{ concerne(f) }}
+                      }
+                    </td>
+                    <td>
+                      <span class="pec-badge" [ngClass]="'pec-badge--' + tonEtat(f.etat)">
+                        <span class="pec-badge__pt"></span><span>{{ libelleEtat(f.etat) }}</span>
+                      </span>
+                    </td>
+                    <td>{{ f.reference ?? '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </section>
+  } @else {
+    <section class="pec-panneau">
+      <div class="pec-panneau__tete">
+        <span class="pec-panneau__titre">
+          <select
+            class="form-select form-select-sm d-inline-block w-auto me-1"
+            [ngModel]="etat()"
+            (ngModelChange)="changerEtat($event)"
+            data-cy="etatFinsDroit"
+          >
+            <option value="APPLIQUEE">Appliquées</option>
+            <option value="PROGRAMMEE">Programmées</option>
+            <option value="LEVEE">Levées (réintégration)</option>
+            <option value="ANNULEE">Annulées</option>
+            <option value="">Toutes</option>
+          </select>
+          @if (!chargement()) {
+            <span class="pec-panneau__n">{{ total() }}</span>
+          }
+        </span>
+      </div>
+      <div class="pec-panneau__corps">
+        @if (historique().length === 0 && !chargement()) {
+          <p class="pec-muted">Aucune fin de droit.</p>
+        } @else {
+          <div class="table-responsive">
+            <table class="table table-sm align-middle" data-cy="tableDecisions">
+              <thead>
+                <tr>
+                  <th scope="col">Date d'effet</th>
+                  <th scope="col">Cause</th>
+                  <th scope="col">Agent</th>
+                  <th scope="col">Concerne</th>
+                  <th scope="col">État</th>
+                  <th scope="col">Référence</th>
+                  <th scope="col">Décidée par</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (f of historique(); track f.id) {
+                  <tr>
+                    <td>{{ f.dateEffet | formatMediumDate }}</td>
+                    <td>
+                      {{ f.libelleType }}
+                      @if (f.observation) {
+                        <div class="pec-muted small">{{ f.observation }}</div>
+                      }
+                    </td>
+                    <td>
+                      <a [routerLink]="['/agent', f.agentId, 'view']">{{ f.agentMatricule }} — {{ agent(f) }}</a>
+                    </td>
+                    <td>
+                      @if (f.ayantDroitId) {
+                        <a [routerLink]="['/ayant-droit', f.ayantDroitId, 'view']">{{ concerne(f) }}</a>
+                      } @else {
+                        {{ concerne(f) }}
+                      }
+                    </td>
+                    <td>
+                      <span class="pec-badge" [ngClass]="'pec-badge--' + tonEtat(f.etat)">
+                        <span class="pec-badge__pt"></span><span>{{ libelleEtat(f.etat) }}</span>
+                      </span>
+                      @if (f.motifCloture) {
+                        <div class="pec-muted small">{{ f.motifCloture }}</div>
+                      }
+                    </td>
+                    <td>{{ f.reference ?? '—' }}</td>
+                    <td class="small">
+                      {{ f.creePar }}<br /><span class="pec-muted">{{ f.creeLe | formatMediumDatetime }}</span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="d-flex justify-content-end gap-2">
+            <button
+              type="button"
+              class="pec-btn pec-btn--discret pec-btn--sm"
+              [disabled]="page() === 0"
+              (click)="chargerHistorique(page() - 1)"
+            >
+              <fa-icon icon="chevron-left" />
+            </button>
+            <span class="pec-muted small align-self-center">Page {{ page() + 1 }}</span>
+            <button
+              type="button"
+              class="pec-btn pec-btn--discret pec-btn--sm"
+              [disabled]="derniere()"
+              (click)="chargerHistorique(page() + 1)"
+            >
+              <fa-icon icon="chevron-right" />
+            </button>
+          </div>
+        }
+      </div>
+    </section>
+  }
+</div>

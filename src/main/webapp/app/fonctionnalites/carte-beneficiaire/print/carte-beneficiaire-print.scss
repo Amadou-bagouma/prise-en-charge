@@ -140,6 +140,17 @@
   margin-bottom: 1.2mm;
 }
 
+.carte__nom-ligne {
+  display: block;
+}
+
+/* Le libelle s'efface devant la valeur : c'est le nom qu'on doit lire en premier. */
+.carte__nom-libelle {
+  font-size: 2.6mm;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
 /* Le bloc gris des informations, comme sur le modele imprime. */
 .carte__infos {
   margin: 0;

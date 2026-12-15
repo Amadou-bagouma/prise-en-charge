@@ -42,6 +42,9 @@ public class AyantDroit extends AbstractAuditingEntity<Long> implements Serializ
     @Column(name = "date_naissance")
     private LocalDate dateNaissance;
 
+    @Column(name = "groupe_sanguin", length = 3)
+    private String groupeSanguin;
+
     @NotNull
     @Enumerated(EnumType.STRING)
     @Column(name = "lien", nullable = false)
@@ -187,6 +190,19 @@ public class AyantDroit extends AbstractAuditingEntity<Long> implements Serializ
 
     public void setDateNaissance(LocalDate dateNaissance) {
         this.dateNaissance = dateNaissance;
+    }
+
+    public String getGroupeSanguin() {
+        return this.groupeSanguin;
+    }
+
+    public AyantDroit groupeSanguin(String groupeSanguin) {
+        this.setGroupeSanguin(groupeSanguin);
+        return this;
+    }
+
+    public void setGroupeSanguin(String groupeSanguin) {
+        this.groupeSanguin = groupeSanguin;
     }
 
     public LienParente getLien() {
@@ -344,6 +360,7 @@ public class AyantDroit extends AbstractAuditingEntity<Long> implements Serializ
             ", nom='" + getNom() + "'" +
             ", prenom='" + getPrenom() + "'" +
             ", dateNaissance='" + getDateNaissance() + "'" +
+            ", groupeSanguin='" + getGroupeSanguin() + "'" +
             ", lien='" + getLien() + "'" +
             ", statut='" + getStatut() + "'" +
             "}";

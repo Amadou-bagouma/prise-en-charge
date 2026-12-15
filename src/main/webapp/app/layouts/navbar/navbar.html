@@ -232,6 +232,17 @@
                 <span jhiTranslate="global.menu.entities.carteBeneficiaire">Carte bénéficiaire</span>
               </a>
             </li>
+            <li
+              class="sidebar-nav-item"
+              *jhiHasAnyAuthority="['ROLE_AGENT_CONSULTER', 'ROLE_AYANT_DROIT_CONSULTER', 'ROLE_ADMIN']"
+              routerLinkActive="active"
+              [routerLinkActiveOptions]="{ exact: true }"
+            >
+              <a class="sidebar-link" title="Fins de droit" routerLink="/fins-droit" (click)="collapseNavbar()" data-cy="menuFinsDroit">
+                <fa-icon icon="flag" [fixedWidth]="true" />
+                <span>Fins de droit</span>
+              </a>
+            </li>
           </ul>
         </li>
 

@@ -13,10 +13,12 @@ import { DataUtils, FileLoadError } from 'app/core/util/data-util.service';
 import { IAgent } from 'app/fonctionnalites/agent/agent.model';
 import { AgentService } from 'app/fonctionnalites/agent/service/agent.service';
 import { LienParente } from 'app/fonctionnalites/enumerations/lien-parente.model';
+import { GROUPES_SANGUINS } from 'app/fonctionnalites/enumerations/groupe-sanguin.model';
 import { AlertError } from 'app/shared/alert';
 import { ConfirmService } from 'app/shared/confirm';
 import { TranslateDirective } from 'app/shared/language';
 import { IAyantDroit } from '../ayant-droit.model';
+import { preremplirNomEnfant } from '../nom-enfant';
 import { AyantDroitService } from '../service/ayant-droit.service';
 
 import { AyantDroitFormGroup, AyantDroitFormService } from './ayant-droit-form.service';
@@ -29,7 +31,9 @@ import { AyantDroitFormGroup, AyantDroitFormService } from './ayant-droit-form.s
 export class AyantDroitUpdate implements OnInit {
   readonly isSaving = signal(false);
   ayantDroit: IAyantDroit | null = null;
-  lienParenteValues = Object.keys(LienParente);
+  // « Enfant en charge » n'est plus propose a la saisie. La valeur reste connue pour afficher d'eventuels anciens enregistrements.
+  lienParenteValues = Object.keys(LienParente).filter(lien => lien !== 'ENFANT_EN_CHARGE');
+  readonly groupeSanguinValues = GROUPES_SANGUINS;
 
   agentsSharedCollection = signal<IAgent[]>([]);
 
@@ -57,6 +61,7 @@ export class AyantDroitUpdate implements OnInit {
 
       this.loadRelationshipsOptions();
       this.surveillerCodeSuggere();
+      this.surveillerNomEnfant();
     });
   }
 
@@ -86,6 +91,30 @@ export class AyantDroitUpdate implements OnInit {
     this.editForm.controls.agent.valueChanges.subscribe(rafraichir);
     this.editForm.controls.lien.valueChanges.subscribe(rafraichir);
     rafraichir();
+  }
+
+  /**
+   * Pour un enfant, reprend le nom et le prenom de l'agent (voir preremplirNomEnfant). Uniquement en
+   * creation : on ne touche pas au nom d'un ayant droit deja enregistre.
+   */
+  private surveillerNomEnfant(): void {
+    if (this.ayantDroit?.id) {
+      return;
+    }
+    let nomPrerempli: string | null = null;
+    const appliquer = (): void => {
+      const { nom, lien, agent } = this.editForm.controls;
+      // L'agent choisi ne porte que son id et son matricule : nom et prenom viennent de la liste chargee.
+      const agentComplet = this.agentsSharedCollection().find(a => a.id === agent.value?.id);
+      nomPrerempli = preremplirNomEnfant(nom, lien.value, agentComplet, nomPrerempli);
+    };
+    this.editForm.controls.agent.valueChanges.subscribe(appliquer);
+    this.editForm.controls.lien.valueChanges.subscribe(lien => {
+      appliquer();
+      if (lien === 'ENFANT') {
+        this.elementRef.nativeElement.querySelector('#field_prenom')?.focus();
+      }
+    });
   }
 
   previousState(): void {

@@ -31,6 +31,7 @@ export interface IAyantDroit {
   nom?: string | null;
   prenom?: string | null;
   dateNaissance?: dayjs.Dayjs | null;
+  groupeSanguin?: string | null;
   lien?: keyof typeof LienParente | null;
   photo?: string | null;
   photoContentType?: string | null;

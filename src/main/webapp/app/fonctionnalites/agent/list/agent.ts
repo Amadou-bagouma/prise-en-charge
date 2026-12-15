@@ -178,13 +178,29 @@ export class Agent {
       page: pageToLoad - 1,
       size: this.itemsPerPage(),
       eagerload: true,
-      sort: this.sortService.buildSortParam(this.sortState()),
+      sort: this.buildSortWithTieBreakers(),
     };
     for (const filterOption of this.filters.filterOptions) {
       queryObject[filterOption.name] = filterOption.values;
     }
     if (this.searchTerm().trim()) queryObject.motCle = this.searchTerm().trim();
     this.agentService.agentsParams.set(queryObject);
+  }
+
+  /**
+   * Tri choisi, puis prenom quand on trie par nom, puis id : deux agents a egalite gardent
+   * toujours le meme ordre, sinon ils peuvent changer de page d'un chargement a l'autre.
+   */
+  private buildSortWithTieBreakers(): string[] {
+    const { predicate } = this.sortState();
+    const sort = this.sortService.buildSortParam(this.sortState());
+    if (predicate === 'nom') {
+      sort.push('prenom,asc');
+    }
+    if (predicate !== 'id') {
+      sort.push('id,asc');
+    }
+    return sort;
   }
 
   protected handleNavigation(page: number, sortState: SortState, filterOptions?: IFilterOption[]): void {

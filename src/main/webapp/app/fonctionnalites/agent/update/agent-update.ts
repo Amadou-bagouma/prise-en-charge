@@ -15,6 +15,7 @@ import { DirectionService } from 'app/fonctionnalites/direction/service/directio
 import { IFonction } from 'app/fonctionnalites/fonction/fonction.model';
 import { FonctionService } from 'app/fonctionnalites/fonction/service/fonction.service';
 import { GroupeAgent } from 'app/fonctionnalites/enumerations/groupe-agent.model';
+import { GROUPES_SANGUINS } from 'app/fonctionnalites/enumerations/groupe-sanguin.model';
 import { Sexe } from 'app/fonctionnalites/enumerations/sexe.model';
 import { IGestion } from 'app/fonctionnalites/gestion/gestion.model';
 import { GestionService } from 'app/fonctionnalites/gestion/service/gestion.service';
@@ -36,6 +37,7 @@ export class AgentUpdate implements OnInit {
   agent: IAgent | null = null;
   sexeValues = Object.keys(Sexe);
   groupeAgentValues = Object.keys(GroupeAgent);
+  readonly groupeSanguinValues = GROUPES_SANGUINS;
 
   directionsSharedCollection = signal<IDirection[]>([]);
   gestionsSharedCollection = signal<IGestion[]>([]);

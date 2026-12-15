@@ -47,6 +47,25 @@ Add the `help` flag on any command to see how you can use it. For example, `./np
 
 The `./npmw run` command will list all the scripts available to run for this project.
 
+### Base de données locale
+
+Chaque poste a sa propre base PostgreSQL (nom, mot de passe). Pour ne pas modifier le fichier commun
+`src/main/resources/config/application-dev.yml` à chaque fois, chacun met ses réglages dans un fichier
+`config/application-dev.yml` **à la racine du projet**. Spring Boot le lit en priorité, et git l'ignore :
+il ne part jamais dans un commit.
+
+```yaml
+# config/application-dev.yml (à créer sur votre poste)
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/<nom_de_votre_base>
+    username: <utilisateur>
+    password: <mot_de_passe>
+```
+
+Attention : PostgreSQL distingue les majuscules dans le nom de la base (`Prisecharge` et `prisecharge`
+sont deux bases différentes).
+
 ### PWA Support
 
 JHipster ships with PWA (Progressive Web App) support, and it's turned off by default. One of the main components of a PWA is a service worker.

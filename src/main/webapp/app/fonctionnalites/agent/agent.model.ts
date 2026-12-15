@@ -24,6 +24,8 @@ export interface IAgent {
   groupe?: keyof typeof GroupeAgent | null;
   dateEmbauche?: dayjs.Dayjs | null;
   telephone?: string | null;
+  personneAContacter?: string | null;
+  groupeSanguin?: string | null;
   fonction?: Pick<IFonction, 'id' | 'libelle'> | null;
   photo?: string | null;
   photoContentType?: string | null;

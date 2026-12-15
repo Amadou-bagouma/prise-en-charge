@@ -2294,3 +2294,13 @@ Formulaires : lecture en deux colonnes, champs groupés, barre d'actions collant
     6px -6px,
     -6px 0;
 }
+
+/* Calendrier : listes mois / annee. Le style global des listes (8px de marge) ne tient pas
+   dans la hauteur fixe que leur donne ng-bootstrap et coupe le texte. */
+ngb-datepicker .ngb-dp-navigation-select > .form-select {
+  height: 2rem;
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-left: 0.5rem;
+  line-height: 2rem;
+}

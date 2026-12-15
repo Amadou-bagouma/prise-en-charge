@@ -13,6 +13,7 @@ import com.mycompany.myapp.repository.CarteBeneficiaireRepository;
 import com.mycompany.myapp.security.ActionsConstants;
 import com.mycompany.myapp.security.SecurityUtils;
 import com.mycompany.myapp.service.CarteBeneficiaireService;
+import com.mycompany.myapp.service.FinDroitService;
 import com.mycompany.myapp.service.JournalActions;
 import com.mycompany.myapp.service.Parametres;
 import com.mycompany.myapp.service.dto.CarteBeneficiaireDTO;
@@ -51,6 +52,8 @@ public class CarteBeneficiaireServiceImpl implements CarteBeneficiaireService {
 
     private final Parametres parametres;
 
+    private final FinDroitService finDroitService;
+
     private static final String ENTITY_NAME = "carteBeneficiaire";
 
     public CarteBeneficiaireServiceImpl(
@@ -59,8 +62,10 @@ public class CarteBeneficiaireServiceImpl implements CarteBeneficiaireService {
         AgentRepository agentRepository,
         AyantDroitRepository ayantDroitRepository,
         JournalActions journal,
-        Parametres parametres
+        Parametres parametres,
+        FinDroitService finDroitService
     ) {
+        this.finDroitService = finDroitService;
         this.carteBeneficiaireRepository = carteBeneficiaireRepository;
         this.carteBeneficiaireMapper = carteBeneficiaireMapper;
         this.agentRepository = agentRepository;
@@ -132,7 +137,22 @@ public class CarteBeneficiaireServiceImpl implements CarteBeneficiaireService {
         carte.setNumeroCarte(genererNumero(carte));
         carte.setDateEmission(aujourdhui);
         carte.setDateDebutValidite(aujourdhui);
-        carte.setDateFinValidite(aujourdhui.plusYears(validiteAnnees()));
+        LocalDate fin = aujourdhui.plusYears(validiteAnnees());
+        // La carte ne court pas au-dela de la fin de droit connue du titulaire (retraite
+        // programmee, enfant atteignant l'age limite) : elle attesterait d'une couverture perdue.
+        Optional<LocalDate> plafond = finDroitService.plafondDeValidite(carte.getAgent(), carte.getAyantDroit());
+        if (plafond.isPresent() && !plafond.get().isAfter(aujourdhui)) {
+            throw new BadRequestAlertException(
+                "Le droit de ce beneficiaire prend fin le " +
+                    plafond.get().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")),
+                ENTITY_NAME,
+                "findroit.atteinte"
+            );
+        }
+        if (plafond.isPresent() && plafond.get().isBefore(fin)) {
+            fin = plafond.get();
+        }
+        carte.setDateFinValidite(fin);
         carte.setStatutValidation(StatutValidationCarte.EN_ATTENTE_VALIDATION_DRH_1);
         return carteBeneficiaireMapper.toDto(carteBeneficiaireRepository.save(carte));
     }

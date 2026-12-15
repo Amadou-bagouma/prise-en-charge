@@ -56,6 +56,8 @@ entity Agent {
   groupe GroupeAgent
   dateEmbauche LocalDate
   telephone String
+  personneAContacter String maxlength(255)
+  groupeSanguin String pattern(/^(A|B|AB|O)[+-]$/)
 }
 
 
@@ -87,6 +89,7 @@ entity AyantDroit {
   dateNaissance LocalDate
   lieuNaissance String maxlength(255)
   lien LienParente required
+  groupeSanguin String pattern(/^(A|B|AB|O)[+-]$/)
 }
 
 

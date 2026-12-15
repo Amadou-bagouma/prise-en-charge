@@ -1,0 +1,57 @@
+@if (finsDroit().length === 0) {
+  <p class="pec-muted" data-cy="aucuneFinDroit">Aucune fin de droit.</p>
+} @else {
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0" data-cy="historiqueFinDroit">
+      <thead>
+        <tr>
+          <th scope="col">Date d'effet</th>
+          <th scope="col">Cause</th>
+          @if (avecBeneficiaire()) {
+            <th scope="col">Concerne</th>
+          }
+          <th scope="col">État</th>
+          <th scope="col">Référence</th>
+          <th scope="col">Décidée</th>
+          <th scope="col"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (f of finsDroit(); track f.id) {
+          <tr data-cy="ligneFinDroit">
+            <td>{{ f.dateEffet | formatMediumDate }}</td>
+            <td>
+              {{ f.libelleType }}
+              @if (f.observation) {
+                <div class="pec-muted small">{{ f.observation }}</div>
+              }
+            </td>
+            @if (avecBeneficiaire()) {
+              <td>{{ concerne(f) }}</td>
+            }
+            <td>
+              <span class="pec-badge" [ngClass]="'pec-badge--' + tonEtat(f.etat)">
+                <span class="pec-badge__pt"></span><span>{{ libelleEtat(f.etat) }}</span>
+              </span>
+              @if (f.motifCloture) {
+                <div class="pec-muted small">{{ f.motifCloture }}</div>
+              }
+            </td>
+            <td>{{ f.reference ?? '—' }}</td>
+            <td class="small">
+              {{ f.creePar }}<br />
+              <span class="pec-muted">{{ f.creeLe | formatMediumDatetime }}</span>
+            </td>
+            <td class="text-end">
+              @if (peutAnnuler() && f.etat === 'PROGRAMMEE') {
+                <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" (click)="annuler.emit(f)" data-cy="annulerFinDroitLigne">
+                  <fa-icon class="pec-btn__ico" icon="ban" /><span>Annuler</span>
+                </button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

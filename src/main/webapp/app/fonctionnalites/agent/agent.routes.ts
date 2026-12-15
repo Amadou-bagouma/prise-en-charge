@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { DESC } from 'app/config';
+import { ASC } from 'app/config';
 import { userRouteAccessService } from 'app/core/auth';
 import { Action } from 'app/shared/jhipster/actions.constants';
 import { Authority } from 'app/shared/jhipster/constants';
@@ -13,7 +13,8 @@ const agentRoute: Routes = [
     loadComponent: () => import('./list/agent').then(m => m.Agent),
     data: {
       authorities: [Action.AGENT_CONSULTER, Authority.ADMIN],
-      defaultSort: `id,${DESC}`,
+      // Liste triee par matricule a l'ouverture.
+      defaultSort: `matricule,${ASC}`,
     },
     canActivate: [userRouteAccessService],
   },

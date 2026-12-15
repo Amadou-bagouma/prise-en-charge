@@ -12,6 +12,11 @@ import { ConfirmService } from 'app/shared/confirm';
 import { FormatMediumDatePipe, FormatMediumDatetimePipe } from 'app/shared/date';
 import { ChangementStatutDialog, ResultatChangementStatut } from 'app/shared/statut/changement-statut-dialog';
 import { STATUTS_AYANT_DROIT, libelleStatut, tonStatut } from 'app/shared/statut/statuts';
+import { FinDroitDialog } from 'app/shared/fin-droit/fin-droit-dialog';
+import { FinDroitHistorique } from 'app/shared/fin-droit/fin-droit-historique';
+import { IFinDroit, TYPES_FIN_DROIT_AYANT_DROIT } from 'app/shared/fin-droit/fin-droit.model';
+import { DecisionFinDroit, FinDroitService } from 'app/shared/fin-droit/fin-droit.service';
+import { MotifDialog } from 'app/shared/fin-droit/motif-dialog';
 import { TranslateDirective } from 'app/shared/language';
 import { AccountService } from 'app/core/auth/account.service';
 import { Action } from 'app/shared/jhipster/actions.constants';
@@ -25,7 +30,17 @@ import { AyantDroitService } from '../service/ayant-droit.service';
 @Component({
   selector: 'jhi-ayant-droit-detail',
   templateUrl: './ayant-droit-detail.html',
-  imports: [NgClass, FontAwesomeModule, Alert, AlertError, TranslateDirective, RouterLink, FormatMediumDatePipe, FormatMediumDatetimePipe],
+  imports: [
+    NgClass,
+    FontAwesomeModule,
+    Alert,
+    AlertError,
+    TranslateDirective,
+    RouterLink,
+    FormatMediumDatePipe,
+    FormatMediumDatetimePipe,
+    FinDroitHistorique,
+  ],
 })
 export class AyantDroitDetail {
   readonly ayantDroit = input<IAyantDroit | null>(null);
@@ -128,7 +143,35 @@ export class AyantDroitDetail {
 
   private readonly ayantDroitRemplace = signal<IAyantDroit | null>(null);
 
+  protected readonly finDroitService = inject(FinDroitService);
+
+  readonly finsDroit = signal<IFinDroit[]>([]);
+
+  readonly finDroitProgrammee = computed(() => this.finsDroit().find(f => f.etat === 'PROGRAMMEE') ?? null);
+
+  readonly peutDeciderFinDroit = computed(() => this.accountService.hasAnyAuthority([Action.AYANT_DROIT_CHANGER_STATUT, Authority.ADMIN]));
+
+  /** Couvert pour lui-même : actif, ou seulement suspendu par répercussion de son agent. */
+  readonly couvertEnPropre = computed(
+    () =>
+      this.statutAffiche() === 'ACTIF' || (this.statutAffiche() !== 'DECEDE' && this.ayantDroitAffiche()?.statutAvantCascade === 'ACTIF'),
+  );
+
+  private readonly ageLimite = signal(21);
+
+  /** Pour un enfant encore couvert : le jour où il atteindra l'âge limite. */
+  readonly dateLimiteAge = computed(() => {
+    const ayantDroit = this.ayantDroitAffiche();
+    const enfant = ayantDroit?.lien === 'ENFANT' || ayantDroit?.lien === 'ADOPTE';
+    if (!enfant || !ayantDroit.dateNaissance || !this.couvertEnPropre()) {
+      return null;
+    }
+    return ayantDroit.dateNaissance.add(this.ageLimite(), 'year');
+  });
+
   constructor() {
+    effect(() => this.chargerFinsDroit(this.ayantDroit()?.id));
+    this.finDroitService.ageLimite().subscribe(age => this.ageLimite.set(age));
     // La carte en cours, pour ne pas proposer d'en etablir une a qui en a deja une.
     effect(() => {
       this.ayantDroitAffiche();
@@ -234,6 +277,72 @@ export class AyantDroitDetail {
           error: () => this.carteEnCours.set(false),
         });
       });
+  }
+
+  deciderFinDroit(): void {
+    const ayantDroit = this.ayantDroit();
+    if (!ayantDroit?.id) {
+      return;
+    }
+    const lien = this.ayantDroitAffiche()?.lien;
+    const enfant = lien === 'ENFANT' || lien === 'ADOPTE';
+    const modalRef = this.modalService.open(FinDroitDialog, { size: 'lg', backdrop: 'static' });
+    modalRef.componentInstance.intitule = `${this.identite()} — code ${ayantDroit.codeAyantDroit ?? ''}`;
+    modalRef.componentInstance.types = TYPES_FIN_DROIT_AYANT_DROIT.filter(t => {
+      if (t.valeur === 'DIVORCE') {
+        return lien === 'CONJOINT';
+      }
+      if (t.valeur === 'LIMITE_AGE' || t.valeur === 'MARIAGE') {
+        return enfant;
+      }
+      return true;
+    });
+    modalRef.closed.subscribe((decision: DecisionFinDroit) => {
+      this.finDroitService.deciderPourAyantDroit(ayantDroit.id, decision).subscribe(() => this.rafraichirSituation(ayantDroit.id));
+    });
+  }
+
+  reintegrer(): void {
+    const ayantDroit = this.ayantDroit();
+    if (!ayantDroit?.id) {
+      return;
+    }
+    const modalRef = this.modalService.open(MotifDialog, { backdrop: 'static' });
+    modalRef.componentInstance.titre = 'Réintégration';
+    modalRef.componentInstance.intitule = `${this.identite()} — code ${ayantDroit.codeAyantDroit ?? ''}`;
+    modalRef.componentInstance.explication = 'L’ayant droit redevient actif, à condition que son agent le soit.';
+    modalRef.componentInstance.action = 'Réintégrer';
+    modalRef.closed.subscribe((motif: string) => {
+      this.finDroitService.reintegrerAyantDroit(ayantDroit.id, motif).subscribe(() => this.rafraichirSituation(ayantDroit.id));
+    });
+  }
+
+  annulerFinDroit(finDroit: IFinDroit): void {
+    const ayantDroitId = this.ayantDroit()?.id;
+    if (!finDroit.id || !ayantDroitId) {
+      return;
+    }
+    const modalRef = this.modalService.open(MotifDialog, { backdrop: 'static' });
+    modalRef.componentInstance.titre = 'Annuler la fin de droit';
+    modalRef.componentInstance.intitule = `${finDroit.libelleType} — ${finDroit.dateEffet?.format('DD/MM/YYYY') ?? ''}`;
+    modalRef.componentInstance.explication = 'Elle ne s’appliquera pas. Elle reste visible dans l’historique, comme annulée.';
+    modalRef.componentInstance.action = 'Annuler la fin de droit';
+    modalRef.closed.subscribe((motif: string) => {
+      this.finDroitService.annuler(finDroit.id!, motif).subscribe(() => this.chargerFinsDroit(ayantDroitId));
+    });
+  }
+
+  private chargerFinsDroit(ayantDroitId?: number): void {
+    if (!ayantDroitId) {
+      this.finsDroit.set([]);
+      return;
+    }
+    this.finDroitService.historiqueAyantDroit(ayantDroitId).subscribe(liste => this.finsDroit.set(liste));
+  }
+
+  private rafraichirSituation(ayantDroitId: number): void {
+    this.ayantDroitService.find(ayantDroitId).subscribe(misAJour => this.ayantDroitRemplace.set(misAJour));
+    this.chargerFinsDroit(ayantDroitId);
   }
 
   previousState(): void {

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        Ajoute la personne a contacter en cas de probleme et le groupe sanguin
+        (A+, A-, B+, B-, AB+, AB-, O+, O-) de l'agent.
+        Facultatifs : les agents deja enregistres n'en ont pas.
+    -->
+    <changeSet id="20261215100000-1" author="manual">
+        <addColumn tableName="agent">
+            <column name="personne_a_contacter" type="varchar(255)"/>
+            <column name="groupe_sanguin" type="varchar(3)"/>
+        </addColumn>
+    </changeSet>
+</databaseChangeLog>

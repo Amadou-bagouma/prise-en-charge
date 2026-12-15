@@ -518,6 +518,20 @@ public class InitData {
      */
     private static final List<ParametreSocle> PARAMETRES = List.of(
         new ParametreSocle(
+            Parametres.AGE_LIMITE_ENFANT,
+            "Age limite des enfants (annees)",
+            "Age auquel un enfant ou un enfant adopte cesse d'etre couvert. La fin de droit est posee automatiquement le jour de son anniversaire.",
+            "21",
+            TypeParametre.ENTIER
+        ),
+        new ParametreSocle(
+            Parametres.ALERTE_FIN_DROIT_JOURS,
+            "Alerte fins de droit (jours)",
+            "Horizon de la liste des fins de droit a venir : retraites programmees, enfants approchant l'age limite.",
+            "90",
+            TypeParametre.ENTIER
+        ),
+        new ParametreSocle(
             Parametres.VALIDITE_PRISE_EN_CHARGE_JOURS,
             "Validite d'une prise en charge (jours)",
             "Delai au-dela duquel un dossier expire : il ne poursuit plus le circuit et ne s'imprime plus. Il reste consultable.",

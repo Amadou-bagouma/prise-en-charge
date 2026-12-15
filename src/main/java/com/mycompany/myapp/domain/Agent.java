@@ -64,6 +64,12 @@ public class Agent extends AbstractAuditingEntity<Long> implements Serializable 
     @Column(name = "telephone")
     private String telephone;
 
+    @Column(name = "personne_a_contacter")
+    private String personneAContacter;
+
+    @Column(name = "groupe_sanguin", length = 3)
+    private String groupeSanguin;
+
     @ManyToOne(fetch = FetchType.LAZY)
     private Fonction fonction;
 
@@ -233,6 +239,32 @@ public class Agent extends AbstractAuditingEntity<Long> implements Serializable 
         this.telephone = telephone;
     }
 
+    public String getPersonneAContacter() {
+        return this.personneAContacter;
+    }
+
+    public Agent personneAContacter(String personneAContacter) {
+        this.setPersonneAContacter(personneAContacter);
+        return this;
+    }
+
+    public void setPersonneAContacter(String personneAContacter) {
+        this.personneAContacter = personneAContacter;
+    }
+
+    public String getGroupeSanguin() {
+        return this.groupeSanguin;
+    }
+
+    public Agent groupeSanguin(String groupeSanguin) {
+        this.setGroupeSanguin(groupeSanguin);
+        return this;
+    }
+
+    public void setGroupeSanguin(String groupeSanguin) {
+        this.groupeSanguin = groupeSanguin;
+    }
+
     public Fonction getFonction() {
         return this.fonction;
     }
@@ -370,6 +402,8 @@ public class Agent extends AbstractAuditingEntity<Long> implements Serializable 
             ", groupe='" + getGroupe() + "'" +
             ", dateEmbauche='" + getDateEmbauche() + "'" +
             ", telephone='" + getTelephone() + "'" +
+            ", personneAContacter='" + getPersonneAContacter() + "'" +
+            ", groupeSanguin='" + getGroupeSanguin() + "'" +
             ", statut='" + getStatut() + "'" +
             "}";
     }
