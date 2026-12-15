@@ -1,0 +1,19 @@
+[Unit]
+Description=PECCNSS - prise en charge medicale CNSS (Spring Boot)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=peccnss
+Group=peccnss
+WorkingDirectory=/opt/peccnss
+EnvironmentFile=/opt/peccnss/app.env
+ExecStart=/usr/bin/java $JAVA_OPTS -jar /opt/peccnss/peccnss.jar
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target

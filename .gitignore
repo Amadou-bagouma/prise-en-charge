@@ -154,3 +154,6 @@ coverage/
 
 # Reglages locaux de chaque poste (base, mot de passe) : voir README, section « Base de donnees locale ».
 /config/
+
+# Secrets de livraison (ne jamais versionner)
+livraison/jwt-secret.txt
