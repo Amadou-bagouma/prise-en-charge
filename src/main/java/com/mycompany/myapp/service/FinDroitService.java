@@ -312,19 +312,42 @@ public class FinDroitService {
         return page.map(this::versDto);
     }
 
+    @Transactional(readOnly = true)
+    public Page<FinDroitDTO> lister(EtatFinDroit etat, Pageable pageable, Long agentId) {
+        if (agentId == null) {
+            return lister(etat, pageable);
+        }
+        Page<FinDroit> page =
+            etat == null
+                ? finDroitRepository.findByAgentId(agentId, pageable)
+                : finDroitRepository.findByAgentIdAndEtat(agentId, etat, pageable);
+        return page.map(this::versDto);
+    }
+
     /**
      * Ce qui arrive dans les prochains jours : les fins de droit programmees, et les enfants qui
      * vont atteindre l'age limite (pas encore en base, ils seront poses le jour venu).
      */
     @Transactional(readOnly = true)
     public List<FinDroitDTO> aVenir(Integer jours) {
+        return aVenir(jours, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<FinDroitDTO> aVenir(Integer jours, Long agentId) {
         LocalDate aujourdhui = aujourdhui();
         LocalDate horizon = aujourdhui.plusDays(jours == null || jours < 1 ? alerteJours() : jours);
         List<FinDroitDTO> resultat = new ArrayList<>();
         // Programmees, y compris celles dont la date est passee sans traitement (serveur arrete).
-        finDroitRepository
-            .findByEtatAndDateEffetLessThanEqualOrderByDateEffetAsc(EtatFinDroit.PROGRAMMEE, horizon)
-            .forEach(f -> resultat.add(versDto(f)));
+        List<FinDroit> programmees =
+            agentId == null
+                ? finDroitRepository.findByEtatAndDateEffetLessThanEqualOrderByDateEffetAsc(EtatFinDroit.PROGRAMMEE, horizon)
+                : finDroitRepository.findByAgentIdAndEtatAndDateEffetLessThanEqualOrderByDateEffetAsc(
+                      agentId,
+                      EtatFinDroit.PROGRAMMEE,
+                      horizon
+                  );
+        programmees.forEach(f -> resultat.add(versDto(f)));
 
         int age = ageLimite();
         for (AyantDroit enfant : ayantDroitRepository.findEnfantsCouvertsNesEntre(
@@ -333,6 +356,9 @@ public class FinDroitService {
             horizon.minusYears(age),
             StatutAyantDroit.ACTIF
         )) {
+            if (agentId != null && (enfant.getAgent() == null || !agentId.equals(enfant.getAgent().getId()))) {
+                continue;
+            }
             boolean dejaProgrammee = resultat.stream().anyMatch(f -> enfant.getId().equals(f.ayantDroitId()));
             if (!dejaProgrammee) {
                 resultat.add(prevision(enfant, enfant.getDateNaissance().plusYears(age), age));

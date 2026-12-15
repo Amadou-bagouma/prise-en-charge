@@ -1,5 +1,5 @@
 @if (notification(); as notificationRef) {
-  <div class="pec-ecran">
+  <div class="pec-ecran pec-detail">
     <div class="pec-titre-ecran">
       <h1 data-cy="notificationDetailsHeading">{{ notificationRef.titre }}</h1>
       <span class="pec-badge" [ngClass]="notificationRef.lu ? 'pec-badge--neutre' : 'pec-badge--info'">

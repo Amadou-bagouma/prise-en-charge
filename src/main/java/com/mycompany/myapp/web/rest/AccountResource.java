@@ -148,7 +148,7 @@ public class AccountResource {
     @PostMapping(path = "/account/change-password")
     public void changePassword(@RequestBody PasswordChangeDTO passwordChangeDto) {
         LOG.debug("REST request to change password");
-        if (isPasswordLengthInvalid(passwordChangeDto.getNewPassword())) {
+        if (isPasswordChangeInvalid(passwordChangeDto.getCurrentPassword(), passwordChangeDto.getNewPassword())) {
             throw new InvalidPasswordException();
         }
         userService.changePassword(passwordChangeDto.getCurrentPassword(), passwordChangeDto.getNewPassword());
@@ -199,6 +199,15 @@ public class AccountResource {
             StringUtils.isEmpty(password) ||
             password.length() < ManagedUserVM.PASSWORD_MIN_LENGTH ||
             password.length() > ManagedUserVM.PASSWORD_MAX_LENGTH
+        );
+    }
+
+    private static boolean isPasswordChangeInvalid(String currentPassword, String newPassword) {
+        return (
+            isPasswordLengthInvalid(newPassword) ||
+            newPassword.equals(currentPassword) ||
+            !newPassword.matches(".*[a-zA-Z].*") ||
+            !newPassword.matches(".*\\d.*")
         );
     }
 }

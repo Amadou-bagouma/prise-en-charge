@@ -1,9 +1,12 @@
 package com.mycompany.myapp.web.rest;
 
 import com.mycompany.myapp.domain.enumeration.EtatFinDroit;
+import com.mycompany.myapp.repository.AyantDroitRepository;
+import com.mycompany.myapp.repository.FinDroitRepository;
 import com.mycompany.myapp.security.ActionsConstants;
 import com.mycompany.myapp.security.AuthoritiesConstants;
 import com.mycompany.myapp.service.FinDroitService;
+import com.mycompany.myapp.service.PerimetreAgent;
 import com.mycompany.myapp.service.dto.DecisionFinDroitDTO;
 import com.mycompany.myapp.service.dto.FinDroitDTO;
 import com.mycompany.myapp.service.dto.MotifDTO;
@@ -50,25 +53,42 @@ public class FinDroitResource {
 
     private final FinDroitService finDroitService;
 
-    public FinDroitResource(FinDroitService finDroitService) {
+    private final PerimetreAgent perimetreAgent;
+
+    private final AyantDroitRepository ayantDroitRepository;
+
+    private final FinDroitRepository finDroitRepository;
+
+    public FinDroitResource(
+        FinDroitService finDroitService,
+        PerimetreAgent perimetreAgent,
+        AyantDroitRepository ayantDroitRepository,
+        FinDroitRepository finDroitRepository
+    ) {
         this.finDroitService = finDroitService;
+        this.perimetreAgent = perimetreAgent;
+        this.ayantDroitRepository = ayantDroitRepository;
+        this.finDroitRepository = finDroitRepository;
     }
 
     @PostMapping("/agents/{id}/fins-droit")
     @PreAuthorize(DECIDER_AGENT)
     public ResponseEntity<FinDroitDTO> deciderPourAgent(@PathVariable("id") Long id, @Valid @RequestBody DecisionFinDroitDTO decision) {
+        perimetreAgent.exigerDansLePerimetre(id);
         return ResponseEntity.ok(finDroitService.deciderPourAgent(id, decision));
     }
 
     @PostMapping("/agents/{id}/reintegration")
     @PreAuthorize(DECIDER_AGENT)
     public ResponseEntity<FinDroitDTO> reintegrerAgent(@PathVariable("id") Long id, @Valid @RequestBody(required = false) MotifDTO motif) {
+        perimetreAgent.exigerDansLePerimetre(id);
         return ResponseEntity.ok(finDroitService.reintegrerAgent(id, motif == null ? null : motif.motif()));
     }
 
     @GetMapping("/agents/{id}/fins-droit")
     @PreAuthorize(CONSULTER)
     public List<FinDroitDTO> historiqueAgent(@PathVariable("id") Long id) {
+        perimetreAgent.exigerDansLePerimetre(id);
         return finDroitService.historiqueAgent(id);
     }
 
@@ -78,6 +98,7 @@ public class FinDroitResource {
         @PathVariable("id") Long id,
         @Valid @RequestBody DecisionFinDroitDTO decision
     ) {
+        perimetreAgent.exigerDansLePerimetre(agentIdDeAyantDroit(id));
         return ResponseEntity.ok(finDroitService.deciderPourAyantDroit(id, decision));
     }
 
@@ -87,25 +108,28 @@ public class FinDroitResource {
         @PathVariable("id") Long id,
         @Valid @RequestBody(required = false) MotifDTO motif
     ) {
+        perimetreAgent.exigerDansLePerimetre(agentIdDeAyantDroit(id));
         return ResponseEntity.ok(finDroitService.reintegrerAyantDroit(id, motif == null ? null : motif.motif()));
     }
 
     @GetMapping("/ayant-droits/{id}/fins-droit")
     @PreAuthorize(CONSULTER)
     public List<FinDroitDTO> historiqueAyantDroit(@PathVariable("id") Long id) {
+        perimetreAgent.exigerDansLePerimetre(agentIdDeAyantDroit(id));
         return finDroitService.historiqueAyantDroit(id);
     }
 
     @PostMapping("/fins-droit/{id}/annulation")
     @PreAuthorize(DECIDER)
     public ResponseEntity<FinDroitDTO> annuler(@PathVariable("id") Long id, @Valid @RequestBody(required = false) MotifDTO motif) {
+        finDroitRepository.findOneById(id).ifPresent(fin -> perimetreAgent.exigerDansLePerimetre(fin.getAgent().getId()));
         return ResponseEntity.ok(finDroitService.annuler(id, motif == null ? null : motif.motif()));
     }
 
     @GetMapping("/fins-droit/a-venir")
     @PreAuthorize(CONSULTER)
     public List<FinDroitDTO> aVenir(@RequestParam(name = "jours", required = false) Integer jours) {
-        return finDroitService.aVenir(jours);
+        return finDroitService.aVenir(jours, perimetreAgent.agentDuCompteCourant().orElse(null));
     }
 
     @GetMapping("/fins-droit")
@@ -114,7 +138,7 @@ public class FinDroitResource {
         @RequestParam(name = "etat", required = false) EtatFinDroit etat,
         @org.springdoc.core.annotations.ParameterObject Pageable pageable
     ) {
-        Page<FinDroitDTO> page = finDroitService.lister(etat, pageable);
+        Page<FinDroitDTO> page = finDroitService.lister(etat, pageable, perimetreAgent.agentDuCompteCourant().orElse(null));
         HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), page);
         return ResponseEntity.ok().headers(headers).body(page.getContent());
     }
@@ -123,6 +147,13 @@ public class FinDroitResource {
     @PreAuthorize(CONSULTER)
     public int ageLimite() {
         return finDroitService.ageLimite();
+    }
+
+    private Long agentIdDeAyantDroit(Long ayantDroitId) {
+        return ayantDroitRepository
+            .findById(ayantDroitId)
+            .map(ayantDroit -> ayantDroit.getAgent() == null ? null : ayantDroit.getAgent().getId())
+            .orElse(null);
     }
 
     /** Lance le traitement des echeances sans attendre la nuit. */

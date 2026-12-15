@@ -35,7 +35,7 @@ const notificationRoute: Routes = [
       notification: NotificationResolve,
     },
     data: {
-      authorities: [Action.NOTIFICATION_CONSULTER, Authority.ADMIN],
+      authorities: [Authority.ADMIN],
     },
     canActivate: [userRouteAccessService],
   },
@@ -46,7 +46,7 @@ const notificationRoute: Routes = [
       notification: NotificationResolve,
     },
     data: {
-      authorities: [Action.NOTIFICATION_CONSULTER, Authority.ADMIN],
+      authorities: [Authority.ADMIN],
     },
     canActivate: [userRouteAccessService],
   },

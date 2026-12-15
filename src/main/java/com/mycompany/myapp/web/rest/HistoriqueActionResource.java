@@ -232,6 +232,13 @@ public class HistoriqueActionResource {
     public ResponseEntity<HistoriqueActionDTO> getHistoriqueAction(@PathVariable("id") Long id) {
         LOG.debug("REST request to get HistoriqueAction : {}", id);
         Optional<HistoriqueActionDTO> historiqueActionDTO = historiqueActionService.findOne(id);
+        if (perimetreAgent.estBorne() && historiqueActionDTO.isPresent()) {
+            HistoriqueActionDTO action = historiqueActionDTO.orElseThrow();
+            Long demandeId = action.getDemande() == null ? null : action.getDemande().getId();
+            HistoriqueActionCriteria criteria = new HistoriqueActionCriteria();
+            criteria.demandeId().setEquals(demandeId);
+            exigerJournalDansLePerimetre(criteria);
+        }
         return ResponseUtil.wrapOrNotFound(historiqueActionDTO);
     }
 
