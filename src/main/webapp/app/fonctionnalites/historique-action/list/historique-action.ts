@@ -21,6 +21,8 @@ import { SortByDirective, SortDirective, SortService, type SortState, sortStateS
 import { HistoriqueActionDeleteDialog } from '../delete/historique-action-delete-dialog';
 import { IHistoriqueAction } from '../historique-action.model';
 import { HistoriqueActionService } from '../service/historique-action.service';
+import { Action } from 'app/shared/jhipster/actions.constants';
+import { TableauExportService } from 'app/shared/export/tableau-export.service';
 
 @Component({
   selector: 'jhi-historique-action',
@@ -45,6 +47,8 @@ import { HistoriqueActionService } from '../service/historique-action.service';
 })
 export class HistoriqueAction {
   protected readonly accountService = inject(AccountService);
+  protected readonly tableauExport = inject(TableauExportService);
+  readonly peutExporter = this.accountService.hasAnyAuthority([Action.HISTORIQUE_CONSULTER, Authority.ADMIN]);
   readonly canManageHistoriqueActions = this.accountService.hasAnyAuthority([Authority.ADMIN]);
   readonly historiqueActions = signal<IHistoriqueAction[]>([]);
 
@@ -126,6 +130,14 @@ export class HistoriqueAction {
 
   load(): void {
     this.queryBackend();
+  }
+
+  exporterExcel(): void {
+    this.tableauExport.exporterExcel(document.querySelector('#entities table'), 'Historique des actions — page affichée');
+  }
+
+  exporterPdf(): void {
+    this.tableauExport.imprimerPdf(document.querySelector('#entities table'), 'Historique des actions — page affichée');
   }
 
   navigateToWithComponentValues(event: SortState): void {

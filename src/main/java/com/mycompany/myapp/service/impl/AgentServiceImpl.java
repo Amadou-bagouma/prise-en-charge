@@ -3,6 +3,7 @@ package com.mycompany.myapp.service.impl;
 import com.mycompany.myapp.domain.Agent;
 import com.mycompany.myapp.domain.AyantDroit;
 import com.mycompany.myapp.domain.enumeration.StatutAgent;
+import com.mycompany.myapp.domain.enumeration.StatutValidationAgent;
 import com.mycompany.myapp.repository.AgentRepository;
 import com.mycompany.myapp.repository.AyantDroitRepository;
 import com.mycompany.myapp.service.AgentService;
@@ -102,6 +103,22 @@ public class AgentServiceImpl implements AgentService {
         vers.setStatut(depuis.getStatut());
         vers.setDateStatut(depuis.getDateStatut());
         vers.setMotifStatut(depuis.getMotifStatut());
+        vers.setStatutValidation(depuis.getStatutValidation());
+        vers.setDateValidation(depuis.getDateValidation());
+    }
+
+    @Override
+    public AgentDTO valider(Long id) {
+        Agent agent = agentRepository
+            .findById(id)
+            .orElseThrow(() -> new BadRequestAlertException("Entity not found", ENTITY_NAME, "idnotfound"));
+        if (agent.getStatutValidation() == StatutValidationAgent.VALIDE) {
+            throw new BadRequestAlertException("Le dossier de cet agent est deja valide", ENTITY_NAME, "validation.dejafaite");
+        }
+        agent.setStatutValidation(StatutValidationAgent.VALIDE);
+        agent.setDateValidation(Instant.now());
+        journal.surBeneficiaire(JournalActions.CIBLE_AGENT, id, "VALIDATION_AGENT", "Dossier de l'agent verifie et valide.");
+        return agentMapper.toDto(agentRepository.save(agent));
     }
 
     /** Un libelle inconnu est refuse avec la liste des valeurs admises, pas par une 500. */
@@ -135,6 +152,8 @@ public class AgentServiceImpl implements AgentService {
         LOG.debug("Request to save Agent : {}", agentDTO);
         Agent agent = agentMapper.toEntity(agentDTO);
         agent.setStatut(StatutAgent.ACTIF);
+        agent.setStatutValidation(StatutValidationAgent.EN_SAISIE);
+        agent.setDateValidation(null);
         agent = agentRepository.save(agent);
         return agentMapper.toDto(agent);
     }
@@ -160,10 +179,14 @@ public class AgentServiceImpl implements AgentService {
                 StatutAgent statutPersiste = existingAgent.getStatut();
                 Instant datePersistee = existingAgent.getDateStatut();
                 String motifPersiste = existingAgent.getMotifStatut();
+                StatutValidationAgent validationPersistee = existingAgent.getStatutValidation();
+                Instant dateValidationPersistee = existingAgent.getDateValidation();
                 agentMapper.partialUpdate(existingAgent, agentDTO);
                 existingAgent.setStatut(statutPersiste);
                 existingAgent.setDateStatut(datePersistee);
                 existingAgent.setMotifStatut(motifPersiste);
+                existingAgent.setStatutValidation(validationPersistee);
+                existingAgent.setDateValidation(dateValidationPersistee);
 
                 return existingAgent;
             })
@@ -185,7 +208,16 @@ public class AgentServiceImpl implements AgentService {
     @Override
     public void delete(Long id) {
         LOG.debug("Request to delete Agent : {}", id);
-        agentRepository.deleteById(id);
+        agentRepository.findById(id).ifPresent(agent -> {
+            if (agent.getStatutValidation() == StatutValidationAgent.VALIDE) {
+                throw new BadRequestAlertException(
+                    "Un agent valide ne peut plus etre supprime",
+                    ENTITY_NAME,
+                    "validation.supprime.interdite"
+                );
+            }
+            agentRepository.deleteById(id);
+        });
     }
 
     @Override

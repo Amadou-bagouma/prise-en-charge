@@ -10,7 +10,6 @@ import { DataUtils } from 'app/core/util/data-util.service';
 import { Alert, AlertError } from 'app/shared/alert';
 import { ConfirmService } from 'app/shared/confirm';
 import { FormatMediumDatePipe, FormatMediumDatetimePipe } from 'app/shared/date';
-import { ChangementStatutDialog, ResultatChangementStatut } from 'app/shared/statut/changement-statut-dialog';
 import { STATUTS_AYANT_DROIT, libelleStatut, tonStatut } from 'app/shared/statut/statuts';
 import { FinDroitDialog } from 'app/shared/fin-droit/fin-droit-dialog';
 import { FinDroitHistorique } from 'app/shared/fin-droit/fin-droit-historique';
@@ -121,12 +120,18 @@ export class AyantDroitDetail {
    * Le serveur refuse de la même manière : une carte atteste d'une couverture, et l'établir sur
    * un rattachement que personne n'a contrôlé reviendrait à attester de ce qu'on ignore.
    */
-  readonly peutEtablirCarte = computed(
-    () =>
+  readonly peutEtablirCarte = computed(() => {
+    const lien = this.ayantDroitAffiche()?.lien;
+    const enfant = lien === 'ENFANT' || lien === 'ADOPTE';
+    const age = this.age();
+    return (
       this.statutValidation() === 'VALIDE' &&
+      this.statutAffiche() === 'ACTIF' &&
+      (!enfant || age === null || age < this.ageLimite()) &&
       this.accountService.hasAnyAuthority(Action.CARTE_CREER) &&
-      this.accountService.hasAnyAuthority(Authority.VALIDATEUR_DRH),
-  );
+      this.accountService.hasAnyAuthority(Authority.VALIDATEUR_DRH)
+    );
+  });
 
   readonly carteEnCours = signal(false);
 
@@ -150,6 +155,18 @@ export class AyantDroitDetail {
   readonly finDroitProgrammee = computed(() => this.finsDroit().find(f => f.etat === 'PROGRAMMEE') ?? null);
 
   readonly peutDeciderFinDroit = computed(() => this.accountService.hasAnyAuthority([Action.AYANT_DROIT_CHANGER_STATUT, Authority.ADMIN]));
+
+  readonly peutReintegrer = computed(() => {
+    const ayantDroit = this.ayantDroitAffiche();
+    const enfant = ayantDroit?.lien === 'ENFANT' || ayantDroit?.lien === 'ADOPTE';
+    return (
+      !!ayantDroit &&
+      this.statutAffiche() !== 'ACTIF' &&
+      this.statutAffiche() !== 'DECEDE' &&
+      !this.repercuteDepuisAgent() &&
+      (!enfant || this.age() === null || this.age()! < this.ageLimite())
+    );
+  });
 
   /** Couvert pour lui-même : actif, ou seulement suspendu par répercussion de son agent. */
   readonly couvertEnPropre = computed(
@@ -185,30 +202,6 @@ export class AyantDroitDetail {
 
   tonStatut(): string {
     return tonStatut(this.statutAffiche());
-  }
-
-  /**
-   * Change la situation de l'ayant droit.
-   *
-   * Une décision prise ici prime sur celle répercutée depuis l'agent : elle efface la mémoire de
-   * la répercussion, de sorte que réactiver l'agent ne vienne pas défaire ce que l'on décide.
-   */
-  changerStatut(): void {
-    const ayantDroit = this.ayantDroitAffiche();
-    if (!ayantDroit?.id) {
-      return;
-    }
-    const modalRef = this.modalService.open(ChangementStatutDialog, { size: 'lg', backdrop: 'static' });
-    modalRef.componentInstance.intitule = `${this.identite()} — code ${ayantDroit.codeAyantDroit ?? ''}`;
-    modalRef.componentInstance.statutCourant = this.statutAffiche();
-    modalRef.componentInstance.libelleCourant = this.libelleStatut();
-    modalRef.componentInstance.options = STATUTS_AYANT_DROIT;
-    // `closed` seulement : un abandon ne doit rien changer à l'écran.
-    modalRef.closed.subscribe((resultat: ResultatChangementStatut) => {
-      this.ayantDroitService
-        .changerStatut(ayantDroit.id, resultat.statut, resultat.motif)
-        .subscribe(misAJour => this.ayantDroitRemplace.set(misAJour));
-    });
   }
 
   /**

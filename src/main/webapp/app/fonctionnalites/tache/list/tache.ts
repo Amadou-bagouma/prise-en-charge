@@ -21,6 +21,8 @@ import { SortByDirective, SortDirective, SortService, type SortState, sortStateS
 import { TacheDeleteDialog } from '../delete/tache-delete-dialog';
 import { TacheService } from '../service/tache.service';
 import { ITache } from '../tache.model';
+import { Action } from 'app/shared/jhipster/actions.constants';
+import { TableauExportService } from 'app/shared/export/tableau-export.service';
 
 @Component({
   selector: 'jhi-tache',
@@ -46,6 +48,8 @@ import { ITache } from '../tache.model';
 export class Tache {
   protected readonly Authority = Authority;
   protected readonly accountService = inject(AccountService);
+  protected readonly tableauExport = inject(TableauExportService);
+  readonly peutExporter = computed(() => this.accountService.hasAnyAuthority([Action.TACHE_CONSULTER, Authority.ADMIN]));
 
   readonly canManageTaches = computed(() => this.accountService.hasAnyAuthority([Authority.ADMIN]));
 
@@ -129,6 +133,14 @@ export class Tache {
 
   load(): void {
     this.queryBackend();
+  }
+
+  exporterExcel(): void {
+    this.tableauExport.exporterExcel(document.querySelector('#entities table'), 'Suivi des tâches — page affichée');
+  }
+
+  exporterPdf(): void {
+    this.tableauExport.imprimerPdf(document.querySelector('#entities table'), 'Suivi des tâches — page affichée');
   }
 
   navigateToWithComponentValues(event: SortState): void {

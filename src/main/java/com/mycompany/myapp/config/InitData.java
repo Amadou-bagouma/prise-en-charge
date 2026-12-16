@@ -26,7 +26,9 @@ import org.springframework.cache.CacheManager;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Cree au demarrage le referentiel fin des habilitations - une par action - et les profils types
@@ -469,29 +471,35 @@ public class InitData {
 
     private final ParametreRepository parametreRepository;
 
+    private final TransactionTemplate transactionTemplate;
+
     public InitData(
         AuthorityRepository authorityRepository,
         ProfilRepository profilRepository,
         UserRepository userRepository,
         CacheManager cacheManager,
-        ParametreRepository parametreRepository
+        ParametreRepository parametreRepository,
+        PlatformTransactionManager transactionManager
     ) {
         this.authorityRepository = authorityRepository;
         this.profilRepository = profilRepository;
         this.userRepository = userRepository;
         this.cacheManager = cacheManager;
         this.parametreRepository = parametreRepository;
+        this.transactionTemplate = new TransactionTemplate(transactionManager);
+        this.transactionTemplate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     @EventListener(ApplicationReadyEvent.class)
-    @Transactional
     public void initialiser() {
         try {
-            creerLesParametresManquants();
-            creerLesHabilitationsManquantes();
-            creerLesProfilsManquants();
-            completerLeSuperAdmin();
-            repercuterSurLesTitulaires();
+            transactionTemplate.executeWithoutResult(status -> {
+                creerLesParametresManquants();
+                creerLesHabilitationsManquantes();
+                creerLesProfilsManquants();
+                completerLeSuperAdmin();
+                repercuterSurLesTitulaires();
+            });
         } catch (RuntimeException e) {
             LOG.error("Le referentiel des habilitations fines n'a pas pu etre initialise au demarrage", e);
         }
@@ -613,30 +621,29 @@ public class InitData {
     private void creerLesParametresManquants() {
         int crees = 0;
         for (ParametreSocle modele : PARAMETRES) {
-            Parametre parametre = parametreRepository.findOneByCode(modele.code()).orElse(null);
+            ParametreRepository.ParametreInitialisation parametre = parametreRepository
+                .findInitialisationByCode(modele.code())
+                .orElse(null);
             if (parametre == null) {
-                parametre = new Parametre();
-                parametre.setCode(modele.code());
-                parametre.setLibelle(modele.libelle());
-                parametre.setDescription(modele.description());
-                parametre.setValeur(modele.valeur());
-                parametre.setType(modele.type());
-                parametre.setSocle(true);
-                parametreRepository.save(parametre);
+                Parametre nouveau = new Parametre();
+                nouveau.setCode(modele.code());
+                nouveau.setLibelle(modele.libelle());
+                nouveau.setDescription(modele.description());
+                nouveau.setValeur(modele.valeur());
+                nouveau.setType(modele.type());
+                nouveau.setSocle(true);
+                parametreRepository.save(nouveau);
                 crees++;
                 continue;
             }
-            boolean complete = false;
-            if (parametre.getDescription() == null || parametre.getDescription().isBlank()) {
-                parametre.setDescription(modele.description());
-                complete = true;
-            }
-            if (!parametre.isSocle()) {
-                parametre.setSocle(true);
+            String description = parametre.getDescription();
+            boolean complete = !parametre.isSocle();
+            if (description == null || description.isBlank()) {
+                description = modele.description();
                 complete = true;
             }
             if (complete) {
-                parametreRepository.save(parametre);
+                parametreRepository.completerPourSocle(parametre.getId(), description);
             }
         }
         if (crees > 0) {

@@ -19,6 +19,7 @@ import com.mycompany.myapp.domain.enumeration.EtatFinDroit;
 import com.mycompany.myapp.domain.enumeration.LienParente;
 import com.mycompany.myapp.domain.enumeration.StatutAgent;
 import com.mycompany.myapp.domain.enumeration.StatutAyantDroit;
+import com.mycompany.myapp.domain.enumeration.StatutValidationAgent;
 import com.mycompany.myapp.domain.enumeration.TypeFinDroit;
 import com.mycompany.myapp.repository.AgentRepository;
 import com.mycompany.myapp.repository.AyantDroitRepository;
@@ -88,9 +89,19 @@ class FinDroitServiceTest {
         agent.setId(1L);
         agent.setMatricule("1737");
         agent.setStatut(StatutAgent.ACTIF);
+        agent.setStatutValidation(StatutValidationAgent.VALIDE);
         when(agentRepository.findById(1L)).thenReturn(Optional.of(agent));
         when(finDroitRepository.save(any(FinDroit.class))).thenAnswer(i -> i.getArgument(0));
         when(parametres.entier(eq(Parametres.AGE_LIMITE_ENFANT), anyInt())).thenReturn(21);
+    }
+
+    @Test
+    void uneCarteNePeutPasEtreEtabliePourUnAgentNonValide() {
+        agent.setStatutValidation(StatutValidationAgent.EN_SAISIE);
+
+        assertThatThrownBy(() -> service.exigerDroitActifPourCarte(agent, null))
+            .isInstanceOf(BadRequestAlertException.class)
+            .hasMessageContaining("n'a pas encore ete valide");
     }
 
     @Test

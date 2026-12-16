@@ -6,8 +6,6 @@ import com.mycompany.myapp.domain.enumeration.StatutAyantDroit;
 import com.mycompany.myapp.domain.enumeration.StatutValidationAyantDroit;
 import com.mycompany.myapp.repository.AgentRepository;
 import com.mycompany.myapp.repository.AyantDroitRepository;
-import com.mycompany.myapp.security.AuthoritiesConstants;
-import com.mycompany.myapp.security.SecurityUtils;
 import com.mycompany.myapp.service.AyantDroitService;
 import com.mycompany.myapp.service.GenerateurCodeAyantDroit;
 import com.mycompany.myapp.service.JournalActions;
@@ -22,7 +20,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -239,14 +236,13 @@ public class AyantDroitServiceImpl implements AyantDroitService {
     @Override
     public void delete(Long id) {
         // Un rattachement verifie a servi de base a des dossiers : le supprimer les priverait de
-        // leur beneficiaire. La suppression reste possible, mais releve de l'administration.
+        // leur beneficiaire. La trace d'un dossier valide est immuable, y compris pour l'administration.
         ayantDroitRepository.findById(id).ifPresent(ayantDroit -> {
-            if (
-                ayantDroit.getStatutValidation() == StatutValidationAyantDroit.VALIDE &&
-                !SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.ADMIN)
-            ) {
-                throw new AccessDeniedException(
-                    "Ce rattachement est verifie : sa suppression releve de l'administration. Il peut etre radie depuis sa fiche."
+            if (ayantDroit.getStatutValidation() == StatutValidationAyantDroit.VALIDE) {
+                throw new BadRequestAlertException(
+                    "Un rattachement valide ne peut plus etre supprime. Il peut etre radie depuis sa fiche.",
+                    ENTITY_NAME,
+                    "validation.supprime.interdite"
                 );
             }
         });

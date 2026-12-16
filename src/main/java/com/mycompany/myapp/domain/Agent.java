@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.mycompany.myapp.domain.enumeration.GroupeAgent;
 import com.mycompany.myapp.domain.enumeration.Sexe;
 import com.mycompany.myapp.domain.enumeration.StatutAgent;
+import com.mycompany.myapp.domain.enumeration.StatutValidationAgent;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.io.Serial;
@@ -106,6 +107,16 @@ public class Agent extends AbstractAuditingEntity<Long> implements Serializable 
      */
     @Column(name = "motif_statut", length = 500)
     private String motifStatut;
+
+    /** Etat du dossier de l'agent dans le circuit de validation. */
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(name = "statut_validation", nullable = false)
+    private StatutValidationAgent statutValidation = StatutValidationAgent.EN_SAISIE;
+
+    /** Date a laquelle le dossier de l'agent a ete valide. */
+    @Column(name = "date_validation")
+    private Instant dateValidation;
 
     // jhipster-needle-entity-add-field - JHipster will add fields here
 
@@ -367,6 +378,27 @@ public class Agent extends AbstractAuditingEntity<Long> implements Serializable 
     public Agent motifStatut(String motifStatut) {
         this.setMotifStatut(motifStatut);
         return this;
+    }
+
+    public StatutValidationAgent getStatutValidation() {
+        return statutValidation;
+    }
+
+    public void setStatutValidation(StatutValidationAgent statutValidation) {
+        this.statutValidation = statutValidation;
+    }
+
+    public Agent statutValidation(StatutValidationAgent statutValidation) {
+        this.setStatutValidation(statutValidation);
+        return this;
+    }
+
+    public Instant getDateValidation() {
+        return dateValidation;
+    }
+
+    public void setDateValidation(Instant dateValidation) {
+        this.dateValidation = dateValidation;
     }
 
     // jhipster-needle-entity-add-getters-setters - JHipster will add getters and setters here

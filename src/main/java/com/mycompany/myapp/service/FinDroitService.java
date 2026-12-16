@@ -8,6 +8,7 @@ import com.mycompany.myapp.domain.enumeration.EtatFinDroit;
 import com.mycompany.myapp.domain.enumeration.LienParente;
 import com.mycompany.myapp.domain.enumeration.StatutAgent;
 import com.mycompany.myapp.domain.enumeration.StatutAyantDroit;
+import com.mycompany.myapp.domain.enumeration.StatutValidationAgent;
 import com.mycompany.myapp.domain.enumeration.TypeFinDroit;
 import com.mycompany.myapp.repository.AgentRepository;
 import com.mycompany.myapp.repository.AyantDroitRepository;
@@ -210,11 +211,25 @@ public class FinDroitService {
         if (agent.getStatut() == StatutAgent.DECEDE) {
             throw new BadRequestAlertException("Un agent decede ne se reintegre pas", ENTITY_NAME, "decede");
         }
+        FinDroit disponibilite = finDroitRepository
+            .findDeLAgent(agentId, EtatFinDroit.APPLIQUEE)
+            .stream()
+            .filter(f -> f.getType() == TypeFinDroit.DISPONIBILITE)
+            .findFirst()
+            .orElseThrow(() ->
+                new BadRequestAlertException(
+                    "Seule une disponibilite en cours permet la reintegration d'un agent",
+                    ENTITY_NAME,
+                    "reintegration.disponibilite"
+                )
+            );
+        if (agent.getStatut() != StatutAgent.SUSPENDU) {
+            throw new BadRequestAlertException("L'agent n'est pas en disponibilite", ENTITY_NAME, "reintegration.disponibilite");
+        }
         String motif = "Réintégration" + suffixe(observation);
         agentService.changerStatut(agentId, StatutAgent.ACTIF.name(), motif);
-        Optional<FinDroit> levee = finDroitRepository.findDeLAgent(agentId, EtatFinDroit.APPLIQUEE).stream().findFirst();
-        levee.ifPresent(f -> cloturer(f, EtatFinDroit.LEVEE, motif));
-        return levee.map(this::versDto).orElse(null);
+        cloturer(disponibilite, EtatFinDroit.LEVEE, motif);
+        return versDto(disponibilite);
     }
 
     /** Rend son droit a un ayant droit. Refuse si son agent n'est pas lui-meme couvert. */
@@ -233,6 +248,17 @@ public class FinDroitService {
                 "L'agent de cet ayant droit n'est pas couvert : c'est lui qu'il faut reintegrer",
                 ENTITY_NAME,
                 "agent.non.couvert"
+            );
+        }
+        if (
+            LIENS_ENFANT.contains(ayantDroit.getLien()) &&
+            ayantDroit.getDateNaissance() != null &&
+            !ayantDroit.getDateNaissance().plusYears(ageLimite()).isAfter(aujourdhui())
+        ) {
+            throw new BadRequestAlertException(
+                "Un enfant qui a atteint l'age limite ne peut pas etre reintegre",
+                ENTITY_NAME,
+                "reintegration.age.limite"
             );
         }
         String motif = "Réintégration" + suffixe(observation);
@@ -390,6 +416,50 @@ public class FinDroitService {
             }
         }
         return bornes.stream().min(Comparator.naturalOrder());
+    }
+
+    /** Refuse toute nouvelle carte si le titulaire, ou l'agent dont il depend, n'est plus couvert. */
+    @Transactional(readOnly = true)
+    public void exigerDroitActifPourCarte(Agent agent, AyantDroit ayantDroit) {
+        if (agent == null || agent.getId() == null || agent.getStatut() != StatutAgent.ACTIF) {
+            throw new BadRequestAlertException("L'agent ne dispose pas d'un droit actif", ENTITY_NAME, "carte.agent.non.couvert");
+        }
+        if (agent.getStatutValidation() != StatutValidationAgent.VALIDE) {
+            throw new BadRequestAlertException("Le dossier de l'agent n'a pas encore ete valide", ENTITY_NAME, "agent.nonvalide");
+        }
+        if (!finDroitRepository.findDeLAgent(agent.getId(), EtatFinDroit.APPLIQUEE).isEmpty()) {
+            throw new BadRequestAlertException("Une fin de droit est en cours pour cet agent", ENTITY_NAME, "carte.agent.non.couvert");
+        }
+        if (ayantDroit != null) {
+            if (ayantDroit.getAgent() == null || !agent.getId().equals(ayantDroit.getAgent().getId())) {
+                throw new BadRequestAlertException("L'ayant droit n'est pas rattache a cet agent", ENTITY_NAME, "carte.agent.incoherent");
+            }
+            if (ayantDroit.getStatut() != StatutAyantDroit.ACTIF) {
+                throw new BadRequestAlertException(
+                    "Cet ayant droit ne dispose pas d'un droit actif",
+                    ENTITY_NAME,
+                    "carte.ayant-droit.non.couvert"
+                );
+            }
+            if (!finDroitRepository.findDeLAyantDroit(ayantDroit.getId(), EtatFinDroit.APPLIQUEE).isEmpty()) {
+                throw new BadRequestAlertException(
+                    "Une fin de droit est en cours pour cet ayant droit",
+                    ENTITY_NAME,
+                    "carte.ayant-droit.non.couvert"
+                );
+            }
+            if (
+                LIENS_ENFANT.contains(ayantDroit.getLien()) &&
+                ayantDroit.getDateNaissance() != null &&
+                !ayantDroit.getDateNaissance().plusYears(ageLimite()).isAfter(aujourdhui())
+            ) {
+                throw new BadRequestAlertException("L'enfant a atteint l'age limite de couverture", ENTITY_NAME, "carte.age.limite");
+            }
+        }
+        Optional<LocalDate> plafond = plafondDeValidite(agent, ayantDroit);
+        if (plafond.isPresent() && !plafond.get().isAfter(aujourdhui())) {
+            throw new BadRequestAlertException("Le droit de ce beneficiaire a pris fin", ENTITY_NAME, "carte.droit.expire");
+        }
     }
 
     // ================================================================== interne

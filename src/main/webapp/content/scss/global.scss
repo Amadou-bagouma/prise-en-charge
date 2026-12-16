@@ -1031,6 +1031,72 @@ que CadreApplication soit adapté à l'étape 3. Toute valeur vient de tokens.cs
   border-top: 1px solid var(--border-100);
 }
 
+.pec-erreur-page {
+  min-height: min(72vh, 680px);
+  align-items: center;
+  justify-content: center;
+}
+
+.pec-erreur {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  width: min(100%, 560px);
+  padding: var(--space-8);
+  text-align: center;
+  box-shadow: var(--shadow-md);
+}
+
+.pec-erreur__symbole {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-pill);
+  background: var(--danger-100);
+  color: var(--danger-600);
+  font-size: 24px;
+}
+
+.pec-erreur h1 {
+  margin: 0;
+  color: var(--ink-900);
+  font: 600 22px/30px var(--font-sans);
+}
+
+.pec-erreur__message,
+.pec-erreur__aide {
+  margin: 0;
+  color: var(--ink-700);
+  line-height: 1.6;
+}
+
+.pec-erreur__message {
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--danger-100);
+  border-radius: var(--radius-md);
+  background: var(--surface-000);
+}
+
+.pec-erreur__aide {
+  color: var(--ink-500);
+  font-size: 13px;
+}
+
+@media (max-width: 575.98px) {
+  .pec-erreur {
+    padding: var(--space-6) var(--space-4);
+  }
+
+  .pec-erreur h1 {
+    font-size: 19px;
+    line-height: 26px;
+  }
+}
+
 @media (max-width: 575.98px) {
   .pec-detail {
     padding: var(--space-4);

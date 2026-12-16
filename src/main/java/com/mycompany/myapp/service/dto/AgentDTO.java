@@ -3,6 +3,7 @@ package com.mycompany.myapp.service.dto;
 import com.mycompany.myapp.domain.enumeration.GroupeAgent;
 import com.mycompany.myapp.domain.enumeration.Sexe;
 import com.mycompany.myapp.domain.enumeration.StatutAgent;
+import com.mycompany.myapp.domain.enumeration.StatutValidationAgent;
 import jakarta.validation.constraints.*;
 import java.io.Serializable;
 import java.time.Instant;
@@ -64,6 +65,10 @@ public class AgentDTO implements Serializable {
 
     @Size(max = 500)
     private String motifStatut;
+
+    private StatutValidationAgent statutValidation;
+
+    private Instant dateValidation;
 
     public Long getId() {
         return id;
@@ -223,6 +228,22 @@ public class AgentDTO implements Serializable {
 
     public void setMotifStatut(String motifStatut) {
         this.motifStatut = motifStatut;
+    }
+
+    public StatutValidationAgent getStatutValidation() {
+        return statutValidation;
+    }
+
+    public void setStatutValidation(StatutValidationAgent statutValidation) {
+        this.statutValidation = statutValidation;
+    }
+
+    public Instant getDateValidation() {
+        return dateValidation;
+    }
+
+    public void setDateValidation(Instant dateValidation) {
+        this.dateValidation = dateValidation;
     }
 
     @Override

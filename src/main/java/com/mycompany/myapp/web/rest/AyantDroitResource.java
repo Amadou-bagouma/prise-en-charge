@@ -164,11 +164,11 @@ public class AyantDroitResource {
     @PutMapping("/{id}/statut")
     @PreAuthorize("hasAnyAuthority('" + ActionsConstants.AYANT_DROIT_CHANGER_STATUT + "', '" + AuthoritiesConstants.ADMIN + "')")
     public ResponseEntity<AyantDroitDTO> changerStatut(@PathVariable("id") Long id, @Valid @RequestBody ChangementStatutDTO changement) {
-        LOG.debug("REST request to change the status of AyantDroit {} to {}", id, changement.statut());
-        AyantDroitDTO misAJour = ayantDroitService.changerStatut(id, changement.statut(), changement.motif());
-        return ResponseEntity.ok()
-            .headers(HeaderUtil.createEntityUpdateAlert(applicationName, true, ENTITY_NAME, id.toString()))
-            .body(misAJour);
+        throw new BadRequestAlertException(
+            "Utilisez le workflow de fin de droit pour modifier la situation d'un ayant droit",
+            ENTITY_NAME,
+            "findroit.workflow.requis"
+        );
     }
 
     /**

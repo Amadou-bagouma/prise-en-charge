@@ -16,7 +16,6 @@ import { AyantDroitDialog } from 'app/fonctionnalites/ayant-droit/dialog/ayant-d
 import { AgentService } from 'app/fonctionnalites/agent/service/agent.service';
 import { ICarteBeneficiaire } from 'app/fonctionnalites/carte-beneficiaire/carte-beneficiaire.model';
 import { CarteBeneficiaireService } from 'app/fonctionnalites/carte-beneficiaire/service/carte-beneficiaire.service';
-import { ChangementStatutDialog, ResultatChangementStatut } from 'app/shared/statut/changement-statut-dialog';
 import { FinDroitDialog } from 'app/shared/fin-droit/fin-droit-dialog';
 import { FinDroitHistorique } from 'app/shared/fin-droit/fin-droit-historique';
 import { IFinDroit, TYPES_FIN_DROIT_AGENT } from 'app/shared/fin-droit/fin-droit.model';
@@ -35,6 +34,7 @@ import { voitReferentiel } from 'app/shared/auth';
 import { Action } from 'app/shared/jhipster/actions.constants';
 import { Authority } from 'app/shared/jhipster/constants';
 import { IAgent } from '../agent.model';
+import { enSaisieAgent, libelleValidationAgent, tonValidationAgent } from '../validation-agent';
 
 /**
  * Nombre d'années révolues depuis une date, ou `null` si la date manque.
@@ -113,15 +113,25 @@ export class AgentDetail {
   /** Ancienneté dans l'institution, même raisonnement que pour l'âge. */
   readonly anciennete = computed(() => anneesRevolues(this.agent()?.dateEmbauche));
 
+  readonly statutValidationAgent = computed(() => this.agentAffiche()?.statutValidation ?? 'EN_SAISIE');
+
+  readonly peutValiderAgent = computed(
+    () => enSaisieAgent(this.statutValidationAgent()) && this.accountService.hasAnyAuthority([Authority.VERIFICATEUR_RH, Authority.ADMIN]),
+  );
+
+  /** Établir une carte relève du même droit que la créer au formulaire. */
+  readonly peutEtablirCarte = computed(
+    () =>
+      this.statutValidationAgent() === 'VALIDE' &&
+      this.statutAffiche() === 'ACTIF' &&
+      this.accountService.hasAnyAuthority(Action.CARTE_CREER) &&
+      this.accountService.hasAnyAuthority(Authority.VALIDATEUR_DRH),
+  );
+
   protected dataUtils = inject(DataUtils);
   protected readonly accountService = inject(AccountService);
   protected readonly carteService = inject(CarteBeneficiaireService);
   protected readonly routeur = inject(Router);
-
-  /** Établir une carte relève du même droit que la créer au formulaire. */
-  readonly peutEtablirCarte = computed(
-    () => this.accountService.hasAnyAuthority(Action.CARTE_CREER) && this.accountService.hasAnyAuthority(Authority.VALIDATEUR_DRH),
-  );
 
   /** La direction et la gestion ne mènent à leur fiche que pour qui voit le référentiel. */
   readonly voitReferentiel = computed(() => voitReferentiel(this.accountService));
@@ -139,7 +149,6 @@ export class AgentDetail {
   /** Le controle RH prononce la verification d'un rattachement ; les autres la lisent. */
   readonly peutVerifier = computed(() => this.accountService.hasAnyAuthority([Authority.VERIFICATEUR_RH, Authority.ADMIN]));
 
-  private readonly estAdmin = computed(() => this.accountService.hasAnyAuthority(Authority.ADMIN));
   protected readonly ayantDroitService = inject(AyantDroitService);
   protected readonly agentService = inject(AgentService);
   protected readonly modalService = inject(NgbModal);
@@ -154,6 +163,11 @@ export class AgentDetail {
 
   /** La fin de droit de l'agent lui-même qui attend sa date d'effet. */
   readonly finDroitProgrammee = computed(() => this.finsDroit().find(f => !f.ayantDroitId && f.etat === 'PROGRAMMEE') ?? null);
+  readonly peutReintegrer = computed(
+    () =>
+      this.statutAffiche() === 'SUSPENDU' &&
+      this.finsDroit().some(f => !f.ayantDroitId && f.type === 'DISPONIBILITE' && f.etat === 'APPLIQUEE'),
+  );
 
   readonly peutDeciderFinDroit = computed(() => this.accountService.hasAnyAuthority([Action.AGENT_CHANGER_STATUT, Authority.ADMIN]));
 
@@ -193,6 +207,14 @@ export class AgentDetail {
     return tonStatut(this.statutAffiche());
   }
 
+  libelleValidationAgent(): string {
+    return libelleValidationAgent(this.statutValidationAgent());
+  }
+
+  tonValidationAgent(): string {
+    return tonValidationAgent(this.statutValidationAgent());
+  }
+
   libelleStatutAyantDroit(ayantDroit: IAyantDroit): string {
     return libelleStatut(STATUTS_AYANT_DROIT, ayantDroit.statut);
   }
@@ -205,29 +227,6 @@ export class AgentDetail {
    * Change la situation de l'agent, en disant d'abord ce que cela entraîne pour ses ayants
    * droit : leur couverture dérive de la sienne, et une radiation les emporte.
    */
-  changerStatut(): void {
-    const agent = this.agent();
-    if (!agent?.id) {
-      return;
-    }
-    const modalRef = this.modalService.open(ChangementStatutDialog, { size: 'lg', backdrop: 'static' });
-    modalRef.componentInstance.intitule = `${this.identite()} — matricule ${agent.matricule ?? ''}`;
-    modalRef.componentInstance.statutCourant = this.statutAffiche();
-    modalRef.componentInstance.libelleCourant = this.libelleStatut();
-    modalRef.componentInstance.options = STATUTS_AGENT;
-    modalRef.componentInstance.repercute = true;
-    modalRef.closed.subscribe((resultat: ResultatChangementStatut) => {
-      if (!resultat) {
-        return;
-      }
-      this.agentService.changerStatut(agent.id, resultat.statut, resultat.motif).subscribe(misAJour => {
-        this.agentRemplace.set(misAJour);
-        // La répercussion a pu changer les ayants droit : la liste est relue, sans vider l'écran.
-        this.chargerAyantsDroit(agent.id, { discret: true });
-      });
-    });
-  }
-
   /** Met fin au droit de l'agent : aussitôt, ou à une date à venir. */
   deciderFinDroit(): void {
     const agent = this.agent();
@@ -254,7 +253,7 @@ export class AgentDetail {
     modalRef.componentInstance.titre = 'Réintégration';
     modalRef.componentInstance.intitule = `${this.identite()} — matricule ${agent.matricule ?? ''}`;
     modalRef.componentInstance.explication =
-      'L’agent redevient actif. Ses ayants droit retrouvent la situation qui était la leur. Les cartes abrégées ne sont pas prolongées : établissez-en de nouvelles.';
+      'L’agent redevient actif et ses ayants droit retrouvent leurs droits. Ses cartes encore valides restent utilisables ; les fins de droit indépendantes, comme la limite d’âge d’un enfant, restent appliquées.';
     modalRef.componentInstance.action = 'Réintégrer';
     modalRef.closed.subscribe((motif: string) => {
       this.finDroitService.reintegrerAgent(agent.id, motif).subscribe(() => this.rafraichirSituation(agent.id));
@@ -308,7 +307,22 @@ export class AgentDetail {
    * Une fois le rattachement verifie, des dossiers ont pu s'appuyer dessus : le supprimer les
    * priverait de leur beneficiaire. Il se radie alors, depuis sa fiche.
    */
-  estSupprimable = (ayantDroit: IAyantDroit): boolean => enSaisie(ayantDroit.statutValidation) || this.estAdmin();
+  estSupprimable = (ayantDroit: IAyantDroit): boolean => enSaisie(ayantDroit.statutValidation);
+
+  /** Valide le dossier après vérification des pièces, puis remplace l'état affiché par la réponse serveur. */
+  validerAgent(): void {
+    const agent = this.agentAffiche();
+    if (!agent) {
+      return;
+    }
+    this.confirmService
+      .confirmer({
+        titre: 'Valider le dossier',
+        message: `Vous confirmez que le dossier de ${this.identite()} a été vérifié sur pièces.`,
+        libelleConfirmer: 'Valider le dossier',
+      })
+      .subscribe(() => this.agentService.valider(agent.id).subscribe(misAJour => this.agentRemplace.set(misAJour)));
+  }
 
   /** Declare le rattachement verifie, puis recharge la liste : elle doit montrer ce qui a ete fait. */
   validerAyantDroit(ayantDroit: IAyantDroit): void {

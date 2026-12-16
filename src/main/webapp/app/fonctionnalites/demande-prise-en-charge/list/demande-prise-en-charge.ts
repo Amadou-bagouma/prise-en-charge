@@ -1,5 +1,5 @@
 import { HttpHeaders } from '@angular/common/http';
-import { Component, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Data, ParamMap, Router, RouterLink } from '@angular/router';
 
@@ -21,6 +21,9 @@ import { SortByDirective, SortDirective, SortService, type SortState, sortStateS
 import { DemandePriseEnChargeDeleteDialog } from '../delete/demande-prise-en-charge-delete-dialog';
 import { IDemandePriseEnCharge } from '../demande-prise-en-charge.model';
 import { DemandePriseEnChargeService } from '../service/demande-prise-en-charge.service';
+import { AccountService } from 'app/core/auth/account.service';
+import { Action } from 'app/shared/jhipster/actions.constants';
+import { TableauExportService } from 'app/shared/export/tableau-export.service';
 
 @Component({
   selector: 'jhi-demande-prise-en-charge',
@@ -40,6 +43,7 @@ import { DemandePriseEnChargeService } from '../service/demande-prise-en-charge.
   ],
 })
 export class DemandePriseEnCharge {
+  readonly peutExporter = computed(() => this.accountService.hasAnyAuthority([Action.DEMANDE_EXPORTER, Authority.ADMIN]));
   protected readonly Authority = Authority;
 
   readonly demandePriseEnCharges = signal<IDemandePriseEnCharge[]>([]);
@@ -83,6 +87,8 @@ export class DemandePriseEnCharge {
   protected readonly filterOptions = toSignal(this.filters.filterChanges);
   protected modalService = inject(NgbModal);
   protected readonly translateService = inject(TranslateService);
+  protected readonly accountService = inject(AccountService);
+  protected readonly tableauExport = inject(TableauExportService);
 
   constructor() {
     effect(() => {
@@ -208,6 +214,14 @@ export class DemandePriseEnCharge {
   load(): void {
     this.queryBackend();
     this.chargerEffectifs();
+  }
+
+  exporterExcel(): void {
+    this.tableauExport.exporterExcel(document.querySelector('#entities table'), 'Liste des demandes — page affichée');
+  }
+
+  exporterPdf(): void {
+    this.tableauExport.imprimerPdf(document.querySelector('#entities table'), 'Liste des demandes — page affichée');
   }
 
   /** Les libellés viennent du référentiel : ils ne sont plus traduits, ils sont administrés. */

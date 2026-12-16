@@ -16,17 +16,13 @@
         <span>{{ libelleValidation() }}</span>
       </span>
       <span class="pec-num">{{ ayantDroitRef.codeAyantDroit }}</span>
-      <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" (click)="changerStatut()" data-cy="changerStatutAyantDroit">
-        <fa-icon class="pec-btn__ico" icon="pencil-alt" />
-        <span>Changer la situation</span>
-      </button>
       @if (peutDeciderFinDroit() && couvertEnPropre() && !finDroitProgrammee()) {
         <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" (click)="deciderFinDroit()" data-cy="finDroitAyantDroit">
           <fa-icon class="pec-btn__ico" icon="flag" />
           <span>Fin de droit</span>
         </button>
       }
-      @if (peutDeciderFinDroit() && statutAffiche() !== 'ACTIF' && statutAffiche() !== 'DECEDE' && !repercuteDepuisAgent()) {
+      @if (peutDeciderFinDroit() && peutReintegrer()) {
         <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" (click)="reintegrer()" data-cy="reintegrerAyantDroit">
           <fa-icon class="pec-btn__ico" icon="clock-rotate-left" />
           <span>Réintégrer</span>

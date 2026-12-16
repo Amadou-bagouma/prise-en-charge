@@ -23,6 +23,9 @@ public interface AgentService {
      */
     AgentDTO changerStatut(Long id, String statut, String motif);
 
+    /** Approuve le dossier d'un agent apres verification des pieces. */
+    AgentDTO valider(Long id);
+
     /**
      * Save a agent.
      *

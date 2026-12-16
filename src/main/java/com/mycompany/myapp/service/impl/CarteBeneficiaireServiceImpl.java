@@ -106,6 +106,8 @@ public class CarteBeneficiaireServiceImpl implements CarteBeneficiaireService {
             Agent agent = agentRepository
                 .findById(beneficiaireId)
                 .orElseThrow(() -> new BadRequestAlertException("Cet agent n'existe pas", ENTITY_NAME, "agent.introuvable"));
+            carte.setAgent(agent);
+            exigerDroitCouverture(carte);
             // Les cartes de ses ayants droit sont aussi rattachees a l'agent : seules les siennes comptent.
             exigerAucuneCarteValide(
                 carteBeneficiaireRepository
@@ -114,7 +116,6 @@ public class CarteBeneficiaireServiceImpl implements CarteBeneficiaireService {
                     .filter(existante -> existante.getAyantDroit() == null)
                     .toList()
             );
-            carte.setAgent(agent);
         } else {
             AyantDroit ayantDroit = ayantDroitRepository
                 .findById(beneficiaireId)
@@ -131,6 +132,7 @@ public class CarteBeneficiaireServiceImpl implements CarteBeneficiaireService {
             exigerAucuneCarteValide(carteBeneficiaireRepository.findByAyantDroitIdOrderByDateFinValiditeDesc(beneficiaireId));
             carte.setAyantDroit(ayantDroit);
             carte.setAgent(ayantDroit.getAgent());
+            exigerDroitCouverture(carte);
         }
 
         LocalDate aujourdhui = LocalDate.now(ZoneId.systemDefault());
@@ -186,6 +188,7 @@ public class CarteBeneficiaireServiceImpl implements CarteBeneficiaireService {
                 "duplicata.nonvalidee"
             );
         }
+        exigerDroitCouverture(perdue);
 
         CarteBeneficiaire duplicata = new CarteBeneficiaire();
         duplicata.setTypeBeneficiaire(perdue.getTypeBeneficiaire());
@@ -241,6 +244,7 @@ public class CarteBeneficiaireServiceImpl implements CarteBeneficiaireService {
         if (!SecurityUtils.hasCurrentUserAnyOfAuthorities(droit)) {
             throw new AccessDeniedException("L'utilisateur courant n'a pas l'autorite " + droit);
         }
+        exigerDroitCouverture(carte);
         carte.setStatutValidation(suivant);
         carte = carteBeneficiaireRepository.save(carte);
         journal.surBeneficiaire(
@@ -339,6 +343,7 @@ public class CarteBeneficiaireServiceImpl implements CarteBeneficiaireService {
     public CarteBeneficiaireDTO save(CarteBeneficiaireDTO carteBeneficiaireDTO) {
         LOG.debug("Request to save CarteBeneficiaire : {}", carteBeneficiaireDTO);
         CarteBeneficiaire carteBeneficiaire = carteBeneficiaireMapper.toEntity(carteBeneficiaireDTO);
+        exigerDroitCouverture(carteBeneficiaire);
         carteBeneficiaire.setStatutValidation(StatutValidationCarte.EN_ATTENTE_VALIDATION_DRH_1);
         carteBeneficiaire = carteBeneficiaireRepository.save(carteBeneficiaire);
         return carteBeneficiaireMapper.toDto(carteBeneficiaire);
@@ -352,6 +357,7 @@ public class CarteBeneficiaireServiceImpl implements CarteBeneficiaireService {
             .orElseThrow(() -> new BadRequestAlertException("Cette carte n'existe pas", ENTITY_NAME, "idnotfound"));
         exigerCarteNonValidee(existante, "modifiee");
         CarteBeneficiaire carteBeneficiaire = carteBeneficiaireMapper.toEntity(carteBeneficiaireDTO);
+        exigerDroitCouverture(carteBeneficiaire);
         carteBeneficiaire.setStatutValidation(StatutValidationCarte.EN_ATTENTE_VALIDATION_DRH_1);
         carteBeneficiaire = carteBeneficiaireRepository.save(carteBeneficiaire);
         return carteBeneficiaireMapper.toDto(carteBeneficiaire);
@@ -366,6 +372,7 @@ public class CarteBeneficiaireServiceImpl implements CarteBeneficiaireService {
             .map(existingCarteBeneficiaire -> {
                 exigerCarteNonValidee(existingCarteBeneficiaire, "modifiee");
                 carteBeneficiaireMapper.partialUpdate(existingCarteBeneficiaire, carteBeneficiaireDTO);
+                exigerDroitCouverture(existingCarteBeneficiaire);
                 existingCarteBeneficiaire.setStatutValidation(StatutValidationCarte.EN_ATTENTE_VALIDATION_DRH_1);
 
                 return existingCarteBeneficiaire;
@@ -376,6 +383,22 @@ public class CarteBeneficiaireServiceImpl implements CarteBeneficiaireService {
 
     public Page<CarteBeneficiaireDTO> findAllWithEagerRelationships(Pageable pageable) {
         return carteBeneficiaireRepository.findAllWithEagerRelationships(pageable).map(carteBeneficiaireMapper::toDto);
+    }
+
+    /** Recharge les titulaires pour appliquer les règles au statut et aux liens persistés. */
+    private void exigerDroitCouverture(CarteBeneficiaire carte) {
+        Long ayantDroitId = carte.getAyantDroit() == null ? null : carte.getAyantDroit().getId();
+        AyantDroit ayantDroit = ayantDroitId == null ? null : ayantDroitRepository.findById(ayantDroitId).orElse(null);
+        Long agentId =
+            ayantDroit != null
+                ? ayantDroit.getAgent() == null
+                    ? null
+                    : ayantDroit.getAgent().getId()
+                : carte.getAgent() == null
+                  ? null
+                  : carte.getAgent().getId();
+        Agent agent = agentId == null ? null : agentRepository.findById(agentId).orElse(null);
+        finDroitService.exigerDroitActifPourCarte(agent, ayantDroit);
     }
 
     @Override

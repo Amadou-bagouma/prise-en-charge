@@ -1,15 +1,19 @@
-<div>
-  <div class="row">
-    <div class="col-md-4">
-      <span class="hipster img-fluid rounded"></span>
-    </div>
+<main class="pec-ecran pec-erreur-page">
+  <section class="pec-panneau pec-erreur" role="alert">
+    <span class="pec-erreur__symbole" aria-hidden="true">
+      <fa-icon icon="triangle-exclamation" />
+    </span>
+    <h1 [jhiTranslate]="titleKey()">Une erreur s’est produite</h1>
 
-    <div class="col-md-8">
-      <h1 jhiTranslate="error.title">Error page!</h1>
+    @if (errorMessage(); as errMessage) {
+      <p class="pec-erreur__message">{{ errMessage }}</p>
+    }
 
-      @if (errorMessage(); as errMessage) {
-        <div class="alert alert-danger">{{ errMessage }}</div>
-      }
-    </div>
-  </div>
-</div>
+    <p class="pec-erreur__aide" jhiTranslate="error.tryAgain">Réessayez l’action ou revenez à l’accueil.</p>
+
+    <a routerLink="/" class="pec-btn pec-btn--primaire">
+      <fa-icon class="pec-btn__ico" icon="home" />
+      <span jhiTranslate="error.backHome">Retour à l’accueil</span>
+    </a>
+  </section>
+</main>

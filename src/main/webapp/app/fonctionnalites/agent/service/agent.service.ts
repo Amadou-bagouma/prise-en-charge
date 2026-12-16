@@ -10,10 +10,11 @@ import { IAgent, NewAgent } from '../agent.model';
 
 export type PartialUpdateAgent = Partial<IAgent> & Pick<IAgent, 'id'>;
 
-type RestOf<T extends IAgent | NewAgent> = Omit<T, 'dateNaissance' | 'dateEmbauche' | 'dateStatut'> & {
+type RestOf<T extends IAgent | NewAgent> = Omit<T, 'dateNaissance' | 'dateEmbauche' | 'dateStatut' | 'dateValidation'> & {
   dateNaissance?: string | null;
   dateEmbauche?: string | null;
   dateStatut?: string | null;
+  dateValidation?: string | null;
 };
 
 export type RestAgent = RestOf<IAgent>;
@@ -47,6 +48,7 @@ export class AgentsService {
       dateNaissance: restAgent.dateNaissance ? dayjs(restAgent.dateNaissance) : undefined,
       dateEmbauche: restAgent.dateEmbauche ? dayjs(restAgent.dateEmbauche) : undefined,
       dateStatut: restAgent.dateStatut ? dayjs(restAgent.dateStatut) : undefined,
+      dateValidation: restAgent.dateValidation ? dayjs(restAgent.dateValidation) : undefined,
     };
   }
 }
@@ -81,6 +83,12 @@ export class AgentService extends AgentsService {
   changerStatut(id: number, statut: string, motif: string): Observable<IAgent> {
     return this.http
       .put<RestAgent>(`${this.resourceUrl}/${encodeURIComponent(id)}/statut`, { statut, motif })
+      .pipe(map(res => this.convertResponseFromServer(res)));
+  }
+
+  valider(id: number): Observable<IAgent> {
+    return this.http
+      .put<RestAgent>(`${this.resourceUrl}/${encodeURIComponent(id)}/valider`, {})
       .pipe(map(res => this.convertResponseFromServer(res)));
   }
 
@@ -133,6 +141,7 @@ export class AgentService extends AgentsService {
       dateNaissance: agent.dateNaissance?.format(DATE_FORMAT) ?? null,
       dateEmbauche: agent.dateEmbauche?.format(DATE_FORMAT) ?? null,
       dateStatut: agent.dateStatut?.toJSON() ?? null,
+      dateValidation: agent.dateValidation?.toJSON() ?? null,
     };
   }
 

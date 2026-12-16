@@ -25,6 +25,8 @@ import { IAyantDroit } from '../ayant-droit.model';
 import { enSaisie, libelleValidation, tonValidation } from '../validation-rattachement';
 import { AyantDroitDeleteDialog } from '../delete/ayant-droit-delete-dialog';
 import { AyantDroitService } from '../service/ayant-droit.service';
+import { Action } from 'app/shared/jhipster/actions.constants';
+import { TableauExportService } from 'app/shared/export/tableau-export.service';
 
 @Component({
   selector: 'jhi-ayant-droit',
@@ -50,6 +52,7 @@ import { AyantDroitService } from '../service/ayant-droit.service';
   ],
 })
 export class AyantDroit {
+  readonly peutExporter = computed(() => this.accountService.hasAnyAuthority([Action.AYANT_DROIT_EXPORTER, Authority.ADMIN]));
   readonly ayantDroits = signal<IAyantDroit[]>([]);
 
   sortState = sortStateSignal({});
@@ -78,12 +81,10 @@ export class AyantDroit {
   protected readonly filterOptions = toSignal(this.filters.filterChanges);
   protected modalService = inject(NgbModal);
   protected readonly accountService = inject(AccountService);
+  protected readonly tableauExport = inject(TableauExportService);
 
   /** Le contrôle RH prononce la vérification ; les autres la lisent. */
   readonly peutVerifier = computed(() => this.accountService.hasAnyAuthority([Authority.VERIFICATEUR_RH, Authority.ADMIN]));
-
-  /** L'administration seule supprime un rattachement déjà vérifié : voir `estSupprimable`. */
-  private readonly estAdmin = computed(() => this.accountService.hasAnyAuthority(Authority.ADMIN));
 
   constructor() {
     effect(() => {
@@ -127,11 +128,10 @@ export class AyantDroit {
   /**
    * Vrai tant que la suppression reste un geste de correction de saisie.
    *
-   * Une fois le rattachement vérifié, des dossiers ont pu s'appuyer dessus : le supprimer les
-   * priverait de leur bénéficiaire. Il se radie depuis sa fiche. Le serveur refuse de la même
-   * manière — ce test ne fait qu'éviter de proposer ce qui sera refusé.
+   * Une fois le rattachement vérifié, des dossiers ont pu s'appuyer dessus : il ne peut plus être
+   * supprimé, même par l'administration. Il se radie depuis sa fiche.
    */
-  estSupprimable = (ayantDroit: IAyantDroit): boolean => enSaisie(ayantDroit.statutValidation) || this.estAdmin();
+  estSupprimable = (ayantDroit: IAyantDroit): boolean => enSaisie(ayantDroit.statutValidation);
 
   /** Déclare le rattachement vérifié, puis recharge : la liste doit montrer ce qui a été fait. */
   valider(ayantDroit: IAyantDroit): void {
@@ -162,6 +162,14 @@ export class AyantDroit {
 
   load(): void {
     this.queryBackend();
+  }
+
+  exporterExcel(): void {
+    this.tableauExport.exporterExcel(document.querySelector('#entities table'), 'Liste des ayants droit — page affichée');
+  }
+
+  exporterPdf(): void {
+    this.tableauExport.imprimerPdf(document.querySelector('#entities table'), 'Liste des ayants droit — page affichée');
   }
 
   navigateToWithComponentValues(event: SortState): void {

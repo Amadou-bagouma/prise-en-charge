@@ -1,6 +1,11 @@
 {
   "error": {
     "title": "Page d'erreur !",
+    "genericTitle": "Une erreur s’est produite",
+    "accessDeniedTitle": "Accès refusé",
+    "notFoundTitle": "Page introuvable",
+    "tryAgain": "Réessayez l’action ou revenez à l’accueil.",
+    "backHome": "Retour à l’accueil",
     "http": {
       "400": "Mauvaise requête.",
       "403": "Vous n'avez pas les droits pour accéder à cette page.",

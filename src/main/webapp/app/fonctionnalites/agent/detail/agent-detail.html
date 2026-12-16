@@ -10,18 +10,24 @@
         <span class="pec-badge__pt"></span>
         <span>{{ libelleStatut() }}</span>
       </span>
+      <span class="pec-badge" [ngClass]="'pec-badge--' + tonValidationAgent()" data-cy="validationAgent">
+        <span class="pec-badge__pt"></span>
+        <span>{{ libelleValidationAgent() }}</span>
+      </span>
       <span class="pec-num">{{ agentRef.matricule }}</span>
-      <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" (click)="changerStatut()" data-cy="changerStatutAgent">
-        <fa-icon class="pec-btn__ico" icon="pencil-alt" />
-        <span>Changer la situation</span>
-      </button>
+      @if (peutValiderAgent()) {
+        <button type="button" class="pec-btn pec-btn--primaire pec-btn--sm" (click)="validerAgent()" data-cy="validerAgent">
+          <fa-icon class="pec-btn__ico" icon="check" />
+          <span>Valider le dossier</span>
+        </button>
+      }
       @if (peutDeciderFinDroit() && (statutAffiche() === 'ACTIF' || statutAffiche() === 'SUSPENDU') && !finDroitProgrammee()) {
         <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" (click)="deciderFinDroit()" data-cy="finDroitAgent">
           <fa-icon class="pec-btn__ico" icon="flag" />
           <span>Fin de droit</span>
         </button>
       }
-      @if (peutDeciderFinDroit() && statutAffiche() !== 'ACTIF' && statutAffiche() !== 'DECEDE') {
+      @if (peutDeciderFinDroit() && peutReintegrer()) {
         <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" (click)="reintegrer()" data-cy="reintegrerAgent">
           <fa-icon class="pec-btn__ico" icon="clock-rotate-left" />
           <span>Réintégrer</span>
@@ -97,6 +103,14 @@
 
               <dt jhiTranslate="peccnssApp.agent.groupeSanguin">Groupe sanguin</dt>
               <dd>{{ agentRef.groupeSanguin || '—' }}</dd>
+
+              <dt>Validation du dossier</dt>
+              <dd>
+                {{ libelleValidationAgent() }}
+                @if (agentAffiche()?.dateValidation; as dateValidation) {
+                  <span class="pec-muted">· validé le {{ dateValidation | formatMediumDatetime }}</span>
+                }
+              </dd>
 
               <dt jhiTranslate="peccnssApp.agent.dateEmbauche">Date Embauche</dt>
               <dd class="pec-defs--mono">

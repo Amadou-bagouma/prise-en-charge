@@ -1,6 +1,11 @@
 {
   "error": {
     "title": "Error page!",
+    "genericTitle": "Something went wrong",
+    "accessDeniedTitle": "Access denied",
+    "notFoundTitle": "Page not found",
+    "tryAgain": "Try the action again or return to the home page.",
+    "backHome": "Back to home",
     "http": {
       "400": "Bad request.",
       "403": "You are not authorized to access this page.",

@@ -1,6 +1,6 @@
 import { NgClass } from '@angular/common';
 import { HttpHeaders } from '@angular/common/http';
-import { Component, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Data, ParamMap, Router, RouterLink } from '@angular/router';
 
@@ -25,6 +25,7 @@ import { ICarteBeneficiaire } from '../carte-beneficiaire.model';
 import { libelleValidite, tonValidite } from '../validite';
 import { CarteBeneficiaireDeleteDialog } from '../delete/carte-beneficiaire-delete-dialog';
 import { CarteBeneficiaireService } from '../service/carte-beneficiaire.service';
+import { TableauExportService } from 'app/shared/export/tableau-export.service';
 
 @Component({
   selector: 'jhi-carte-beneficiaire',
@@ -50,6 +51,7 @@ import { CarteBeneficiaireService } from '../service/carte-beneficiaire.service'
   ],
 })
 export class CarteBeneficiaire {
+  readonly peutExporter = computed(() => this.accountService.hasAnyAuthority([Action.CARTE_CONSULTER, Authority.ADMIN]));
   readonly carteBeneficiaires = signal<ICarteBeneficiaire[]>([]);
 
   sortState = sortStateSignal({});
@@ -86,6 +88,7 @@ export class CarteBeneficiaire {
   protected readonly filterOptions = toSignal(this.filters.filterChanges);
   protected modalService = inject(NgbModal);
   protected readonly accountService = inject(AccountService);
+  protected readonly tableauExport = inject(TableauExportService);
 
   readonly peutCreer = (): boolean =>
     this.accountService.hasAnyAuthority(Action.CARTE_CREER) && this.accountService.hasAnyAuthority(Authority.VALIDATEUR_DRH);
@@ -164,6 +167,14 @@ export class CarteBeneficiaire {
 
   load(): void {
     this.queryBackend();
+  }
+
+  exporterExcel(): void {
+    this.tableauExport.exporterExcel(document.querySelector('#entities table'), 'Registre des cartes bénéficiaires — page affichée');
+  }
+
+  exporterPdf(): void {
+    this.tableauExport.imprimerPdf(document.querySelector('#entities table'), 'Registre des cartes bénéficiaires — page affichée');
   }
 
   navigateToWithComponentValues(event: SortState): void {

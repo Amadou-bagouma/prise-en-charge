@@ -71,6 +71,24 @@
     }
 
     <div class="pec-filtres__actions">
+      @if (peutExporter()) {
+        <button
+          type="button"
+          class="pec-btn pec-btn--discret pec-btn--sm"
+          (click)="exporterExcel()"
+          title="Exporter la page affichée au format CSV pour Excel"
+        >
+          Excel (CSV)
+        </button>
+        <button
+          type="button"
+          class="pec-btn pec-btn--discret pec-btn--sm"
+          (click)="exporterPdf()"
+          title="Imprimer ou enregistrer la page affichée en PDF"
+        >
+          PDF
+        </button>
+      }
       <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" (click)="load()" [disabled]="isLoading()" data-cy="actualiser">
         <fa-icon class="pec-btn__ico" icon="sync" [animation]="isLoading() ? 'spin' : undefined" />
         <span>Actualiser</span>
@@ -106,6 +124,7 @@
                 <fa-icon class="p-1" icon="sort" />
               </div>
             </th>
+            <th scope="col">Validation</th>
             <th scope="col" jhiSortBy="fonction.libelle">
               <div class="d-flex">
                 <span>Fonction</span>
@@ -141,6 +160,12 @@
               </td>
               <td>
                 <a class="pec-strong" [routerLink]="['/agent', agent.id, 'view']">{{ agent.nom }} {{ agent.prenom }}</a>
+              </td>
+              <td>
+                <span class="pec-badge" [ngClass]="'pec-badge--' + tonValidation(agent)" data-cy="validationAgent">
+                  <span class="pec-badge__pt"></span>
+                  <span>{{ libelleValidation(agent) }}</span>
+                </span>
               </td>
               <td class="pec-tbl__libre">{{ agent.fonction?.libelle || '—' }}</td>
               <td class="pec-num">{{ agent.telephone || '—' }}</td>
@@ -181,23 +206,31 @@
                       <fa-icon icon="pencil-alt" class="me-1" />
                       <span jhiTranslate="entity.action.edit">Editer</span>
                     </a>
-                    <button
-                      ngbDropdownItem
-                      type="button"
-                      (click)="delete(agent)"
-                      *jhiHasAnyAuthority="['ROLE_AGENT_SUPPRIMER', 'ROLE_ADMIN']"
-                      data-cy="entityDeleteButton"
-                    >
-                      <fa-icon icon="times" class="me-1" />
-                      <span jhiTranslate="entity.action.delete">Supprimer</span>
-                    </button>
+                    @if (peutValider() && estAVerifier(agent)) {
+                      <button ngbDropdownItem type="button" (click)="valider(agent)" data-cy="entityValiderButton">
+                        <fa-icon icon="check" class="me-1" />
+                        <span>Valider le dossier</span>
+                      </button>
+                    }
+                    @if (agent.statutValidation !== 'VALIDE') {
+                      <button
+                        ngbDropdownItem
+                        type="button"
+                        (click)="delete(agent)"
+                        *jhiHasAnyAuthority="['ROLE_AGENT_SUPPRIMER', 'ROLE_ADMIN']"
+                        data-cy="entityDeleteButton"
+                      >
+                        <fa-icon icon="times" class="me-1" />
+                        <span jhiTranslate="entity.action.delete">Supprimer</span>
+                      </button>
+                    }
                   </div>
                 </div>
               </td>
             </tr>
           } @empty {
             <tr>
-              <td colspan="7" class="pec-tbl__vide">Aucun agent</td>
+              <td colspan="8" class="pec-tbl__vide">Aucun agent</td>
             </tr>
           }
         </tbody>

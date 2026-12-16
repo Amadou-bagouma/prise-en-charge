@@ -1,4 +1,5 @@
 import { HttpHeaders } from '@angular/common/http';
+import { NgClass } from '@angular/common';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Data, ParamMap, Router, RouterLink } from '@angular/router';
@@ -12,12 +13,14 @@ import { combineLatest, filter, map, tap } from 'rxjs';
 import { DEFAULT_SORT_DATA, ITEMS_PER_PAGE, ITEM_DELETED_EVENT, PAGE_HEADER, SORT, TOTAL_COUNT_RESPONSE_HEADER } from 'app/config';
 import { Alert, AlertError } from 'app/shared/alert';
 import { AccountService } from 'app/core/auth';
+import { ConfirmService } from 'app/shared/confirm';
 import { HasAnyAuthorityDirective, voitReferentiel } from 'app/shared/auth';
 import { Filter, FilterOption, FilterOptions, IFilterOption, IFilterOptions } from 'app/shared/filter';
 import { TranslateDirective } from 'app/shared/language';
 import { ItemCount } from 'app/shared/pagination';
 import { SortByDirective, SortDirective, SortService, type SortState, sortStateSignal } from 'app/shared/sort';
 import { IAgent } from '../agent.model';
+import { enSaisieAgent, libelleValidationAgent, tonValidationAgent } from '../validation-agent';
 import { AgentDeleteDialog } from '../delete/agent-delete-dialog';
 import { AgentService } from '../service/agent.service';
 import { IDirection } from 'app/fonctionnalites/direction/direction.model';
@@ -26,12 +29,16 @@ import { IFonction } from 'app/fonctionnalites/fonction/fonction.model';
 import { FonctionService } from 'app/fonctionnalites/fonction/service/fonction.service';
 import { IGestion } from 'app/fonctionnalites/gestion/gestion.model';
 import { GestionService } from 'app/fonctionnalites/gestion/service/gestion.service';
+import { Action } from 'app/shared/jhipster/actions.constants';
+import { Authority } from 'app/shared/jhipster/constants';
+import { TableauExportService } from 'app/shared/export/tableau-export.service';
 
 @Component({
   selector: 'jhi-agent',
   templateUrl: './agent.html',
   imports: [
     HasAnyAuthorityDirective,
+    NgClass,
     RouterLink,
     FontAwesomeModule,
     AlertError,
@@ -49,6 +56,8 @@ import { GestionService } from 'app/fonctionnalites/gestion/service/gestion.serv
   ],
 })
 export class Agent {
+  readonly peutExporter = computed(() => this.accountService.hasAnyAuthority([Action.AGENT_EXPORTER, Authority.ADMIN]));
+  readonly peutValider = computed(() => this.accountService.hasAnyAuthority([Authority.VERIFICATEUR_RH, Authority.ADMIN]));
   readonly agents = signal<IAgent[]>([]);
 
   sortState = sortStateSignal({});
@@ -77,6 +86,8 @@ export class Agent {
   protected readonly filterOptions = toSignal(this.filters.filterChanges);
   protected modalService = inject(NgbModal);
   protected readonly accountService = inject(AccountService);
+  protected readonly confirmService = inject(ConfirmService);
+  protected readonly tableauExport = inject(TableauExportService);
   private readonly fonctionService = inject(FonctionService);
   private readonly directionService = inject(DirectionService);
   private readonly gestionService = inject(GestionService);
@@ -118,6 +129,24 @@ export class Agent {
 
   trackId = (item: IAgent): number => this.agentService.getAgentIdentifier(item);
 
+  libelleValidation = (agent: IAgent): string => libelleValidationAgent(agent.statutValidation);
+
+  tonValidation = (agent: IAgent): string => tonValidationAgent(agent.statutValidation);
+
+  estAVerifier = (agent: IAgent): boolean => enSaisieAgent(agent.statutValidation);
+
+  valider(agent: IAgent): void {
+    const nomComplet = [agent.prenom, agent.nom].filter(Boolean).join(' ');
+    const identite = nomComplet.length > 0 ? nomComplet : (agent.matricule ?? 'cet agent');
+    this.confirmService
+      .confirmer({
+        titre: 'Valider le dossier',
+        message: `Vous confirmez que le dossier de ${identite} a été vérifié sur pièces.`,
+        libelleConfirmer: 'Valider le dossier',
+      })
+      .subscribe(() => this.agentService.valider(agent.id).subscribe(() => this.load()));
+  }
+
   delete(agent: IAgent): void {
     const modalRef = this.modalService.open(AgentDeleteDialog, { size: 'lg', backdrop: 'static' });
     modalRef.componentInstance.agent = agent;
@@ -132,6 +161,14 @@ export class Agent {
 
   load(): void {
     this.queryBackend();
+  }
+
+  exporterExcel(): void {
+    this.tableauExport.exporterExcel(document.querySelector('#entities table'), 'Liste des agents — page affichée');
+  }
+
+  exporterPdf(): void {
+    this.tableauExport.imprimerPdf(document.querySelector('#entities table'), 'Liste des agents — page affichée');
   }
 
   navigateToWithComponentValues(event: SortState): void {

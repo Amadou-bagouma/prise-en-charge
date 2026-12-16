@@ -14,6 +14,7 @@ const requireRestSample: RestAgent = {
   dateEmbauche: sampleWithRequiredData.dateEmbauche?.format(DATE_FORMAT),
   // La date de situation est un instant : elle voyage en ISO, pas au format date seule.
   dateStatut: sampleWithRequiredData.dateStatut?.toJSON(),
+  dateValidation: sampleWithRequiredData.dateValidation?.toJSON(),
 };
 
 describe('Agent Service', () => {
@@ -64,6 +65,15 @@ describe('Agent Service', () => {
       const req = httpMock.expectOne({ method: 'PUT' });
       req.flush(returnedFromService);
       expect(expectedResult).toMatchObject(expected);
+    });
+
+    it('should validate an Agent', () => {
+      service.valider(123).subscribe(resp => (expectedResult = resp));
+
+      const req = httpMock.expectOne(request => request.method === 'PUT' && request.url.endsWith('api/agents/123/valider'));
+      req.flush({ ...requireRestSample, statutValidation: 'VALIDE', dateValidation: '2026-12-16T00:00:00Z' });
+
+      expect(expectedResult).toMatchObject({ statutValidation: 'VALIDE' });
     });
 
     it('should partial update a Agent', () => {

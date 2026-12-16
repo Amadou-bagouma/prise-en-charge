@@ -9,11 +9,16 @@ import { Sexe } from 'app/fonctionnalites/enumerations/sexe.model';
 /** Situation d'un agent au regard de la couverture médicale. */
 export type StatutAgent = 'ACTIF' | 'SUSPENDU' | 'RETRAITE' | 'RADIE' | 'DECEDE';
 
+/** Avancement du dossier de l'agent dans le circuit de verification RH. */
+export type StatutValidationAgent = 'EN_SAISIE' | 'VALIDE';
+
 export interface IAgent {
   id: number;
   matricule?: string | null;
   /** Toujours renseignée : un dossier sans situation connue laisserait le guichet décider au cas par cas. */
   statut?: StatutAgent | null;
+  statutValidation?: StatutValidationAgent | null;
+  dateValidation?: dayjs.Dayjs | null;
   dateStatut?: dayjs.Dayjs | null;
   motifStatut?: string | null;
   nom?: string | null;

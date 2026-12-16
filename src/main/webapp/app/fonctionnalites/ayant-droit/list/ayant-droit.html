@@ -40,6 +40,24 @@
     <jhi-filter [filters]="filters" />
 
     <div class="pec-filtres__actions">
+      @if (peutExporter()) {
+        <button
+          type="button"
+          class="pec-btn pec-btn--discret pec-btn--sm"
+          (click)="exporterExcel()"
+          title="Exporter la page affichée au format CSV pour Excel"
+        >
+          Excel (CSV)
+        </button>
+        <button
+          type="button"
+          class="pec-btn pec-btn--discret pec-btn--sm"
+          (click)="exporterPdf()"
+          title="Imprimer ou enregistrer la page affichée en PDF"
+        >
+          PDF
+        </button>
+      }
       <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" (click)="load()" [disabled]="isLoading()" data-cy="actualiser">
         <fa-icon class="pec-btn__ico" icon="sync" [animation]="isLoading() ? 'spin' : undefined" />
         <span>Actualiser</span>

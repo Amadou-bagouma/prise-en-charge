@@ -12,6 +12,7 @@ import com.mycompany.myapp.domain.enumeration.StatutAgent;
 import com.mycompany.myapp.domain.enumeration.StatutAyantDroit;
 import com.mycompany.myapp.domain.enumeration.StatutDemande;
 import com.mycompany.myapp.domain.enumeration.StatutTache;
+import com.mycompany.myapp.domain.enumeration.StatutValidationAgent;
 import com.mycompany.myapp.domain.enumeration.StatutValidationAyantDroit;
 import com.mycompany.myapp.domain.enumeration.TypeNotification;
 import com.mycompany.myapp.repository.AgentRepository;
@@ -280,6 +281,13 @@ public class DemandePriseEnChargeServiceImpl implements DemandePriseEnChargeServ
     }
 
     private void exigerAgentActif(Agent agent) {
+        if (agent.getStatutValidation() != StatutValidationAgent.VALIDE) {
+            throw new BadRequestAlertException(
+                "Le dossier de cet agent n'a pas encore ete valide : aucune prise en charge ne peut etre ouverte.",
+                ENTITY_NAME,
+                "agent.nonvalide"
+            );
+        }
         if (agent.getStatut() == StatutAgent.ACTIF) {
             return;
         }

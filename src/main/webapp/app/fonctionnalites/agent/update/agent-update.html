@@ -1,266 +1,294 @@
-<div class="d-flex justify-content-center">
-  <div class="col-12 col-xl-8">
-    <form name="editForm" novalidate (ngSubmit)="save()" [formGroup]="editForm" class="jhi-form-panel">
-      <h2 id="jhi-agent-heading" data-cy="AgentCreateUpdateHeading" jhiTranslate="peccnssApp.agent.home.createOrEditLabel">
-        Create or edit a Agent
-      </h2>
+<div class="pec-ecran pec-form-ecran">
+  <header class="pec-titre-ecran pec-form-intro">
+    <div>
+      <span class="pec-form-kicker">Dossier du personnel</span>
+      <p>Renseignez les informations administratives et les coordonnées de l’agent.</p>
+    </div>
+    <button type="button" class="pec-btn pec-btn--discret" (click)="previousState()">
+      <fa-icon icon="arrow-left" />
+      <span>Retour</span>
+    </button>
+  </header>
+  <div class="d-flex justify-content-center">
+    <div class="col-12 col-xl-10">
+      <form name="editForm" novalidate (ngSubmit)="save()" [formGroup]="editForm" class="jhi-form-panel">
+        <h2 id="jhi-agent-heading" data-cy="AgentCreateUpdateHeading" jhiTranslate="peccnssApp.agent.home.createOrEditLabel">
+          Create or edit a Agent
+        </h2>
 
-      <jhi-alert-error />
+        <jhi-alert-error />
 
-      @if (editForm.controls.id.value !== null) {
-        <div class="jhi-field mb-3">
-          <label class="form-label" for="field_id" jhiTranslate="global.field.id">ID</label>
-          <input type="number" class="form-control" name="id" id="field_id" data-cy="id" formControlName="id" [readonly]="true" />
-        </div>
-      }
-
-      <div class="jhi-form-grid">
-        @let matriculeRef = editForm.get('matricule')!;
-        <div class="jhi-field">
-          <label class="form-label" for="field_matricule" jhiTranslate="peccnssApp.agent.matricule">Matricule</label>
-          <input type="text" class="form-control" name="matricule" id="field_matricule" data-cy="matricule" formControlName="matricule" />
-          @if (matriculeRef.invalid && (matriculeRef.dirty || matriculeRef.touched)) {
-            <div>
-              @if (matriculeRef.errors?.required) {
-                <small class="form-text text-danger" jhiTranslate="entity.validation.required">This field is required.</small>
-              }
-            </div>
-          }
-        </div>
-
-        @let nomRef = editForm.get('nom')!;
-        <div class="jhi-field">
-          <label class="form-label" for="field_nom" jhiTranslate="peccnssApp.agent.nom">Nom</label>
-          <input type="text" class="form-control" name="nom" id="field_nom" data-cy="nom" formControlName="nom" />
-          @if (nomRef.invalid && (nomRef.dirty || nomRef.touched)) {
-            <div>
-              @if (nomRef.errors?.required) {
-                <small class="form-text text-danger" jhiTranslate="entity.validation.required">This field is required.</small>
-              }
-            </div>
-          }
-        </div>
-
-        @let prenomRef = editForm.get('prenom')!;
-        <div class="jhi-field">
-          <label class="form-label" for="field_prenom" jhiTranslate="peccnssApp.agent.prenom">Prenom</label>
-          <input type="text" class="form-control" name="prenom" id="field_prenom" data-cy="prenom" formControlName="prenom" />
-          @if (prenomRef.invalid && (prenomRef.dirty || prenomRef.touched)) {
-            <div>
-              @if (prenomRef.errors?.required) {
-                <small class="form-text text-danger" jhiTranslate="entity.validation.required">This field is required.</small>
-              }
-            </div>
-          }
-        </div>
-
-        <div class="jhi-field">
-          <label class="form-label" for="field_dateNaissance" jhiTranslate="peccnssApp.agent.dateNaissance">Date Naissance</label>
-          <div class="input-group">
-            <input
-              id="field_dateNaissance"
-              data-cy="dateNaissance"
-              type="text"
-              class="form-control"
-              name="dateNaissance"
-              ngbDatepicker
-              #dateNaissanceDp="ngbDatepicker"
-              formControlName="dateNaissance"
-            />
-            <button type="button" class="btn btn-secondary" (click)="dateNaissanceDp.toggle()"><fa-icon icon="calendar-alt" /></button>
+        @if (editForm.controls.id.value !== null) {
+          <div class="jhi-field mb-3">
+            <label class="form-label" for="field_id" jhiTranslate="global.field.id">ID</label>
+            <input type="number" class="form-control" name="id" id="field_id" data-cy="id" formControlName="id" [readonly]="true" />
           </div>
-        </div>
+        }
 
-        <div class="jhi-field">
-          <label class="form-label" for="field_lieuNaissance" jhiTranslate="peccnssApp.agent.lieuNaissance">Lieu de naissance</label>
-          <input
-            type="text"
-            class="form-control"
-            name="lieuNaissance"
-            id="field_lieuNaissance"
-            data-cy="lieuNaissance"
-            formControlName="lieuNaissance"
-            maxlength="255"
-          />
-        </div>
-
-        <div class="jhi-field">
-          <label class="form-label" for="field_sexe" jhiTranslate="peccnssApp.agent.sexe">Sexe</label>
-          <select class="form-control" name="sexe" formControlName="sexe" id="field_sexe" data-cy="sexe">
-            <option [ngValue]="null">{{ 'peccnssApp.Sexe.null' | translate }}</option>
-            @for (sexe of sexeValues; track $index) {
-              <option [value]="sexe">{{ 'peccnssApp.Sexe.' + sexe | translate }}</option>
-            }
-          </select>
-        </div>
-
-        <div class="jhi-field">
-          <label class="form-label" for="field_groupe" jhiTranslate="peccnssApp.agent.groupe">Catégorie Socio Professionnelle</label>
-          <select class="form-control" name="groupe" formControlName="groupe" id="field_groupe" data-cy="groupe">
-            <option [ngValue]="null">{{ 'peccnssApp.GroupeAgent.null' | translate }}</option>
-            @for (groupe of groupeAgentValues; track $index) {
-              <option [value]="groupe">{{ 'peccnssApp.GroupeAgent.' + groupe | translate }}</option>
-            }
-          </select>
-        </div>
-
-        <div class="jhi-field">
-          <label class="form-label" for="field_groupeSanguin" jhiTranslate="peccnssApp.agent.groupeSanguin">Groupe sanguin</label>
-          <select
-            class="form-control"
-            name="groupeSanguin"
-            formControlName="groupeSanguin"
-            id="field_groupeSanguin"
-            data-cy="groupeSanguin"
-          >
-            <option [ngValue]="null">—</option>
-            @for (gs of groupeSanguinValues; track gs) {
-              <option [value]="gs">{{ gs }}</option>
-            }
-          </select>
-        </div>
-
-        <div class="jhi-field">
-          <label class="form-label" for="field_dateEmbauche" jhiTranslate="peccnssApp.agent.dateEmbauche">Date Embauche</label>
-          <div class="input-group">
-            <input
-              id="field_dateEmbauche"
-              data-cy="dateEmbauche"
-              type="text"
-              class="form-control"
-              name="dateEmbauche"
-              ngbDatepicker
-              #dateEmbaucheDp="ngbDatepicker"
-              formControlName="dateEmbauche"
-            />
-            <button type="button" class="btn btn-secondary" (click)="dateEmbaucheDp.toggle()"><fa-icon icon="calendar-alt" /></button>
+        <div class="jhi-form-grid">
+          <div class="jhi-form-section jhi-field-full">
+            <span>Identité</span><small>Informations permettant d’identifier le dossier de l’agent.</small>
           </div>
-        </div>
-
-        <div class="jhi-field">
-          <label class="form-label" for="field_telephone" jhiTranslate="peccnssApp.agent.telephone">Telephone</label>
-          <input type="text" class="form-control" name="telephone" id="field_telephone" data-cy="telephone" formControlName="telephone" />
-        </div>
-
-        <div class="jhi-field">
-          <label class="form-label" for="field_personneAContacter" jhiTranslate="peccnssApp.agent.personneAContacter"
-            >Personnel à contacter en cas de problème</label
-          >
-          <input
-            type="text"
-            class="form-control"
-            name="personneAContacter"
-            id="field_personneAContacter"
-            data-cy="personneAContacter"
-            formControlName="personneAContacter"
-            maxlength="255"
-          />
-        </div>
-
-        <div class="jhi-field">
-          <label class="form-label" for="field_fonction" jhiTranslate="peccnssApp.agent.fonction">Fonction</label>
-          <select
-            class="form-control"
-            id="field_fonction"
-            data-cy="fonction"
-            name="fonction"
-            formControlName="fonction"
-            [compareWith]="compareFonction"
-          >
-            <option [ngValue]="null"></option>
-            @for (fonctionOption of fonctionsSharedCollection(); track $index) {
-              <option [ngValue]="fonctionOption">{{ fonctionOption.libelle }}</option>
-            }
-          </select>
-        </div>
-
-        <div class="jhi-field">
-          <label class="form-label" for="field_photo" jhiTranslate="peccnssApp.agent.photo">Photo</label>
-          @if (editForm.get('photo')!.value) {
-            <div>
-              <img
-                [src]="'data:' + editForm.get('photoContentType')!.value + ';base64,' + editForm.get('photo')!.value"
-                style="max-height: 100px"
-                alt="agent photo"
-              />
+          @let matriculeRef = editForm.get('matricule')!;
+          <div class="jhi-field">
+            <label class="form-label" for="field_matricule" jhiTranslate="peccnssApp.agent.matricule">Matricule</label>
+            <input type="text" class="form-control" name="matricule" id="field_matricule" data-cy="matricule" formControlName="matricule" />
+            @if (matriculeRef.invalid && (matriculeRef.dirty || matriculeRef.touched)) {
               <div>
-                {{ editForm.get('photoContentType')!.value }}, {{ byteSize(editForm.get('photo')!.value) }}
-                <button type="button" (click)="clearInputImage('photo', 'photoContentType', 'file_photo')" class="btn btn-secondary btn-sm">
-                  <fa-icon icon="times" />
-                </button>
+                @if (matriculeRef.errors?.required) {
+                  <small class="form-text text-danger" jhiTranslate="entity.validation.required">This field is required.</small>
+                }
               </div>
+            }
+          </div>
+
+          @let nomRef = editForm.get('nom')!;
+          <div class="jhi-field">
+            <label class="form-label" for="field_nom" jhiTranslate="peccnssApp.agent.nom">Nom</label>
+            <input type="text" class="form-control" name="nom" id="field_nom" data-cy="nom" formControlName="nom" />
+            @if (nomRef.invalid && (nomRef.dirty || nomRef.touched)) {
+              <div>
+                @if (nomRef.errors?.required) {
+                  <small class="form-text text-danger" jhiTranslate="entity.validation.required">This field is required.</small>
+                }
+              </div>
+            }
+          </div>
+
+          @let prenomRef = editForm.get('prenom')!;
+          <div class="jhi-field">
+            <label class="form-label" for="field_prenom" jhiTranslate="peccnssApp.agent.prenom">Prenom</label>
+            <input type="text" class="form-control" name="prenom" id="field_prenom" data-cy="prenom" formControlName="prenom" />
+            @if (prenomRef.invalid && (prenomRef.dirty || prenomRef.touched)) {
+              <div>
+                @if (prenomRef.errors?.required) {
+                  <small class="form-text text-danger" jhiTranslate="entity.validation.required">This field is required.</small>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="jhi-field">
+            <label class="form-label" for="field_dateNaissance" jhiTranslate="peccnssApp.agent.dateNaissance">Date Naissance</label>
+            <div class="input-group">
+              <input
+                id="field_dateNaissance"
+                data-cy="dateNaissance"
+                type="text"
+                class="form-control"
+                name="dateNaissance"
+                ngbDatepicker
+                #dateNaissanceDp="ngbDatepicker"
+                formControlName="dateNaissance"
+              />
+              <button type="button" class="btn btn-secondary" (click)="dateNaissanceDp.toggle()"><fa-icon icon="calendar-alt" /></button>
             </div>
-          }
-          <input type="file" (change)="setFileData($event, 'photo', true)" accept="image/*" id="file_photo" data-cy="photo" />
-          <input
-            type="hidden"
-            class="form-control"
-            name="photo"
-            id="field_photo"
-            data-cy="photo"
-            formControlName="photo"
-            [class.valid]="!editForm.get('photo')!.invalid"
-            [class.invalid]="editForm.get('photo')!.invalid"
-          />
-          <input
-            type="hidden"
-            class="form-control"
-            name="photoContentType"
-            id="field_photoContentType"
-            formControlName="photoContentType"
-          />
-        </div>
+          </div>
 
-        <div class="jhi-field">
-          <label class="form-label" for="field_direction" jhiTranslate="peccnssApp.agent.direction">Direction</label>
-          <select
-            class="form-control"
-            id="field_direction"
-            data-cy="direction"
-            name="direction"
-            formControlName="direction"
-            [compareWith]="compareDirection"
-          >
-            <option [ngValue]="null"></option>
-            @for (directionOption of directionsSharedCollection(); track $index) {
-              <option [ngValue]="directionOption">{{ directionOption.nom }}</option>
+          <div class="jhi-field">
+            <label class="form-label" for="field_lieuNaissance" jhiTranslate="peccnssApp.agent.lieuNaissance">Lieu de naissance</label>
+            <input
+              type="text"
+              class="form-control"
+              name="lieuNaissance"
+              id="field_lieuNaissance"
+              data-cy="lieuNaissance"
+              formControlName="lieuNaissance"
+              maxlength="255"
+            />
+          </div>
+
+          <div class="jhi-field">
+            <label class="form-label" for="field_sexe" jhiTranslate="peccnssApp.agent.sexe">Sexe</label>
+            <select class="form-control" name="sexe" formControlName="sexe" id="field_sexe" data-cy="sexe">
+              <option [ngValue]="null">{{ 'peccnssApp.Sexe.null' | translate }}</option>
+              @for (sexe of sexeValues; track $index) {
+                <option [value]="sexe">{{ 'peccnssApp.Sexe.' + sexe | translate }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="jhi-form-section jhi-field-full">
+            <span>Situation professionnelle</span><small>Affectation administrative et informations liées à l’emploi.</small>
+          </div>
+          <div class="jhi-field">
+            <label class="form-label" for="field_groupe" jhiTranslate="peccnssApp.agent.groupe">Catégorie Socio Professionnelle</label>
+            <select class="form-control" name="groupe" formControlName="groupe" id="field_groupe" data-cy="groupe">
+              <option [ngValue]="null">{{ 'peccnssApp.GroupeAgent.null' | translate }}</option>
+              @for (groupe of groupeAgentValues; track $index) {
+                <option [value]="groupe">{{ 'peccnssApp.GroupeAgent.' + groupe | translate }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="jhi-field">
+            <label class="form-label" for="field_groupeSanguin" jhiTranslate="peccnssApp.agent.groupeSanguin">Groupe sanguin</label>
+            <select
+              class="form-control"
+              name="groupeSanguin"
+              formControlName="groupeSanguin"
+              id="field_groupeSanguin"
+              data-cy="groupeSanguin"
+            >
+              <option [ngValue]="null">—</option>
+              @for (gs of groupeSanguinValues; track gs) {
+                <option [value]="gs">{{ gs }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="jhi-field">
+            <label class="form-label" for="field_dateEmbauche" jhiTranslate="peccnssApp.agent.dateEmbauche">Date Embauche</label>
+            <div class="input-group">
+              <input
+                id="field_dateEmbauche"
+                data-cy="dateEmbauche"
+                type="text"
+                class="form-control"
+                name="dateEmbauche"
+                ngbDatepicker
+                #dateEmbaucheDp="ngbDatepicker"
+                formControlName="dateEmbauche"
+              />
+              <button type="button" class="btn btn-secondary" (click)="dateEmbaucheDp.toggle()"><fa-icon icon="calendar-alt" /></button>
+            </div>
+          </div>
+
+          <div class="jhi-form-section jhi-field-full">
+            <span>Contact</span><small>Coordonnées utiles pour joindre l’agent ou son contact désigné.</small>
+          </div>
+          <div class="jhi-field">
+            <label class="form-label" for="field_telephone" jhiTranslate="peccnssApp.agent.telephone">Telephone</label>
+            <input type="text" class="form-control" name="telephone" id="field_telephone" data-cy="telephone" formControlName="telephone" />
+          </div>
+
+          <div class="jhi-field">
+            <label class="form-label" for="field_personneAContacter" jhiTranslate="peccnssApp.agent.personneAContacter"
+              >Personnel à contacter en cas de problème</label
+            >
+            <input
+              type="text"
+              class="form-control"
+              name="personneAContacter"
+              id="field_personneAContacter"
+              data-cy="personneAContacter"
+              formControlName="personneAContacter"
+              maxlength="255"
+            />
+          </div>
+
+          <div class="jhi-field">
+            <label class="form-label" for="field_fonction" jhiTranslate="peccnssApp.agent.fonction">Fonction</label>
+            <select
+              class="form-control"
+              id="field_fonction"
+              data-cy="fonction"
+              name="fonction"
+              formControlName="fonction"
+              [compareWith]="compareFonction"
+            >
+              <option [ngValue]="null"></option>
+              @for (fonctionOption of fonctionsSharedCollection(); track $index) {
+                <option [ngValue]="fonctionOption">{{ fonctionOption.libelle }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="jhi-form-section jhi-field-full">
+            <span>Photo du dossier</span><small>Ajoutez une image nette du visage, au format accepté par le navigateur.</small>
+          </div>
+          <div class="jhi-field jhi-field-full">
+            <label class="form-label" for="field_photo" jhiTranslate="peccnssApp.agent.photo">Photo</label>
+            @if (editForm.get('photo')!.value) {
+              <div>
+                <img
+                  [src]="'data:' + editForm.get('photoContentType')!.value + ';base64,' + editForm.get('photo')!.value"
+                  style="max-height: 100px"
+                  alt="agent photo"
+                />
+                <div>
+                  {{ editForm.get('photoContentType')!.value }}, {{ byteSize(editForm.get('photo')!.value) }}
+                  <button
+                    type="button"
+                    (click)="clearInputImage('photo', 'photoContentType', 'file_photo')"
+                    class="btn btn-secondary btn-sm"
+                  >
+                    <fa-icon icon="times" />
+                  </button>
+                </div>
+              </div>
             }
-          </select>
+            <input type="file" (change)="setFileData($event, 'photo', true)" accept="image/*" id="file_photo" data-cy="photo" />
+            <input
+              type="hidden"
+              class="form-control"
+              name="photo"
+              id="field_photo"
+              data-cy="photo"
+              formControlName="photo"
+              [class.valid]="!editForm.get('photo')!.invalid"
+              [class.invalid]="editForm.get('photo')!.invalid"
+            />
+            <input
+              type="hidden"
+              class="form-control"
+              name="photoContentType"
+              id="field_photoContentType"
+              formControlName="photoContentType"
+            />
+          </div>
+
+          <div class="jhi-field">
+            <label class="form-label" for="field_direction" jhiTranslate="peccnssApp.agent.direction">Direction</label>
+            <select
+              class="form-control"
+              id="field_direction"
+              data-cy="direction"
+              name="direction"
+              formControlName="direction"
+              [compareWith]="compareDirection"
+            >
+              <option [ngValue]="null"></option>
+              @for (directionOption of directionsSharedCollection(); track $index) {
+                <option [ngValue]="directionOption">{{ directionOption.nom }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="jhi-field">
+            <label class="form-label" for="field_gestion" jhiTranslate="peccnssApp.agent.gestion">Gestion</label>
+            <select
+              class="form-control"
+              id="field_gestion"
+              data-cy="gestion"
+              name="gestion"
+              formControlName="gestion"
+              [compareWith]="compareGestion"
+            >
+              <option [ngValue]="null"></option>
+              @for (gestionOption of gestionsSharedCollection(); track $index) {
+                <option [ngValue]="gestionOption">{{ gestionOption.nom }}</option>
+              }
+            </select>
+          </div>
         </div>
 
-        <div class="jhi-field">
-          <label class="form-label" for="field_gestion" jhiTranslate="peccnssApp.agent.gestion">Gestion</label>
-          <select
-            class="form-control"
-            id="field_gestion"
-            data-cy="gestion"
-            name="gestion"
-            formControlName="gestion"
-            [compareWith]="compareGestion"
+        <div class="jhi-form-actions">
+          <button type="button" id="cancel-save" data-cy="entityCreateCancelButton" class="btn btn-secondary" (click)="previousState()">
+            <fa-icon icon="ban" />&nbsp;<span jhiTranslate="entity.action.cancel">Cancel</span>
+          </button>
+
+          <button
+            type="submit"
+            id="save-entity"
+            data-cy="entityCreateSaveButton"
+            [disabled]="editForm.invalid || isSaving()"
+            class="btn btn-accent"
           >
-            <option [ngValue]="null"></option>
-            @for (gestionOption of gestionsSharedCollection(); track $index) {
-              <option [ngValue]="gestionOption">{{ gestionOption.nom }}</option>
-            }
-          </select>
+            <fa-icon icon="save" />&nbsp;<span jhiTranslate="entity.action.save">Save</span>
+          </button>
         </div>
-      </div>
-
-      <div class="jhi-form-actions">
-        <button type="button" id="cancel-save" data-cy="entityCreateCancelButton" class="btn btn-secondary" (click)="previousState()">
-          <fa-icon icon="ban" />&nbsp;<span jhiTranslate="entity.action.cancel">Cancel</span>
-        </button>
-
-        <button
-          type="submit"
-          id="save-entity"
-          data-cy="entityCreateSaveButton"
-          [disabled]="editForm.invalid || isSaving()"
-          class="btn btn-accent"
-        >
-          <fa-icon icon="save" />&nbsp;<span jhiTranslate="entity.action.save">Save</span>
-        </button>
-      </div>
-    </form>
+      </form>
+    </div>
   </div>
 </div>

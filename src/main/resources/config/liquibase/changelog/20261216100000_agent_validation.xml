@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- Les agents deja en service sont consideres valides; les nouvelles saisies attendront le controle RH. -->
+    <changeSet id="20261216100000-1" author="cnss">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="agent" columnName="statut_validation"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="agent">
+            <column name="statut_validation" type="varchar(20)" defaultValue="VALIDE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_validation" type="${datetimeType}"/>
+        </addColumn>
+    </changeSet>
+</databaseChangeLog>

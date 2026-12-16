@@ -86,6 +86,17 @@ public class AgentResource {
             .body(agentDTO);
     }
 
+    /** {@code PUT /agents/:id/valider} : approuve le dossier de l'agent apres controle RH. */
+    @PutMapping("/{id}/valider")
+    @PreAuthorize("hasAnyAuthority('" + AuthoritiesConstants.VERIFICATEUR_RH + "', '" + AuthoritiesConstants.ADMIN + "')")
+    public ResponseEntity<AgentDTO> validerAgent(@PathVariable("id") Long id) {
+        LOG.debug("REST request to validate Agent : {}", id);
+        AgentDTO misAJour = agentService.valider(id);
+        return ResponseEntity.ok()
+            .headers(HeaderUtil.createEntityUpdateAlert(applicationName, true, ENTITY_NAME, id.toString()))
+            .body(misAJour);
+    }
+
     /**
      * {@code PUT  /agents/:id} : Updates an existing agent.
      *
@@ -133,11 +144,11 @@ public class AgentResource {
     @PutMapping("/{id}/statut")
     @PreAuthorize("hasAnyAuthority('" + ActionsConstants.AGENT_CHANGER_STATUT + "', '" + AuthoritiesConstants.ADMIN + "')")
     public ResponseEntity<AgentDTO> changerStatut(@PathVariable("id") Long id, @Valid @RequestBody ChangementStatutDTO changement) {
-        LOG.debug("REST request to change the status of Agent {} to {}", id, changement.statut());
-        AgentDTO misAJour = agentService.changerStatut(id, changement.statut(), changement.motif());
-        return ResponseEntity.ok()
-            .headers(HeaderUtil.createEntityUpdateAlert(applicationName, true, ENTITY_NAME, id.toString()))
-            .body(misAJour);
+        throw new BadRequestAlertException(
+            "Utilisez le workflow de fin de droit pour modifier la situation d'un agent",
+            ENTITY_NAME,
+            "findroit.workflow.requis"
+        );
     }
 
     /**
