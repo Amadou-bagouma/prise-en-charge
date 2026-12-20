@@ -1,6 +1,7 @@
 package com.mycompany.myapp.domain;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.mycompany.myapp.domain.enumeration.StatutValidationCarte;
 import com.mycompany.myapp.domain.enumeration.TypeBeneficiaire;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
@@ -48,6 +49,11 @@ public class CarteBeneficiaire implements Serializable {
     @NotNull
     @Column(name = "date_emission", nullable = false)
     private LocalDate dateEmission;
+
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(name = "statut_validation", nullable = false)
+    private StatutValidationCarte statutValidation;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JsonIgnoreProperties(value = { "direction", "gestion" }, allowSetters = true)
@@ -135,6 +141,14 @@ public class CarteBeneficiaire implements Serializable {
 
     public void setDateEmission(LocalDate dateEmission) {
         this.dateEmission = dateEmission;
+    }
+
+    public StatutValidationCarte getStatutValidation() {
+        return statutValidation;
+    }
+
+    public void setStatutValidation(StatutValidationCarte statutValidation) {
+        this.statutValidation = statutValidation;
     }
 
     public Agent getAgent() {

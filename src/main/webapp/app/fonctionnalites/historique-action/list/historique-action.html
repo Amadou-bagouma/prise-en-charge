@@ -92,14 +92,16 @@
                       <fa-icon icon="eye" class="me-1" />
                       <span jhiTranslate="entity.action.view">Voir</span>
                     </a>
-                    <a ngbDropdownItem [routerLink]="['/historique-action', historiqueAction.id, 'edit']" data-cy="entityEditButton">
-                      <fa-icon icon="pencil-alt" class="me-1" />
-                      <span jhiTranslate="entity.action.edit">Editer</span>
-                    </a>
-                    <button ngbDropdownItem type="button" (click)="delete(historiqueAction)" data-cy="entityDeleteButton">
-                      <fa-icon icon="times" class="me-1" />
-                      <span jhiTranslate="entity.action.delete">Supprimer</span>
-                    </button>
+                    @if (canManageHistoriqueActions) {
+                      <a ngbDropdownItem [routerLink]="['/historique-action', historiqueAction.id, 'edit']" data-cy="entityEditButton">
+                        <fa-icon icon="pencil-alt" class="me-1" />
+                        <span jhiTranslate="entity.action.edit">Editer</span>
+                      </a>
+                      <button ngbDropdownItem type="button" (click)="delete(historiqueAction)" data-cy="entityDeleteButton">
+                        <fa-icon icon="times" class="me-1" />
+                        <span jhiTranslate="entity.action.delete">Supprimer</span>
+                      </button>
+                    }
                   </div>
                 </div>
               </td>

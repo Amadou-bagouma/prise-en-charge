@@ -13,9 +13,15 @@ import org.mapstruct.*;
  */
 @Mapper(componentModel = "spring")
 public interface CarteBeneficiaireMapper extends EntityMapper<CarteBeneficiaireDTO, CarteBeneficiaire> {
+    @Mapping(target = "statutValidation", ignore = true)
+    CarteBeneficiaire toEntity(CarteBeneficiaireDTO dto);
+
     @Mapping(target = "agent", source = "agent", qualifiedByName = "agentMatricule")
     @Mapping(target = "ayantDroit", source = "ayantDroit", qualifiedByName = "ayantDroitNom")
     CarteBeneficiaireDTO toDto(CarteBeneficiaire s);
+
+    @Mapping(target = "statutValidation", ignore = true)
+    void partialUpdate(@MappingTarget CarteBeneficiaire entity, CarteBeneficiaireDTO dto);
 
     @Named("agentMatricule")
     @BeanMapping(ignoreByDefault = true)

@@ -1,5 +1,5 @@
 @if (ayantDroit(); as ayantDroitRef) {
-  <div class="pec-ecran">
+  <div class="pec-ecran pec-detail">
     <div class="pec-titre-ecran">
       <h1 data-cy="ayantDroitDetailsHeading">{{ identite() }}</h1>
       <!-- La situation décide si un dossier peut être ouvert : elle est au titre. -->
@@ -146,9 +146,16 @@
             déjà une offrait un bouton refusé — le refus est juste, mais il arrive après le geste.
           -->
           @if (carteValide(); as carte) {
-            <a [routerLink]="['/carte-beneficiaire', carte.id, 'print']" class="pec-btn pec-btn--secondaire" data-cy="voirCarte">
+            <a
+              [routerLink]="['/carte-beneficiaire', carte.id, carte.statutValidation === 'VALIDEE' ? 'print' : 'view']"
+              class="pec-btn pec-btn--secondaire"
+              data-cy="voirCarte"
+            >
               <fa-icon class="pec-btn__ico" icon="id-card" />
-              <span>Voir la carte {{ carte.numeroCarte }}</span>
+              <span
+                >{{ carte.statutValidation === 'VALIDEE' ? 'Voir la carte' : 'Suivre la validation de la carte' }}
+                {{ carte.numeroCarte }}</span
+              >
             </a>
           } @else if (peutEtablirCarte()) {
             <button

@@ -12,6 +12,7 @@ import { AgentService } from 'app/fonctionnalites/agent/service/agent.service';
 import { IAyantDroit } from 'app/fonctionnalites/ayant-droit/ayant-droit.model';
 import { AyantDroitService } from 'app/fonctionnalites/ayant-droit/service/ayant-droit.service';
 import { AlertError } from 'app/shared/alert';
+import { ConfirmService } from 'app/shared/confirm';
 import { TranslateDirective } from 'app/shared/language';
 import { ICarteBeneficiaire } from '../carte-beneficiaire.model';
 import { CarteBeneficiaireService } from '../service/carte-beneficiaire.service';
@@ -54,6 +55,7 @@ export class CarteBeneficiaireUpdate implements OnInit {
   protected ayantDroitService = inject(AyantDroitService);
   protected activatedRoute = inject(ActivatedRoute);
   protected routeur = inject(Router);
+  protected readonly confirmService = inject(ConfirmService);
 
   /** Vrai tant que la carte n'existe pas : l'écran établit au lieu de corriger. */
   // eslint-disable-next-line @typescript-eslint/member-ordering
@@ -82,6 +84,10 @@ export class CarteBeneficiaireUpdate implements OnInit {
   ngOnInit(): void {
     this.activatedRoute.data.subscribe(({ carteBeneficiaire }) => {
       this.carteBeneficiaire = carteBeneficiaire ?? null;
+      if (carteBeneficiaire?.id && carteBeneficiaire.statutValidation === 'VALIDEE') {
+        void this.routeur.navigate(['/carte-beneficiaire', carteBeneficiaire.id, 'view'], { replaceUrl: true });
+        return;
+      }
       if (carteBeneficiaire) {
         this.updateForm(carteBeneficiaire);
       }
@@ -122,15 +128,26 @@ export class CarteBeneficiaireUpdate implements OnInit {
     if (!cible) {
       return;
     }
-    this.isSaving.set(true);
-    this.carteBeneficiaireService
-      .generer(cible[0], cible[1])
-      .pipe(finalize(() => this.isSaving.set(false)))
-      .subscribe({
-        next: carte => void this.routeur.navigate(['/carte-beneficiaire', carte.id, 'print']),
-        error: () => {
-          /* le refus — une carte valide existe déjà — est affiché par jhi-alert-error */
-        },
+    const beneficiaire = ayantDroit
+      ? `${ayantDroit.prenom ?? ''} ${ayantDroit.nom ?? ''}`.trim()
+      : `${agent?.prenom ?? ''} ${agent?.nom ?? ''}`.trim();
+    this.confirmService
+      .confirmer({
+        titre: 'Établir la carte bénéficiaire',
+        message: `Une nouvelle carte sera créée pour ${beneficiaire}. Son numéro et sa période de validité seront attribués automatiquement.`,
+        libelleConfirmer: 'Établir la carte',
+      })
+      .subscribe(() => {
+        this.isSaving.set(true);
+        this.carteBeneficiaireService
+          .generer(cible[0], cible[1])
+          .pipe(finalize(() => this.isSaving.set(false)))
+          .subscribe({
+            next: carte => void this.routeur.navigate(['/carte-beneficiaire', carte.id, 'view']),
+            error: () => {
+              /* le refus — une carte valide existe déjà — est affiché par jhi-alert-error */
+            },
+          });
       });
   }
 
@@ -139,13 +156,15 @@ export class CarteBeneficiaireUpdate implements OnInit {
   }
 
   save(): void {
-    this.isSaving.set(true);
     const carteBeneficiaire = this.carteBeneficiaireFormService.getCarteBeneficiaire(this.editForm);
-    if (carteBeneficiaire.id === null) {
-      this.subscribeToSaveResponse(this.carteBeneficiaireService.create(carteBeneficiaire));
-    } else {
-      this.subscribeToSaveResponse(this.carteBeneficiaireService.update(carteBeneficiaire));
-    }
+    this.confirmService.confirmerEnregistrement(carteBeneficiaire.id === null, 'cette carte bénéficiaire').subscribe(() => {
+      this.isSaving.set(true);
+      if (carteBeneficiaire.id === null) {
+        this.subscribeToSaveResponse(this.carteBeneficiaireService.create(carteBeneficiaire));
+      } else {
+        this.subscribeToSaveResponse(this.carteBeneficiaireService.update(carteBeneficiaire));
+      }
+    });
   }
 
   protected subscribeToSaveResponse(result: Observable<ICarteBeneficiaire | null>): void {

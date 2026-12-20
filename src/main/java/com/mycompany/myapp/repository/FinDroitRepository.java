@@ -39,6 +39,15 @@ public interface FinDroitRepository extends JpaRepository<FinDroit, Long> {
     Page<FinDroit> findByEtat(EtatFinDroit etat, Pageable pageable);
 
     @EntityGraph(attributePaths = { "agent", "ayantDroit" })
+    Page<FinDroit> findByAgentId(Long agentId, Pageable pageable);
+
+    @EntityGraph(attributePaths = { "agent", "ayantDroit" })
+    Page<FinDroit> findByAgentIdAndEtat(Long agentId, EtatFinDroit etat, Pageable pageable);
+
+    @EntityGraph(attributePaths = { "agent", "ayantDroit" })
+    List<FinDroit> findByAgentIdAndEtatAndDateEffetLessThanEqualOrderByDateEffetAsc(Long agentId, EtatFinDroit etat, LocalDate dateEffet);
+
+    @EntityGraph(attributePaths = { "agent", "ayantDroit" })
     Page<FinDroit> findAllBy(Pageable pageable);
 
     @EntityGraph(attributePaths = { "agent", "ayantDroit" })

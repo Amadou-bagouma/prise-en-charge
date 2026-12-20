@@ -46,7 +46,7 @@ const tacheRoute: Routes = [
       tache: TacheResolve,
     },
     data: {
-      authorities: [Action.TACHE_CONSULTER, Authority.ADMIN],
+      authorities: [Authority.ADMIN],
     },
     canActivate: [userRouteAccessService],
   },

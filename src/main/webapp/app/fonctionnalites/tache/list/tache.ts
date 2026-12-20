@@ -47,9 +47,7 @@ export class Tache {
   protected readonly Authority = Authority;
   protected readonly accountService = inject(AccountService);
 
-  readonly canManageTaches = computed(
-    () => !this.accountService.hasAnyAuthority([Authority.VALIDATEUR_DRH, Authority.VALIDATEUR_INFIRMERIE]),
-  );
+  readonly canManageTaches = computed(() => this.accountService.hasAnyAuthority([Authority.ADMIN]));
 
   readonly taches = signal<ITache[]>([]);
 

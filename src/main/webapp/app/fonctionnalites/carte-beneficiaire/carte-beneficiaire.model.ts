@@ -11,6 +11,7 @@ export interface ICarteBeneficiaire {
   dateDebutValidite?: dayjs.Dayjs | null;
   dateFinValidite?: dayjs.Dayjs | null;
   dateEmission?: dayjs.Dayjs | null;
+  statutValidation?: 'EN_ATTENTE_VALIDATION_DRH_1' | 'EN_ATTENTE_VALIDATION_DRH_2' | 'VALIDEE' | null;
   agent?: Pick<IAgent, 'id' | 'matricule'> | null;
   ayantDroit?: Pick<IAyantDroit, 'id' | 'nom'> | null;
 }

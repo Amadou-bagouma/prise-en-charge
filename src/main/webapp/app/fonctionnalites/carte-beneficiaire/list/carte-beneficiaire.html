@@ -25,6 +25,36 @@
 
     <jhi-filter [filters]="filters" />
 
+    <div class="pec-filtres__champ">
+      <label class="visually-hidden" for="filtreValiditeCarte">Filtrer par validité</label>
+      <select
+        id="filtreValiditeCarte"
+        class="pec-champ__ctrl"
+        [value]="validite()"
+        (change)="changerCritere('validite', $any($event.target).value)"
+      >
+        <option value="">Toutes les validités</option>
+        <option value="EN_COURS">En cours</option>
+        <option value="EXPIREE">Expirée</option>
+        <option value="A_VENIR">À venir</option>
+        <option value="EN_ATTENTE_VALIDATION">En attente de validation</option>
+      </select>
+    </div>
+    <div class="pec-filtres__champ">
+      <label class="visually-hidden" for="filtreValidationCarte">Filtrer par validation</label>
+      <select
+        id="filtreValidationCarte"
+        class="pec-champ__ctrl"
+        [value]="statutValidation()"
+        (change)="changerCritere('statutValidation', $any($event.target).value)"
+      >
+        <option value="">Toutes les validations</option>
+        <option value="EN_ATTENTE_VALIDATION_DRH_1">Premier visa en attente</option>
+        <option value="EN_ATTENTE_VALIDATION_DRH_2">Second visa en attente</option>
+        <option value="VALIDEE">Validée</option>
+      </select>
+    </div>
+
     <div class="pec-filtres__actions">
       <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" (click)="load()" [disabled]="isLoading()" data-cy="actualiser">
         <fa-icon class="pec-btn__ico" icon="sync" [animation]="isLoading() ? 'spin' : undefined" />
@@ -34,7 +64,8 @@
       <button
         type="button"
         id="jh-create-entity"
-        *jhiHasAnyAuthority="['ROLE_CARTE_CREER', 'ROLE_ADMIN']"
+        *jhiHasAnyAuthority="['ROLE_VALIDATEUR_DRH']"
+        [hidden]="!peutCreer()"
         data-cy="entityCreateButton"
         class="pec-btn pec-btn--primaire pec-btn--sm"
         [routerLink]="['/carte-beneficiaire/new']"
@@ -58,6 +89,7 @@
             </th>
             <th scope="col">Titulaire</th>
             <th scope="col">Validité</th>
+            <th scope="col">Validation DRH</th>
             <th scope="col" jhiSortBy="dateFinValidite">
               <div class="d-flex">
                 <span>Expire le</span>
@@ -98,6 +130,11 @@
                   <span>{{ libelleValidite(carteBeneficiaire) }}</span>
                 </span>
               </td>
+              <td>
+                <span class="pec-badge" [ngClass]="carteBeneficiaire.statutValidation === 'VALIDEE' ? 'pec-badge--ok' : 'pec-badge--warn'">
+                  <span class="pec-badge__pt"></span>{{ libelleValidation(carteBeneficiaire) }}
+                </span>
+              </td>
               <td class="pec-num">{{ (carteBeneficiaire.dateFinValidite | formatMediumDate) || '—' }}</td>
               <td class="pec-tbl__droite">
                 <div ngbDropdown container="body" class="d-inline-block">
@@ -109,36 +146,40 @@
                       <fa-icon icon="eye" class="me-1" />
                       <span jhiTranslate="entity.action.view">Voir</span>
                     </a>
-                    <a ngbDropdownItem [routerLink]="['/carte-beneficiaire', carteBeneficiaire.id, 'print']" data-cy="entityPrintButton">
-                      <fa-icon icon="print" class="me-1" />
-                      <span>Imprimer</span>
-                    </a>
-                    <a
-                      ngbDropdownItem
-                      [routerLink]="['/carte-beneficiaire', carteBeneficiaire.id, 'edit']"
-                      *jhiHasAnyAuthority="['ROLE_CARTE_MODIFIER', 'ROLE_ADMIN']"
-                      data-cy="entityEditButton"
-                    >
-                      <fa-icon icon="pencil-alt" class="me-1" />
-                      <span jhiTranslate="entity.action.edit">Editer</span>
-                    </a>
-                    <button
-                      ngbDropdownItem
-                      type="button"
-                      (click)="delete(carteBeneficiaire)"
-                      *jhiHasAnyAuthority="['ROLE_CARTE_SUPPRIMER', 'ROLE_ADMIN']"
-                      data-cy="entityDeleteButton"
-                    >
-                      <fa-icon icon="times" class="me-1" />
-                      <span jhiTranslate="entity.action.delete">Supprimer</span>
-                    </button>
+                    @if (carteBeneficiaire.statutValidation === 'VALIDEE') {
+                      <a ngbDropdownItem [routerLink]="['/carte-beneficiaire', carteBeneficiaire.id, 'print']" data-cy="entityPrintButton">
+                        <fa-icon icon="print" class="me-1" />
+                        <span>Imprimer</span>
+                      </a>
+                    }
+                    @if (carteBeneficiaire.statutValidation !== 'VALIDEE') {
+                      <a
+                        ngbDropdownItem
+                        [routerLink]="['/carte-beneficiaire', carteBeneficiaire.id, 'edit']"
+                        *jhiHasAnyAuthority="['ROLE_CARTE_MODIFIER', 'ROLE_ADMIN']"
+                        data-cy="entityEditButton"
+                      >
+                        <fa-icon icon="pencil-alt" class="me-1" />
+                        <span jhiTranslate="entity.action.edit">Editer</span>
+                      </a>
+                      <button
+                        ngbDropdownItem
+                        type="button"
+                        (click)="delete(carteBeneficiaire)"
+                        *jhiHasAnyAuthority="['ROLE_CARTE_SUPPRIMER', 'ROLE_ADMIN']"
+                        data-cy="entityDeleteButton"
+                      >
+                        <fa-icon icon="times" class="me-1" />
+                        <span jhiTranslate="entity.action.delete">Supprimer</span>
+                      </button>
+                    }
                   </div>
                 </div>
               </td>
             </tr>
           } @empty {
             <tr>
-              <td colspan="5" class="pec-tbl__vide">Aucune carte de bénéficiaire</td>
+              <td colspan="6" class="pec-tbl__vide">Aucune carte de bénéficiaire</td>
             </tr>
           }
         </tbody>

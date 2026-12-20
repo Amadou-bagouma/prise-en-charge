@@ -45,8 +45,13 @@ public class AyantDroitQueryService extends QueryService<AyantDroit> {
      */
     @Transactional(readOnly = true)
     public Page<AyantDroitDTO> findByCriteria(AyantDroitCriteria criteria, Pageable page) {
+        return findByCriteria(criteria, page, null);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<AyantDroitDTO> findByCriteria(AyantDroitCriteria criteria, Pageable page, String matriculeAgent) {
         LOG.debug("find by criteria : {}, page: {}", criteria, page);
-        final Specification<AyantDroit> specification = createSpecification(criteria);
+        final Specification<AyantDroit> specification = createSpecification(criteria).and(specificationMatriculeAgent(matriculeAgent));
         return ayantDroitRepository.findAll(specification, page).map(ayantDroitMapper::toDto);
     }
 
@@ -57,9 +62,21 @@ public class AyantDroitQueryService extends QueryService<AyantDroit> {
      */
     @Transactional(readOnly = true)
     public long countByCriteria(AyantDroitCriteria criteria) {
+        return countByCriteria(criteria, null);
+    }
+
+    @Transactional(readOnly = true)
+    public long countByCriteria(AyantDroitCriteria criteria, String matriculeAgent) {
         LOG.debug("count by criteria : {}", criteria);
-        final Specification<AyantDroit> specification = createSpecification(criteria);
+        final Specification<AyantDroit> specification = createSpecification(criteria).and(specificationMatriculeAgent(matriculeAgent));
         return ayantDroitRepository.count(specification);
+    }
+
+    private Specification<AyantDroit> specificationMatriculeAgent(String matriculeAgent) {
+        if (matriculeAgent == null || matriculeAgent.isBlank()) return Specification.unrestricted();
+        String motif = "%" + matriculeAgent.trim().toLowerCase() + "%";
+        return (root, query, builder) ->
+            builder.like(builder.lower(root.join(AyantDroit_.agent, JoinType.LEFT).get(Agent_.matricule)), motif);
     }
 
     /**

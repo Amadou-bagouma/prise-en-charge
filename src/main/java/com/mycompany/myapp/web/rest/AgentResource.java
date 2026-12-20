@@ -196,7 +196,8 @@ public class AgentResource {
     @PreAuthorize("hasAnyAuthority('" + ActionsConstants.AGENT_CONSULTER + "', '" + AuthoritiesConstants.ADMIN + "')")
     public ResponseEntity<List<AgentDTO>> getAllAgents(
         AgentCriteria criteria,
-        @org.springdoc.core.annotations.ParameterObject Pageable pageable
+        @org.springdoc.core.annotations.ParameterObject Pageable pageable,
+        @RequestParam(required = false) String motCle
     ) {
         LOG.debug("REST request to get Agents by criteria: {}", criteria);
         // Un agent connecte a son espace ne voit que ce qui le concerne : le critere est impose
@@ -209,7 +210,7 @@ public class AgentResource {
         // Hors administration, un compte ne voit que sa region : meme regle, meme moment.
         perimetreAgent.filtreRegion().ifPresent(criteria::setRegionId);
 
-        Page<AgentDTO> page = agentQueryService.findByCriteria(criteria, pageable);
+        Page<AgentDTO> page = agentQueryService.findByCriteria(criteria, pageable, motCle);
         HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), page);
         return ResponseEntity.ok().headers(headers).body(page.getContent());
     }
@@ -222,7 +223,7 @@ public class AgentResource {
      */
     @GetMapping("/count")
     @PreAuthorize("hasAnyAuthority('" + ActionsConstants.AGENT_CONSULTER + "', '" + AuthoritiesConstants.ADMIN + "')")
-    public ResponseEntity<Long> countAgents(AgentCriteria criteria) {
+    public ResponseEntity<Long> countAgents(AgentCriteria criteria, @RequestParam(required = false) String motCle) {
         LOG.debug("REST request to count Agents by criteria: {}", criteria);
         // Un agent connecte a son espace ne voit que ce qui le concerne : le critere est impose
         // ici, apres celui que l'appelant a pu envoyer, de sorte qu'il ne puisse pas l'elargir.
@@ -233,7 +234,7 @@ public class AgentResource {
         });
         // Hors administration, un compte ne voit que sa region : meme regle, meme moment.
         perimetreAgent.filtreRegion().ifPresent(criteria::setRegionId);
-        return ResponseEntity.ok().body(agentQueryService.countByCriteria(criteria));
+        return ResponseEntity.ok().body(agentQueryService.countByCriteria(criteria, motCle));
     }
 
     /**

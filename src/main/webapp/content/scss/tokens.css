@@ -1,9 +1,6 @@
 /* Prise en charge — CNSS Niger · jetons compilés depuis tokens.json.
    Ne modifiez pas ce fichier à la main : régénérez-le depuis tokens.json.
-   Polices : ajoutez dans votre index.html
-   <link rel="preconnect" href="https://fonts.googleapis.com">
-   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-   ou servez les fichiers woff2 depuis vos propres assets. */
+   Les fontes IBM Plex sont importées localement par design-system.css. */
 
 :root,
 [data-theme='light'] {

@@ -41,6 +41,8 @@ public final class ActionsConstants {
     public static final String CARTE_MODIFIER = "ROLE_CARTE_MODIFIER";
     public static final String CARTE_SUPPRIMER = "ROLE_CARTE_SUPPRIMER";
     public static final String CARTE_IMPRIMER = "ROLE_CARTE_IMPRIMER";
+    public static final String CARTE_VALIDER_DRH_1 = "ROLE_CARTE_VALIDER_DRH_1";
+    public static final String CARTE_VALIDER_DRH_2 = "ROLE_CARTE_VALIDER_DRH_2";
 
     // ------------------------------------------------------ prises en charge
     public static final String DEMANDE_CONSULTER = "ROLE_DEMANDE_CONSULTER";

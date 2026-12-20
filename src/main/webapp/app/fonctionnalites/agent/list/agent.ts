@@ -20,6 +20,12 @@ import { SortByDirective, SortDirective, SortService, type SortState, sortStateS
 import { IAgent } from '../agent.model';
 import { AgentDeleteDialog } from '../delete/agent-delete-dialog';
 import { AgentService } from '../service/agent.service';
+import { IDirection } from 'app/fonctionnalites/direction/direction.model';
+import { DirectionService } from 'app/fonctionnalites/direction/service/direction.service';
+import { IFonction } from 'app/fonctionnalites/fonction/fonction.model';
+import { FonctionService } from 'app/fonctionnalites/fonction/service/fonction.service';
+import { IGestion } from 'app/fonctionnalites/gestion/gestion.model';
+import { GestionService } from 'app/fonctionnalites/gestion/service/gestion.service';
 
 @Component({
   selector: 'jhi-agent',
@@ -48,7 +54,9 @@ export class Agent {
   sortState = sortStateSignal({});
   filters: IFilterOptions = new FilterOptions();
   readonly searchTerm = signal('');
-  private readonly searchFilterName = 'matricule.contains';
+  readonly fonctions = signal<IFonction[]>([]);
+  readonly directions = signal<IDirection[]>([]);
+  readonly gestions = signal<IGestion[]>([]);
 
   readonly itemsPerPage = signal(ITEMS_PER_PAGE);
   readonly totalItems = signal(0);
@@ -69,6 +77,9 @@ export class Agent {
   protected readonly filterOptions = toSignal(this.filters.filterChanges);
   protected modalService = inject(NgbModal);
   protected readonly accountService = inject(AccountService);
+  private readonly fonctionService = inject(FonctionService);
+  private readonly directionService = inject(DirectionService);
+  private readonly gestionService = inject(GestionService);
 
   /** La direction et la gestion ne mènent à leur fiche que pour qui voit le référentiel. */
   // eslint-disable-next-line @typescript-eslint/member-ordering
@@ -81,6 +92,7 @@ export class Agent {
         this.fillComponentAttributesFromResponseHeader(headers);
       }
     });
+    this.chargerOptionsFiltres();
     effect(() => {
       this.agents.set(this.fillComponentAttributesFromResponseBody([...this.agentService.agents()]));
     });
@@ -131,10 +143,17 @@ export class Agent {
   }
 
   search(): void {
-    const term = this.searchTerm().trim();
-    const otherFilters = this.filters.filterOptions.filter(option => option.name !== this.searchFilterName);
-    const filterOptions = term ? [...otherFilters, new FilterOption(this.searchFilterName, [term])] : otherFilters;
-    this.handleNavigation(1, this.sortState(), filterOptions);
+    this.handleNavigation(1, this.sortState(), this.filters.filterOptions);
+  }
+
+  valeurFiltre(nom: string): string {
+    return this.filters.filterOptions.find(option => option.name === nom)?.values[0] ?? '';
+  }
+
+  definirFiltre(nom: string, valeur: string): void {
+    const autresFiltres = this.filters.filterOptions.filter(option => option.name !== nom);
+    if (valeur) autresFiltres.push(new FilterOption(nom, [valeur]));
+    this.handleNavigation(1, this.sortState(), autresFiltres);
   }
 
   protected fillComponentAttributeFromRoute(params: ParamMap, data: Data): void {
@@ -142,7 +161,7 @@ export class Agent {
     this.page.set(+(page ?? 1));
     this.sortState.set(this.sortService.parseSortParam(params.get(SORT) ?? data[DEFAULT_SORT_DATA]));
     this.filters.initializeFromParams(params);
-    this.searchTerm.set(this.filters.filterOptions.find(option => option.name === this.searchFilterName)?.values[0] ?? '');
+    this.searchTerm.set(params.get('motCle') ?? '');
   }
 
   protected fillComponentAttributesFromResponseBody(data: IAgent[]): IAgent[] {
@@ -164,6 +183,7 @@ export class Agent {
     for (const filterOption of this.filters.filterOptions) {
       queryObject[filterOption.name] = filterOption.values;
     }
+    if (this.searchTerm().trim()) queryObject.motCle = this.searchTerm().trim();
     this.agentService.agentsParams.set(queryObject);
   }
 
@@ -188,6 +208,7 @@ export class Agent {
       page,
       size: this.itemsPerPage(),
       sort: this.sortService.buildSortParam(sortState),
+      motCle: this.searchTerm().trim() || null,
     };
 
     if (filterOptions) {
@@ -200,5 +221,12 @@ export class Agent {
       relativeTo: this.activatedRoute,
       queryParams: queryParamsObj,
     });
+  }
+
+  private chargerOptionsFiltres(): void {
+    if (!this.voitReferentiel()) return;
+    this.fonctionService.query({ size: 1000, sort: ['libelle,asc'] }).subscribe(reponse => this.fonctions.set(reponse.body ?? []));
+    this.directionService.query({ size: 1000, sort: ['nom,asc'] }).subscribe(reponse => this.directions.set(reponse.body ?? []));
+    this.gestionService.query({ size: 1000, sort: ['nom,asc'] }).subscribe(reponse => this.gestions.set(reponse.body ?? []));
   }
 }

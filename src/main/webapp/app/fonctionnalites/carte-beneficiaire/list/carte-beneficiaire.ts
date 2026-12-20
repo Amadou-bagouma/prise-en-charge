@@ -12,10 +12,13 @@ import { combineLatest, filter, map, tap } from 'rxjs';
 
 import { DEFAULT_SORT_DATA, ITEMS_PER_PAGE, ITEM_DELETED_EVENT, PAGE_HEADER, SORT, TOTAL_COUNT_RESPONSE_HEADER } from 'app/config';
 import { Alert, AlertError } from 'app/shared/alert';
+import { AccountService } from 'app/core/auth/account.service';
 import { HasAnyAuthorityDirective } from 'app/shared/auth';
 import { FormatMediumDatePipe } from 'app/shared/date';
 import { Filter, FilterOption, FilterOptions, IFilterOption, IFilterOptions } from 'app/shared/filter';
 import { TranslateDirective } from 'app/shared/language';
+import { Action } from 'app/shared/jhipster/actions.constants';
+import { Authority } from 'app/shared/jhipster/constants';
 import { ItemCount } from 'app/shared/pagination';
 import { SortByDirective, SortDirective, SortService, type SortState, sortStateSignal } from 'app/shared/sort';
 import { ICarteBeneficiaire } from '../carte-beneficiaire.model';
@@ -60,6 +63,8 @@ export class CarteBeneficiaire {
    * se trouve à la page suivante.
    */
   readonly searchTerm = signal('');
+  readonly validite = signal('');
+  readonly statutValidation = signal('');
   private readonly searchFilterName = 'numeroCarte.contains';
 
   readonly itemsPerPage = signal(ITEMS_PER_PAGE);
@@ -80,6 +85,29 @@ export class CarteBeneficiaire {
   protected readonly sortService = inject(SortService);
   protected readonly filterOptions = toSignal(this.filters.filterChanges);
   protected modalService = inject(NgbModal);
+  protected readonly accountService = inject(AccountService);
+
+  readonly peutCreer = (): boolean =>
+    this.accountService.hasAnyAuthority(Action.CARTE_CREER) && this.accountService.hasAnyAuthority(Authority.VALIDATEUR_DRH);
+
+  libelleValidation(carte: ICarteBeneficiaire): string {
+    switch (carte.statutValidation) {
+      case 'EN_ATTENTE_VALIDATION_DRH_1':
+        return 'Premier visa DRH en attente';
+      case 'EN_ATTENTE_VALIDATION_DRH_2':
+        return 'Second visa DRH en attente';
+      case 'VALIDEE':
+        return 'Validée';
+      default:
+        return 'Inconnu';
+    }
+  }
+
+  changerCritere(nom: 'validite' | 'statutValidation', valeur: string): void {
+    if (nom === 'validite') this.validite.set(valeur);
+    else this.statutValidation.set(valeur);
+    this.handleNavigation(1, this.sortState(), this.filters.filterOptions);
+  }
 
   constructor() {
     effect(() => {
@@ -120,6 +148,9 @@ export class CarteBeneficiaire {
   tonValidite = tonValidite;
 
   delete(carteBeneficiaire: ICarteBeneficiaire): void {
+    if (carteBeneficiaire.statutValidation === 'VALIDEE') {
+      return;
+    }
     const modalRef = this.modalService.open(CarteBeneficiaireDeleteDialog, { size: 'lg', backdrop: 'static' });
     modalRef.componentInstance.carteBeneficiaire = carteBeneficiaire;
     // unsubscribe not needed because closed completes on modal close
@@ -157,6 +188,8 @@ export class CarteBeneficiaire {
     this.sortState.set(this.sortService.parseSortParam(params.get(SORT) ?? data[DEFAULT_SORT_DATA]));
     this.filters.initializeFromParams(params);
     this.searchTerm.set(this.filters.filterOptions.find(option => option.name === this.searchFilterName)?.values[0] ?? '');
+    this.validite.set(params.get('validite') ?? '');
+    this.statutValidation.set(params.get('statutValidation') ?? '');
   }
 
   protected fillComponentAttributesFromResponseBody(data: ICarteBeneficiaire[]): ICarteBeneficiaire[] {
@@ -178,6 +211,8 @@ export class CarteBeneficiaire {
     for (const filterOption of this.filters.filterOptions) {
       queryObject[filterOption.name] = filterOption.values;
     }
+    if (this.validite()) queryObject.validite = this.validite();
+    if (this.statutValidation()) queryObject.statutValidation = this.statutValidation();
     this.carteBeneficiaireService.carteBeneficiairesParams.set(queryObject);
   }
 
@@ -186,6 +221,8 @@ export class CarteBeneficiaire {
       page,
       size: this.itemsPerPage(),
       sort: this.sortService.buildSortParam(sortState),
+      validite: this.validite() || null,
+      statutValidation: this.statutValidation() || null,
     };
 
     if (filterOptions) {

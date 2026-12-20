@@ -110,6 +110,8 @@ public class InitData {
         HABILITATIONS.put(ActionsConstants.CARTE_MODIFIER, "Corriger une carte de beneficiaire ou en prolonger la validite.");
         HABILITATIONS.put(ActionsConstants.CARTE_SUPPRIMER, "Supprimer une carte etablie par erreur.");
         HABILITATIONS.put(ActionsConstants.CARTE_IMPRIMER, "Imprimer une carte de beneficiaire.");
+        HABILITATIONS.put(ActionsConstants.CARTE_VALIDER_DRH_1, "Effectuer le premier visa DRH d'une carte de beneficiaire.");
+        HABILITATIONS.put(ActionsConstants.CARTE_VALIDER_DRH_2, "Effectuer le second visa DRH d'une carte de beneficiaire.");
 
         // ------------------------------------------------------ prises en charge
         HABILITATIONS.put(ActionsConstants.DEMANDE_CONSULTER, "Consulter les demandes de prise en charge.");
@@ -275,6 +277,7 @@ public class InitData {
                     ActionsConstants.DEMANDE_RETOURNER,
                     ActionsConstants.DEMANDE_EXPORTER,
                     ActionsConstants.PIECE_CONSULTER,
+                    ActionsConstants.CARTE_CREER,
                     ActionsConstants.TACHE_PRENDRE_EN_CHARGE,
                     ActionsConstants.TACHE_RELACHER,
                     ActionsConstants.TACHE_CLOTURER
@@ -316,6 +319,7 @@ public class InitData {
                     ActionsConstants.DEMANDE_NOTIFIER,
                     ActionsConstants.DEMANDE_EXPORTER,
                     ActionsConstants.PIECE_CONSULTER,
+                    ActionsConstants.CARTE_CREER,
                     ActionsConstants.TACHE_PRENDRE_EN_CHARGE,
                     ActionsConstants.TACHE_RELACHER,
                     ActionsConstants.TACHE_CLOTURER
@@ -337,7 +341,7 @@ public class InitData {
         ),
         new ProfilType(
             "Gestionnaire des cartes",
-            "Etablit et imprime les cartes de beneficiaire.",
+            "Corrige, supprime et imprime les cartes de beneficiaire selon ses habilitations.",
             concatener(
                 SOCLE,
                 LECTURE_BENEFICIAIRES,
@@ -348,6 +352,16 @@ public class InitData {
                     ActionsConstants.CARTE_IMPRIMER
                 )
             )
+        ),
+        new ProfilType(
+            "Valideur cartes DRH - premier visa",
+            "Effectue le premier visa du circuit DRH des cartes de beneficiaire.",
+            concatener(SOCLE, LECTURE_BENEFICIAIRES, List.of(ActionsConstants.CARTE_CONSULTER, ActionsConstants.CARTE_VALIDER_DRH_1))
+        ),
+        new ProfilType(
+            "Valideur cartes DRH - second visa",
+            "Effectue le second visa du circuit DRH des cartes de beneficiaire.",
+            concatener(SOCLE, LECTURE_BENEFICIAIRES, List.of(ActionsConstants.CARTE_CONSULTER, ActionsConstants.CARTE_VALIDER_DRH_2))
         ),
         new ProfilType(
             "Agent",

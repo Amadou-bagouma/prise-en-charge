@@ -1,5 +1,6 @@
 package com.mycompany.myapp.service.dto;
 
+import com.mycompany.myapp.domain.enumeration.StatutValidationCarte;
 import com.mycompany.myapp.domain.enumeration.TypeBeneficiaire;
 import jakarta.validation.constraints.*;
 import java.io.Serializable;
@@ -28,6 +29,8 @@ public class CarteBeneficiaireDTO implements Serializable {
 
     @NotNull
     private LocalDate dateEmission;
+
+    private StatutValidationCarte statutValidation;
 
     private AgentDTO agent;
 
@@ -79,6 +82,14 @@ public class CarteBeneficiaireDTO implements Serializable {
 
     public void setDateEmission(LocalDate dateEmission) {
         this.dateEmission = dateEmission;
+    }
+
+    public StatutValidationCarte getStatutValidation() {
+        return statutValidation;
+    }
+
+    public void setStatutValidation(StatutValidationCarte statutValidation) {
+        this.statutValidation = statutValidation;
     }
 
     public AgentDTO getAgent() {

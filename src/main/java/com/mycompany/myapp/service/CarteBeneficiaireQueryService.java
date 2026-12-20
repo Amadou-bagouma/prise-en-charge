@@ -2,11 +2,13 @@ package com.mycompany.myapp.service;
 
 import com.mycompany.myapp.domain.*; // for static metamodels
 import com.mycompany.myapp.domain.CarteBeneficiaire;
+import com.mycompany.myapp.domain.enumeration.StatutValidationCarte;
 import com.mycompany.myapp.repository.CarteBeneficiaireRepository;
 import com.mycompany.myapp.service.criteria.CarteBeneficiaireCriteria;
 import com.mycompany.myapp.service.dto.CarteBeneficiaireDTO;
 import com.mycompany.myapp.service.mapper.CarteBeneficiaireMapper;
 import jakarta.persistence.criteria.JoinType;
+import java.time.LocalDate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -48,8 +50,20 @@ public class CarteBeneficiaireQueryService extends QueryService<CarteBeneficiair
      */
     @Transactional(readOnly = true)
     public Page<CarteBeneficiaireDTO> findByCriteria(CarteBeneficiaireCriteria criteria, Pageable page) {
+        return findByCriteria(criteria, page, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<CarteBeneficiaireDTO> findByCriteria(
+        CarteBeneficiaireCriteria criteria,
+        Pageable page,
+        String validite,
+        String statutValidation
+    ) {
         LOG.debug("find by criteria : {}, page: {}", criteria, page);
-        final Specification<CarteBeneficiaire> specification = createSpecification(criteria);
+        final Specification<CarteBeneficiaire> specification = createSpecification(criteria)
+            .and(specificationValidite(validite))
+            .and(specificationStatutValidation(statutValidation));
         return carteBeneficiaireRepository.findAll(specification, page).map(carteBeneficiaireMapper::toDto);
     }
 
@@ -60,9 +74,53 @@ public class CarteBeneficiaireQueryService extends QueryService<CarteBeneficiair
      */
     @Transactional(readOnly = true)
     public long countByCriteria(CarteBeneficiaireCriteria criteria) {
+        return countByCriteria(criteria, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    public long countByCriteria(CarteBeneficiaireCriteria criteria, String validite, String statutValidation) {
         LOG.debug("count by criteria : {}", criteria);
-        final Specification<CarteBeneficiaire> specification = createSpecification(criteria);
+        final Specification<CarteBeneficiaire> specification = createSpecification(criteria)
+            .and(specificationValidite(validite))
+            .and(specificationStatutValidation(statutValidation));
         return carteBeneficiaireRepository.count(specification);
+    }
+
+    private Specification<CarteBeneficiaire> specificationValidite(String validite) {
+        if (validite == null || validite.isBlank()) return Specification.unrestricted();
+        LocalDate aujourdHui = LocalDate.now();
+        return (root, query, builder) ->
+            switch (validite) {
+                case "EN_COURS" -> builder.and(
+                    builder.equal(root.get(CarteBeneficiaire_.statutValidation), StatutValidationCarte.VALIDEE),
+                    builder.lessThanOrEqualTo(root.get(CarteBeneficiaire_.dateDebutValidite), aujourdHui),
+                    builder.greaterThanOrEqualTo(root.get(CarteBeneficiaire_.dateFinValidite), aujourdHui)
+                );
+                case "EXPIREE" -> builder.and(
+                    builder.equal(root.get(CarteBeneficiaire_.statutValidation), StatutValidationCarte.VALIDEE),
+                    builder.lessThan(root.get(CarteBeneficiaire_.dateFinValidite), aujourdHui)
+                );
+                case "A_VENIR" -> builder.and(
+                    builder.equal(root.get(CarteBeneficiaire_.statutValidation), StatutValidationCarte.VALIDEE),
+                    builder.greaterThan(root.get(CarteBeneficiaire_.dateDebutValidite), aujourdHui)
+                );
+                case "EN_ATTENTE_VALIDATION" -> builder.notEqual(
+                    root.get(CarteBeneficiaire_.statutValidation),
+                    StatutValidationCarte.VALIDEE
+                );
+                default -> builder.disjunction();
+            };
+    }
+
+    private Specification<CarteBeneficiaire> specificationStatutValidation(String statutValidation) {
+        if (statutValidation == null || statutValidation.isBlank()) return Specification.unrestricted();
+        StatutValidationCarte statut;
+        try {
+            statut = StatutValidationCarte.valueOf(statutValidation);
+        } catch (IllegalArgumentException exception) {
+            return (root, query, builder) -> builder.disjunction();
+        }
+        return (root, query, builder) -> builder.equal(root.get(CarteBeneficiaire_.statutValidation), statut);
     }
 
     /**

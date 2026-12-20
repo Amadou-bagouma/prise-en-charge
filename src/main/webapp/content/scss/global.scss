@@ -1,3 +1,4 @@
+@import '../../app/shared/select-search/select-search';
 @import 'bootstrap-variables';
 @import 'bootstrap/scss/functions';
 @import 'bootstrap/scss/variables';
@@ -238,11 +239,11 @@ angular-cli removes postcss-rtl processed inline css, processed rules must be ad
 App shell: vertical sidebar + content
 ========================================================================== */
 
-/* Mesures du design system : navigation 216 px, en-tête 52 px. */
+/* Mesures du design system : navigation 216 px, en-tête 60 px. */
 .app-shell {
   display: grid;
   grid-template-columns: 216px 1fr;
-  grid-template-rows: 52px 1fr;
+  grid-template-rows: 60px 1fr;
   grid-template-areas:
     'topbar topbar'
     'sidebar content';
@@ -969,6 +970,111 @@ que CadreApplication soit adapté à l'étape 3. Toute valeur vient de tokens.cs
   gap: var(--space-5);
   background: var(--surface-000);
   min-height: 100%;
+}
+
+/* --------------------------------------------------------------------------
+   Fiches de détail : une même hiérarchie visuelle dans chaque module.
+
+   L'identifiant et l'état se lisent d'abord dans l'en-tête, les informations
+   suivent en lignes aérées, puis les actions restent regroupées en bas. Les
+   colonnes se replient sur petit écran sans comprimer les valeurs longues.
+   -------------------------------------------------------------------------- */
+
+.pec-detail {
+  min-width: 0;
+}
+
+.pec-detail > .pec-titre-ecran {
+  flex-wrap: wrap;
+  align-items: center;
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border-100);
+}
+
+.pec-detail > .pec-titre-ecran h1 {
+  min-width: min(100%, 18rem);
+  overflow-wrap: anywhere;
+}
+
+.pec-detail .pec-panneau {
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.pec-detail .pec-panneau__corps {
+  min-width: 0;
+}
+
+.pec-detail .pec-defs {
+  grid-template-columns: minmax(150px, 0.34fr) minmax(0, 1fr);
+  gap: 0 var(--space-5);
+}
+
+.pec-detail .pec-defs dt,
+.pec-detail .pec-defs dd {
+  min-width: 0;
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--border-100);
+}
+
+.pec-detail .pec-defs dt {
+  align-self: start;
+  letter-spacing: 0.04em;
+}
+
+.pec-detail .pec-defs dd {
+  overflow-wrap: anywhere;
+}
+
+.pec-detail .pec-defs dt:last-of-type,
+.pec-detail .pec-defs dd:last-of-type {
+  border-bottom: 0;
+}
+
+.pec-detail > .pec-dossier__actions {
+  margin-top: auto;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-100);
+}
+
+@media (max-width: 575.98px) {
+  .pec-detail {
+    padding: var(--space-4);
+  }
+
+  .pec-detail > .pec-titre-ecran {
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+
+  .pec-detail > .pec-titre-ecran h1 {
+    width: 100%;
+    font-size: 18px;
+    line-height: 24px;
+  }
+
+  .pec-detail .pec-defs {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .pec-detail .pec-defs dt {
+    padding: var(--space-3) 0 0;
+    border-bottom: 0;
+  }
+
+  .pec-detail .pec-defs dd {
+    padding: 2px 0 var(--space-3);
+  }
+
+  .pec-detail .pec-dossier__actions > .pec-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .pec-detail .pec-dossier__actions--fin {
+    margin-left: 0;
+  }
 }
 
 /* --------------------------------------------------------------------------

@@ -94,6 +94,12 @@ export class CarteBeneficiaireService extends CarteBeneficiairesService {
       .pipe(map(res => this.convertResponseFromServer(res)));
   }
 
+  valider(id: number): Observable<ICarteBeneficiaire> {
+    return this.http
+      .post<RestCarteBeneficiaire>(`${this.resourceUrl}/${encodeURIComponent(id)}/valider`, null)
+      .pipe(map(res => this.convertResponseFromServer(res)));
+  }
+
   find(id: number): Observable<ICarteBeneficiaire> {
     return this.http
       .get<RestCarteBeneficiaire>(`${this.resourceUrl}/${encodeURIComponent(id)}`)

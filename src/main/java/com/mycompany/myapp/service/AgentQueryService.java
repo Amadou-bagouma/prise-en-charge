@@ -45,8 +45,13 @@ public class AgentQueryService extends QueryService<Agent> {
      */
     @Transactional(readOnly = true)
     public Page<AgentDTO> findByCriteria(AgentCriteria criteria, Pageable page) {
+        return findByCriteria(criteria, page, null);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<AgentDTO> findByCriteria(AgentCriteria criteria, Pageable page, String motCle) {
         LOG.debug("find by criteria : {}, page: {}", criteria, page);
-        final Specification<Agent> specification = createSpecification(criteria);
+        final Specification<Agent> specification = createSpecification(criteria).and(specificationMotCle(motCle));
         return agentRepository.findAll(specification, page).map(agentMapper::toDto);
     }
 
@@ -57,9 +62,25 @@ public class AgentQueryService extends QueryService<Agent> {
      */
     @Transactional(readOnly = true)
     public long countByCriteria(AgentCriteria criteria) {
+        return countByCriteria(criteria, null);
+    }
+
+    @Transactional(readOnly = true)
+    public long countByCriteria(AgentCriteria criteria, String motCle) {
         LOG.debug("count by criteria : {}", criteria);
-        final Specification<Agent> specification = createSpecification(criteria);
+        final Specification<Agent> specification = createSpecification(criteria).and(specificationMotCle(motCle));
         return agentRepository.count(specification);
+    }
+
+    private Specification<Agent> specificationMotCle(String motCle) {
+        if (motCle == null || motCle.isBlank()) return Specification.unrestricted();
+        String motif = "%" + motCle.trim().toLowerCase() + "%";
+        return (root, query, builder) ->
+            builder.or(
+                builder.like(builder.lower(root.get(Agent_.nom)), motif),
+                builder.like(builder.lower(root.get(Agent_.prenom)), motif),
+                builder.like(builder.lower(root.get(Agent_.matricule)), motif)
+            );
     }
 
     /**

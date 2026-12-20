@@ -13,6 +13,7 @@ import { IAgent } from 'app/fonctionnalites/agent/agent.model';
 import { LienParente } from 'app/fonctionnalites/enumerations/lien-parente.model';
 import { GROUPES_SANGUINS } from 'app/fonctionnalites/enumerations/groupe-sanguin.model';
 import { AlertError } from 'app/shared/alert';
+import { ConfirmService } from 'app/shared/confirm';
 import { TranslateDirective } from 'app/shared/language';
 import { IAyantDroit, NewAyantDroit } from '../ayant-droit.model';
 import { preremplirNomEnfant } from '../nom-enfant';
@@ -27,7 +28,8 @@ import { AyantDroitFormGroup, AyantDroitFormService } from '../update/ayant-droi
  * dans la page — pour une saisie de cinq champs.
  *
  * L'agent n'est pas redemandé, il est affiché. On est sur sa fiche : le rouvrir dans une liste
- * déroulante n'offrirait que l'occasion de se tromper.
+ * déroulante n'offrirait que l'occasion de se tromper. L'enregistrement passe ensuite par une
+ * confirmation explicite, comme les autres créations.
  *
  * La confirmation d'enregistrement du reste de l'application est volontairement absente ici :
  * ouvrir le dialogue est déjà le geste délibéré, et empiler une boîte sur une boîte pour le
@@ -53,6 +55,7 @@ export class AyantDroitDialog {
   readonly groupeSanguinValues = GROUPES_SANGUINS;
 
   protected readonly activeModal = inject(NgbActiveModal);
+  protected readonly confirmService = inject(ConfirmService);
   protected readonly dataUtils = inject(DataUtils);
   protected readonly alertService = inject(AlertService);
   protected readonly ayantDroitService = inject(AyantDroitService);
@@ -114,16 +117,18 @@ export class AyantDroitDialog {
       return;
     }
     const ayantDroit = { ...this.ayantDroitFormService.getAyantDroit(this.editForm), agent: this.agent } as NewAyantDroit;
-    this.isSaving.set(true);
-    this.ayantDroitService
-      .create(ayantDroit)
-      .pipe(finalize(() => this.isSaving.set(false)))
-      .subscribe({
-        next: (cree: IAyantDroit) => this.activeModal.close(cree),
-        error() {
-          /* l'erreur est affichée par jhi-alert-error, le dialogue reste ouvert avec la saisie */
-        },
-      });
+    this.confirmService.confirmerEnregistrement(true, 'un ayant droit').subscribe(() => {
+      this.isSaving.set(true);
+      this.ayantDroitService
+        .create(ayantDroit)
+        .pipe(finalize(() => this.isSaving.set(false)))
+        .subscribe({
+          next: (cree: IAyantDroit) => this.activeModal.close(cree),
+          error() {
+            /* l'erreur est affichée par jhi-alert-error, le dialogue reste ouvert avec la saisie */
+          },
+        });
+    });
   }
 
   /**

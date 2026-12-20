@@ -265,7 +265,18 @@ public class HistoriqueActionResource {
     public ResponseEntity<HistoriqueActionDTO> getHistoriqueAction(@PathVariable("id") Long id) {
         LOG.debug("REST request to get HistoriqueAction : {}", id);
         Optional<HistoriqueActionDTO> historiqueActionDTO = historiqueActionService.findOne(id);
-        historiqueActionDTO.ifPresent(this::exigerActionDansLaRegion);
+        if (historiqueActionDTO.isPresent()) {
+            HistoriqueActionDTO action = historiqueActionDTO.orElseThrow();
+            if (perimetreAgent.estBorne()) {
+                // Un agent borne n'ouvre que le journal de ses propres dossiers.
+                Long demandeId = action.getDemande() == null ? null : action.getDemande().getId();
+                HistoriqueActionCriteria criteria = new HistoriqueActionCriteria();
+                criteria.demandeId().setEquals(demandeId);
+                exigerJournalDansLePerimetre(criteria);
+            } else {
+                exigerActionDansLaRegion(action);
+            }
+        }
         return ResponseUtil.wrapOrNotFound(historiqueActionDTO);
     }
 

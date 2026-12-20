@@ -124,7 +124,9 @@ export class DemandePriseEnChargeDetail {
   // Ces deux actions vivaient dans le menu de la liste, que le design system proscrit
   // (« Pas de menu à trois points : si le dossier a plusieurs actions, elles sont sur l'écran
   // de détail »). Elles ont donc été déplacées ici, avec les mêmes conditions d'accès.
-  readonly canImprimer = computed(() => this.current()?.statut === 'VALIDEE' && this.accountService.hasAnyAuthority(Authority.USER));
+  // L'imprimé reste consultable avant la décision pour vérification ; le PDF porte alors
+  // un filigrane BROUILLON généré côté serveur.
+  readonly canImprimer = computed(() => !!this.current() && this.accountService.hasAnyAuthority(Authority.USER));
 
   /**
    * La notification de décision s'édite dès qu'une décision est prise, favorable ou non.

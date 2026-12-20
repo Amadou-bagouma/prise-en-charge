@@ -9,6 +9,7 @@ import { finalize } from 'rxjs';
 import { AlertService } from 'app/core/util/alert.service';
 import { IDemandePriseEnCharge } from 'app/fonctionnalites/demande-prise-en-charge/demande-prise-en-charge.model';
 import { AlertError } from 'app/shared/alert';
+import { ConfirmService } from 'app/shared/confirm';
 import { TranslateDirective } from 'app/shared/language';
 import { IPieceJustificative, NewPieceJustificative } from '../piece-justificative.model';
 import { PieceJustificativeService } from '../service/piece-justificative.service';
@@ -63,6 +64,7 @@ export class PieceJustificativeDialog {
   readonly peutEnregistrer = computed(() => !!this.nomFichier().trim() && !!this.contenu() && !this.refus() && !this.enCours());
 
   protected readonly activeModal = inject(NgbActiveModal);
+  protected readonly confirmService = inject(ConfirmService);
   protected readonly pieceJustificativeService = inject(PieceJustificativeService);
   protected readonly alertService = inject(AlertService);
   protected readonly cdr = inject(ChangeDetectorRef);
@@ -140,16 +142,18 @@ export class PieceJustificativeDialog {
       dateAjout: dayjs(),
       demande: this.demande,
     };
-    this.enCours.set(true);
-    this.pieceJustificativeService
-      .create(piece)
-      .pipe(finalize(() => this.enCours.set(false)))
-      .subscribe({
-        next: (creee: IPieceJustificative) => this.activeModal.close(creee),
-        error() {
-          /* l'erreur est affichée par jhi-alert-error, le dialogue reste ouvert avec la saisie */
-        },
-      });
+    this.confirmService.confirmerEnregistrement(true, 'une pièce justificative').subscribe(() => {
+      this.enCours.set(true);
+      this.pieceJustificativeService
+        .create(piece)
+        .pipe(finalize(() => this.enCours.set(false)))
+        .subscribe({
+          next: (creee: IPieceJustificative) => this.activeModal.close(creee),
+          error() {
+            /* l'erreur est affichée par jhi-alert-error, le dialogue reste ouvert avec la saisie */
+          },
+        });
+    });
   }
 
   private viderFichier(): void {

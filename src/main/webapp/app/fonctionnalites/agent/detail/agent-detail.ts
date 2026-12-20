@@ -26,6 +26,7 @@ import { STATUTS_AGENT, STATUTS_AYANT_DROIT, libelleStatut, tonStatut } from 'ap
 import { IAyantDroit } from 'app/fonctionnalites/ayant-droit/ayant-droit.model';
 import { AyantDroitService } from 'app/fonctionnalites/ayant-droit/service/ayant-droit.service';
 import { Alert, AlertError } from 'app/shared/alert';
+import { ConfirmService } from 'app/shared/confirm';
 import { FormatMediumDatePipe, FormatMediumDatetimePipe } from 'app/shared/date';
 import { TranslateDirective } from 'app/shared/language';
 import { enSaisie, libelleValidation, tonValidation } from 'app/fonctionnalites/ayant-droit/validation-rattachement';
@@ -118,7 +119,9 @@ export class AgentDetail {
   protected readonly routeur = inject(Router);
 
   /** Établir une carte relève du même droit que la créer au formulaire. */
-  readonly peutEtablirCarte = computed(() => this.accountService.hasAnyAuthority([Action.CARTE_CREER, Authority.ADMIN]));
+  readonly peutEtablirCarte = computed(
+    () => this.accountService.hasAnyAuthority(Action.CARTE_CREER) && this.accountService.hasAnyAuthority(Authority.VALIDATEUR_DRH),
+  );
 
   /** La direction et la gestion ne mènent à leur fiche que pour qui voit le référentiel. */
   readonly voitReferentiel = computed(() => voitReferentiel(this.accountService));
@@ -140,6 +143,7 @@ export class AgentDetail {
   protected readonly ayantDroitService = inject(AyantDroitService);
   protected readonly agentService = inject(AgentService);
   protected readonly modalService = inject(NgbModal);
+  protected readonly confirmService = inject(ConfirmService);
 
   private readonly agentRemplace = signal<IAgent | null>(null);
 
@@ -311,7 +315,16 @@ export class AgentDetail {
     if (!ayantDroit.id) {
       return;
     }
-    this.ayantDroitService.valider(ayantDroit.id).subscribe(() => this.chargerAyantsDroit(this.agent()?.id, { discret: true }));
+    const identite = [ayantDroit.prenom, ayantDroit.nom].filter(Boolean).join(' ') || ayantDroit.codeAyantDroit || 'cet ayant droit';
+    this.confirmService
+      .confirmer({
+        titre: 'Valider le rattachement',
+        message: `Vous confirmez que ${identite} est bien rattaché à cet agent.`,
+        libelleConfirmer: 'Valider le rattachement',
+      })
+      .subscribe(() =>
+        this.ayantDroitService.valider(ayantDroit.id!).subscribe(() => this.chargerAyantsDroit(this.agent()?.id, { discret: true })),
+      );
   }
 
   /**
@@ -348,16 +361,24 @@ export class AgentDetail {
     if (!agent?.id || this.carteEnCours()) {
       return;
     }
-    this.carteEnCours.set(true);
-    this.carteService.generer('AGENT', agent.id).subscribe({
-      next: carte => {
-        this.carteEnCours.set(false);
-        this.carteValide.set(carte);
-        void this.routeur.navigate(['/carte-beneficiaire', carte.id, 'print']);
-      },
-      // Le refus - une carte valide existe deja - est affiche par l'intercepteur d'alertes.
-      error: () => this.carteEnCours.set(false),
-    });
+    this.confirmService
+      .confirmer({
+        titre: 'Établir la carte bénéficiaire',
+        message: `Une nouvelle carte sera créée pour ${this.identite()}. Son numéro et sa période de validité seront attribués automatiquement.`,
+        libelleConfirmer: 'Établir la carte',
+      })
+      .subscribe(() => {
+        this.carteEnCours.set(true);
+        this.carteService.generer('AGENT', agent.id!).subscribe({
+          next: carte => {
+            this.carteEnCours.set(false);
+            this.carteValide.set(carte);
+            void this.routeur.navigate(['/carte-beneficiaire', carte.id, 'view']);
+          },
+          // Le refus - une carte valide existe deja - est affiche par l'intercepteur d'alertes.
+          error: () => this.carteEnCours.set(false),
+        });
+      });
   }
 
   ajouterAyantDroit(): void {

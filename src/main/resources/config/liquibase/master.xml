@@ -99,6 +99,7 @@
     <include file="config/liquibase/changelog/20261108240000_sexe_masculin_feminin.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261108250000_insert_agents_agence_arlit.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261108260000_insert_agents_situation_3110.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261209090000_carte_beneficiaire_validation.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261215100000_add_agent_personne_a_contacter.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261215110000_add_ayant_droit_groupe_sanguin.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261215120000_add_fin_droit.xml" relativeToChangelogFile="false"/>

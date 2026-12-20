@@ -1,5 +1,5 @@
 @if (tache(); as tacheRef) {
-  <div class="pec-ecran">
+  <div class="pec-ecran pec-detail">
     <div class="pec-titre-ecran">
       <h1 data-cy="tacheDetailsHeading">{{ tacheRef.titre }}</h1>
       <span class="pec-badge pec-badge--info">
@@ -61,10 +61,12 @@
     </section>
 
     <div class="pec-dossier__actions">
-      <button type="button" [routerLink]="['/tache', tacheRef.id, 'edit']" class="pec-btn pec-btn--primaire" data-cy="entityEditButton">
-        <fa-icon class="pec-btn__ico" icon="pencil-alt" />
-        <span jhiTranslate="entity.action.edit">Editer</span>
-      </button>
+      @if (accountService.hasAnyAuthority([Authority.ADMIN])) {
+        <button type="button" [routerLink]="['/tache', tacheRef.id, 'edit']" class="pec-btn pec-btn--primaire" data-cy="entityEditButton">
+          <fa-icon class="pec-btn__ico" icon="pencil-alt" />
+          <span jhiTranslate="entity.action.edit">Editer</span>
+        </button>
+      }
 
       <button
         type="button"

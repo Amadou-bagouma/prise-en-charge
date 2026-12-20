@@ -15,7 +15,7 @@ import { PasswordService } from './password.service';
 const LONGUEUR_MINIMALE = 8;
 
 /** Au-delà, le serveur refuse. La borne est haute : elle n'interdit qu'un collage accidentel. */
-const LONGUEUR_MAXIMALE = 50;
+const LONGUEUR_MAXIMALE = 100;
 
 /**
  * Changer son mot de passe.
@@ -41,6 +41,7 @@ export default class Password {
   /** Un mot de passe que l'on ne peut pas relire se tape deux fois de travers. */
   readonly voirActuel = signal(false);
   readonly voirNouveau = signal(false);
+  readonly voirConfirmation = signal(false);
 
   private readonly accountService = inject(AccountService);
   readonly account = this.accountService.account;

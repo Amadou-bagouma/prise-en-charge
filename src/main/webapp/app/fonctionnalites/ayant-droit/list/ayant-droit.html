@@ -23,6 +23,20 @@
       />
     </div>
 
+    <div class="pec-filtres__rech">
+      <span class="pec-filtres__loupe"><fa-icon icon="search" /></span>
+      <input
+        type="search"
+        class="pec-champ__ctrl"
+        placeholder="Matricule de l'agent"
+        aria-label="Filtrer les ayants droit par matricule de leur agent"
+        data-cy="matriculeAgentSearchInput"
+        [value]="matriculeAgent()"
+        (input)="matriculeAgent.set($any($event.target).value)"
+        (keyup.enter)="search()"
+      />
+    </div>
+
     <jhi-filter [filters]="filters" />
 
     <div class="pec-filtres__actions">

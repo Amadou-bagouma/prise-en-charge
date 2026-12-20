@@ -8,6 +8,7 @@ import dayjs from 'dayjs/esm';
 
 import { fontAwesomeIcons } from './config/font-awesome-icons';
 import Main from './layouts/main/main';
+import { activerRechercheDansLesSelecteurs } from './shared/select-search/select-search';
 
 @Component({
   selector: 'jhi-app',
@@ -22,10 +23,6 @@ export default class App {
   constructor() {
     registerLocaleData(locale);
     this.iconLibrary.addIcons(...fontAwesomeIcons);
-
-    // Tous les calendriers : listes deroulantes mois / annee pour aller vite a une date
-    // ancienne (naissance, embauche), de il y a 100 ans a dans 10 ans.
-    // Les calendriers ouverts depuis un champ ont leur propre configuration : on regle les deux.
     const minDate = { year: dayjs().subtract(100, 'year').year(), month: 1, day: 1 };
     const maxDate = { year: dayjs().add(10, 'year').year(), month: 12, day: 31 };
     for (const config of [this.dpConfig, this.inputDpConfig]) {
@@ -33,5 +30,6 @@ export default class App {
       config.maxDate = maxDate;
       config.navigation = 'select';
     }
+    activerRechercheDansLesSelecteurs();
   }
 }
