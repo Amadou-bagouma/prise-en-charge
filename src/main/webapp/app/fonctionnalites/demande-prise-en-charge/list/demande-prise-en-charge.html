@@ -60,12 +60,13 @@
       <table class="pec-tbl" aria-describedby="page-heading">
         <thead>
           <tr jhiSort [(sortState)]="sortState" (sortChange)="navigateToWithComponentValues($event)">
-            <th scope="col" jhiSortBy="reference">Dossier <fa-icon icon="sort" /></th>
+            <th scope="col">Dossier</th>
+            <!-- Seul tri de la table : le matricule de l'agent. -->
             <th scope="col" jhiSortBy="agent.matricule">Assuré <fa-icon icon="sort" /></th>
             <th scope="col">Nature</th>
-            <th scope="col" jhiSortBy="etablissementSante.nom">Structure de soins <fa-icon icon="sort" /></th>
-            <th scope="col" jhiSortBy="statut">Statut <fa-icon icon="sort" /></th>
-            <th scope="col" jhiSortBy="dateCreation">Dépôt <fa-icon icon="sort" /></th>
+            <th scope="col">Structure de soins</th>
+            <th scope="col">Statut</th>
+            <th scope="col">Dépôt</th>
             <th scope="col">Ancienneté</th>
             <th scope="col"></th>
           </tr>
@@ -80,11 +81,18 @@
               </td>
               <td>
                 @if (demandePriseEnCharge.typeBeneficiaire === 'AGENT' && demandePriseEnCharge.agent) {
-                  <a class="pec-strong" [routerLink]="['/agent', demandePriseEnCharge.agent.id, 'view']">{{
+                  <a class="pec-strong" [routerLink]="voitBeneficiaires() ? ['/agent', demandePriseEnCharge.agent.id, 'view'] : null">{{
                     demandePriseEnCharge.agent.matricule
                   }}</a>
                 } @else if (demandePriseEnCharge.typeBeneficiaire === 'AYANT_DROIT' && demandePriseEnCharge.ayantDroit) {
-                  <a class="pec-strong" [routerLink]="['/ayant-droit', demandePriseEnCharge.ayantDroit.id, 'view']">{{
+                  <!-- Le tri se fait sur le matricule de l'agent : il est affiché en tête pour que l'ordre se lise. -->
+                  @if (demandePriseEnCharge.agent) {
+                    <a class="pec-strong" [routerLink]="voitBeneficiaires() ? ['/agent', demandePriseEnCharge.agent.id, 'view'] : null">{{
+                      demandePriseEnCharge.agent.matricule
+                    }}</a>
+                    ·
+                  }
+                  <a [routerLink]="voitBeneficiaires() ? ['/ayant-droit', demandePriseEnCharge.ayantDroit.id, 'view'] : null">{{
                     demandePriseEnCharge.ayantDroit.nom
                   }}</a>
                 }

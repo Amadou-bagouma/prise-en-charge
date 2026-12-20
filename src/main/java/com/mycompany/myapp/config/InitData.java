@@ -233,20 +233,19 @@ public class InitData {
     private static final List<ProfilType> PROFILS_TYPES = List.of(
         new ProfilType(
             "Gestionnaire",
-            "Saisit et suit les demandes de prise en charge. Profil par defaut.",
+            "Fait et soumet les demandes de prise en charge, et suit leur circuit. Profil par defaut. N'a acces ni aux beneficiaires, ni aux referentiels, ni aux profils. Peut annuler une demande, pas la supprimer.",
             concatener(
                 SOCLE,
-                LECTURE_BENEFICIAIRES,
                 List.of(
-                    ActionsConstants.AGENT_CREER,
-                    ActionsConstants.AGENT_MODIFIER,
-                    ActionsConstants.AYANT_DROIT_CREER,
-                    ActionsConstants.AYANT_DROIT_MODIFIER,
-                    ActionsConstants.AYANT_DROIT_SUPPRIMER,
+                    // En lecture seule, et pour le seul formulaire de demande : il y choisit l'assure
+                    // (agent ou ayant droit), l'etablissement et le type de soin. Le module
+                    // Beneficiaires et les ecrans du referentiel ne lui sont pas ouverts.
+                    ActionsConstants.AGENT_CONSULTER,
+                    ActionsConstants.AYANT_DROIT_CONSULTER,
+                    ActionsConstants.REFERENTIEL_CONSULTER,
                     ActionsConstants.DEMANDE_CONSULTER,
                     ActionsConstants.DEMANDE_CREER,
                     ActionsConstants.DEMANDE_MODIFIER,
-                    ActionsConstants.DEMANDE_SUPPRIMER,
                     ActionsConstants.DEMANDE_SOUMETTRE,
                     ActionsConstants.DEMANDE_RESOUMETTRE,
                     ActionsConstants.DEMANDE_ANNULER,
@@ -391,31 +390,35 @@ public class InitData {
         ),
         new ProfilType(
             "Agent de Saisie",
-            "Saisit les demandes de prise en charge, et les agents, ayants droit et etablissements de sante qu'elles requierent.",
-            concatener(
-                SOCLE,
-                List.of(
-                    // Pas d'espace agent ici : porte par un compte de saisie, il bornerait ce
-                    // compte a son propre dossier, et la saisie pour les autres deviendrait impossible.
-                    ActionsConstants.AGENT_CONSULTER,
-                    ActionsConstants.AGENT_CREER,
-                    ActionsConstants.AGENT_MODIFIER,
-                    ActionsConstants.AGENT_SUPPRIMER,
-                    ActionsConstants.AYANT_DROIT_CONSULTER,
-                    ActionsConstants.AYANT_DROIT_CREER,
-                    ActionsConstants.AYANT_DROIT_MODIFIER,
-                    ActionsConstants.AYANT_DROIT_SUPPRIMER,
-                    // Le formulaire de demande y choisit l'etablissement et le type de soin.
-                    ActionsConstants.REFERENTIEL_CONSULTER,
-                    ActionsConstants.ETABLISSEMENT_CREER,
-                    ActionsConstants.DEMANDE_CONSULTER,
-                    ActionsConstants.DEMANDE_CREER,
-                    ActionsConstants.DEMANDE_MODIFIER,
-                    ActionsConstants.DEMANDE_SOUMETTRE,
-                    ActionsConstants.PIECE_CONSULTER,
-                    ActionsConstants.PIECE_AJOUTER,
-                    ActionsConstants.PIECE_MODIFIER
-                )
+            "Tient les beneficiaires : agents, ayants droit et cartes. Ne fait ni demandes, ni pieces, ni taches, et n'a ni boite de reception, ni historique, ni acces a l'administration.",
+            List.of(
+                // Pas le socle : sans demande a traiter, la boite, les taches et l'historique
+                // seraient des ecrans vides. Les notifications restent : elles le concernent.
+                // Pas d'espace agent non plus : il bornerait ce compte a son propre dossier.
+                AuthoritiesConstants.USER,
+                ActionsConstants.NOTIFICATION_CONSULTER,
+                ActionsConstants.NOTIFICATION_MARQUER_LUE,
+                ActionsConstants.AGENT_CONSULTER,
+                ActionsConstants.AGENT_CREER,
+                ActionsConstants.AGENT_MODIFIER,
+                ActionsConstants.AGENT_SUPPRIMER,
+                ActionsConstants.AGENT_CHANGER_STATUT,
+                ActionsConstants.AGENT_EXPORTER,
+                // Pas AYANT_DROIT_VALIDER : valider un ayant droit est un controle.
+                ActionsConstants.AYANT_DROIT_CONSULTER,
+                ActionsConstants.AYANT_DROIT_CREER,
+                ActionsConstants.AYANT_DROIT_MODIFIER,
+                ActionsConstants.AYANT_DROIT_SUPPRIMER,
+                ActionsConstants.AYANT_DROIT_CHANGER_STATUT,
+                ActionsConstants.AYANT_DROIT_EXPORTER,
+                ActionsConstants.CARTE_CONSULTER,
+                ActionsConstants.CARTE_CREER,
+                ActionsConstants.CARTE_MODIFIER,
+                ActionsConstants.CARTE_SUPPRIMER,
+                ActionsConstants.CARTE_IMPRIMER,
+                // En lecture seule : la fiche d'un agent se rattache a une direction choisie dans
+                // le referentiel. La tenue des referentiels n'est pas de son ressort.
+                ActionsConstants.REFERENTIEL_CONSULTER
             )
         ),
         new ProfilType(

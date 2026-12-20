@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, ElementRef, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 
@@ -12,6 +12,8 @@ import { AlertService } from 'app/core/util/alert.service';
 import { DataUtils, FileLoadError } from 'app/core/util/data-util.service';
 import { AgentService } from 'app/fonctionnalites/agent/service/agent.service';
 import { ProfilService } from 'app/fonctionnalites/profil/service/profil.service';
+import { RegionService } from 'app/fonctionnalites/region/service/region.service';
+import { Authority } from 'app/shared/jhipster/constants';
 import { FindLanguageFromKeyPipe, TranslateDirective } from 'app/shared/language';
 import { UserManagementService } from '../service/user-management.service';
 import { IUserManagement, NewUserManagement } from '../user-management.model';
@@ -34,6 +36,7 @@ export class UserManagementUpdate implements OnInit {
   protected readonly confirmService = inject(ConfirmService);
   protected readonly profilService = inject(ProfilService);
   protected readonly agentService = inject(AgentService);
+  protected readonly regionService = inject(RegionService);
   protected dataUtils = inject(DataUtils);
   protected alertService = inject(AlertService);
   protected elementRef = inject(ElementRef);
@@ -46,9 +49,32 @@ export class UserManagementUpdate implements OnInit {
   readonly agents = this.agentService.agents;
   // eslint-disable-next-line @typescript-eslint/member-ordering
   readonly compareAgent = this.agentService.compareAgent.bind(this.agentService);
+  // eslint-disable-next-line @typescript-eslint/member-ordering
+  readonly regions = this.regionService.regions;
+  // eslint-disable-next-line @typescript-eslint/member-ordering
+  readonly compareRegion = this.regionService.compareRegion.bind(this.regionService);
 
   // eslint-disable-next-line @typescript-eslint/member-ordering
   editForm: UserManagementFormGroup = this.userManagementFormService.createUserManagementFormGroup();
+
+  /** Le profil et l'agent retenus : la règle de la région dépend des deux. */
+  private readonly profilChoisi = signal<IUserManagement['profil']>(null);
+  private readonly agentChoisi = signal<IUserManagement['agent']>(null);
+  private readonly regionChoisie = signal<IUserManagement['region']>(null);
+
+  /** Un administrateur a une portée nationale : la région ne lui est pas demandée. */
+  readonly estAdministrateur = computed(() => (this.profilChoisi()?.authorities ?? []).includes(Authority.ADMIN));
+
+  /** Un compte rattaché à un agent prend la région de la direction de l'agent : on ne la saisit pas. */
+  readonly regionReprise = computed(() => !!this.agentChoisi());
+
+  /**
+   * Vrai quand il manque la région : le serveur refuserait l'enregistrement, autant le dire avant.
+   *
+   * Si l'agent choisi n'a pas de direction, le serveur retombe sur la région saisie : ce cas-là ne
+   * se voit qu'à l'enregistrement, faute de connaître ici la direction de l'agent.
+   */
+  readonly regionManquante = computed(() => !this.estAdministrateur() && !this.regionReprise() && !this.regionChoisie());
 
   ngOnInit(): void {
     // Load the profils used by the profil select - a plain reference-data list, so a single
@@ -57,12 +83,28 @@ export class UserManagementUpdate implements OnInit {
     // Les agents proposes au rattachement. Une seule page, large : paginer un choix oblige a
     // chercher un matricule qui se trouve peut-etre a la page suivante, sans le dire.
     this.agentService.agentsParams.set({ size: 500, sort: ['matricule,asc'] });
+    this.regionService.regionsParams.set({ size: 100, sort: ['nom,asc'] });
     this.activatedRoute.data.subscribe(({ userManagement }) => {
       this.userManagement = userManagement;
       if (userManagement) {
         this.updateForm(userManagement);
       }
+      this.suivreRegion();
     });
+  }
+
+  /** Tient les signaux de la règle de région en accord avec le formulaire. */
+  private suivreRegion(): void {
+    const { profil, agent, region } = this.editForm.controls;
+    const lire = (): void => {
+      this.profilChoisi.set(profil.value);
+      this.agentChoisi.set(agent.value);
+      this.regionChoisie.set(region.value);
+    };
+    profil.valueChanges.subscribe(lire);
+    agent.valueChanges.subscribe(lire);
+    region.valueChanges.subscribe(lire);
+    lire();
   }
 
   previousState(): void {
@@ -97,6 +139,9 @@ export class UserManagementUpdate implements OnInit {
   }
 
   save(): void {
+    if (this.regionManquante()) {
+      return;
+    }
     const userManagement = this.userManagementFormService.getUserManagement(this.editForm);
     this.confirmService
       .confirmerEnregistrement(userManagement.id === null, userManagement.id === null ? 'un utilisateur' : 'cet utilisateur')

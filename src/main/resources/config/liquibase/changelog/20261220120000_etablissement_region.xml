@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        Chaque etablissement de sante releve d'une region : seuls les comptes de cette region le
+        voient et le gerent, l'administration les voit tous.
+
+        La colonne reste facultative : les etablissements deja saisis n'ont pas de region, et
+        rien ne permet de la deduire de facon sure. Ils ne sont visibles que de l'administration
+        tant qu'elle ne les a pas rattaches.
+    -->
+    <changeSet id="20261220120000-1" author="jhipster">
+        <addColumn tableName="etablissement_sante">
+            <column name="region_id" type="bigint"/>
+        </addColumn>
+        <addForeignKeyConstraint baseTableName="etablissement_sante"
+                                 baseColumnNames="region_id"
+                                 constraintName="fk_etablissement_sante__region_id"
+                                 referencedTableName="region"
+                                 referencedColumnNames="id"
+                                 onDelete="SET NULL"/>
+        <createIndex tableName="etablissement_sante" indexName="idx_etablissement_sante__region_id">
+            <column name="region_id"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>

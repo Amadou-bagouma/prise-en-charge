@@ -112,6 +112,9 @@ public class DemandePriseEnChargeCriteria implements Serializable, Criteria {
 
     private LongFilter assigneAId;
 
+    /** La region de la direction de l'agent concerne : borne un compte a sa region. */
+    private LongFilter regionId;
+
     private Boolean distinct;
 
     public DemandePriseEnChargeCriteria() {}
@@ -134,6 +137,7 @@ public class DemandePriseEnChargeCriteria implements Serializable, Criteria {
         this.etablissementSanteId = other.optionalEtablissementSanteId().map(LongFilter::copy).orElse(null);
         this.gestionnaireCreateurId = other.optionalGestionnaireCreateurId().map(LongFilter::copy).orElse(null);
         this.assigneAId = other.optionalAssigneAId().map(LongFilter::copy).orElse(null);
+        this.regionId = other.optionalRegionId().map(LongFilter::copy).orElse(null);
         this.distinct = other.distinct;
     }
 
@@ -465,6 +469,25 @@ public class DemandePriseEnChargeCriteria implements Serializable, Criteria {
         this.assigneAId = assigneAId;
     }
 
+    public LongFilter getRegionId() {
+        return regionId;
+    }
+
+    public Optional<LongFilter> optionalRegionId() {
+        return Optional.ofNullable(regionId);
+    }
+
+    public LongFilter regionId() {
+        if (regionId == null) {
+            setRegionId(new LongFilter());
+        }
+        return regionId;
+    }
+
+    public void setRegionId(LongFilter regionId) {
+        this.regionId = regionId;
+    }
+
     public Boolean getDistinct() {
         return distinct;
     }
@@ -511,6 +534,7 @@ public class DemandePriseEnChargeCriteria implements Serializable, Criteria {
             Objects.equals(etablissementSanteId, that.etablissementSanteId) &&
             Objects.equals(gestionnaireCreateurId, that.gestionnaireCreateurId) &&
             Objects.equals(assigneAId, that.assigneAId) &&
+            Objects.equals(regionId, that.regionId) &&
             Objects.equals(distinct, that.distinct)
         );
     }
@@ -535,6 +559,7 @@ public class DemandePriseEnChargeCriteria implements Serializable, Criteria {
             etablissementSanteId,
             gestionnaireCreateurId,
             assigneAId,
+            regionId,
             distinct
         );
     }
@@ -560,6 +585,7 @@ public class DemandePriseEnChargeCriteria implements Serializable, Criteria {
             optionalEtablissementSanteId().map(f -> "etablissementSanteId=" + f + ", ").orElse("") +
             optionalGestionnaireCreateurId().map(f -> "gestionnaireCreateurId=" + f + ", ").orElse("") +
             optionalAssigneAId().map(f -> "assigneAId=" + f + ", ").orElse("") +
+            optionalRegionId().map(f -> "regionId=" + f + ", ").orElse("") +
             optionalDistinct().map(f -> "distinct=" + f + ", ").orElse("") +
         "}";
     }

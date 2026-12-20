@@ -6,6 +6,7 @@ import com.mycompany.myapp.repository.EtablissementSanteRepository;
 import com.mycompany.myapp.service.criteria.EtablissementSanteCriteria;
 import com.mycompany.myapp.service.dto.EtablissementSanteDTO;
 import com.mycompany.myapp.service.mapper.EtablissementSanteMapper;
+import jakarta.persistence.criteria.JoinType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -81,7 +82,8 @@ public class EtablissementSanteQueryService extends QueryService<EtablissementSa
                     buildStringSpecification(criteria.getNom(), EtablissementSante_.nom),
                     buildStringSpecification(criteria.getAdresse(), EtablissementSante_.adresse),
                     buildStringSpecification(criteria.getTelephone(), EtablissementSante_.telephone),
-                    buildSpecification(criteria.getActif(), EtablissementSante_.actif)
+                    buildSpecification(criteria.getActif(), EtablissementSante_.actif),
+                    buildSpecification(criteria.getRegionId(), root -> root.join(EtablissementSante_.region, JoinType.LEFT).get(Region_.id))
                 )
             );
         }

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        Le Gestionnaire fait et soumet les demandes de prise en charge, et suit leur circuit : il
+        n'annule ni ne supprime plus une demande. Retire ces deux droits au profil et aux comptes
+        qui le portent, l'application ne retirant jamais un droit au demarrage. Meme liste que InitData.
+    -->
+    <changeSet id="20261220150000-1" author="jhipster">
+        <sql>
+            DELETE FROM rel_profil__authority
+             WHERE profil_id IN (SELECT id FROM profil WHERE nom = 'Gestionnaire')
+               AND authority_name IN ('ROLE_DEMANDE_ANNULER', 'ROLE_DEMANDE_SUPPRIMER');
+
+            UPDATE profil
+               SET description = 'Fait et soumet les demandes de prise en charge, et suit leur circuit. Profil par defaut. N''a acces ni aux beneficiaires, ni aux referentiels, ni aux profils ; n''annule ni ne supprime une demande.'
+             WHERE nom = 'Gestionnaire';
+
+            DELETE FROM jhi_user_authority
+             WHERE user_id IN (SELECT u.id FROM jhi_user u JOIN profil p ON p.id = u.profil_id WHERE p.nom = 'Gestionnaire')
+               AND authority_name IN ('ROLE_DEMANDE_ANNULER', 'ROLE_DEMANDE_SUPPRIMER');
+        </sql>
+    </changeSet>
+</databaseChangeLog>

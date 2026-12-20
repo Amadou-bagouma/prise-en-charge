@@ -36,6 +36,9 @@ public class EtablissementSanteCriteria implements Serializable, Criteria {
 
     private BooleanFilter actif;
 
+    /** La region de la direction de l'agent concerne : borne un compte a sa region. */
+    private LongFilter regionId;
+
     private Boolean distinct;
 
     public EtablissementSanteCriteria() {}
@@ -47,6 +50,7 @@ public class EtablissementSanteCriteria implements Serializable, Criteria {
         this.adresse = other.optionalAdresse().map(StringFilter::copy).orElse(null);
         this.telephone = other.optionalTelephone().map(StringFilter::copy).orElse(null);
         this.actif = other.optionalActif().map(BooleanFilter::copy).orElse(null);
+        this.regionId = other.optionalRegionId().map(LongFilter::copy).orElse(null);
         this.distinct = other.distinct;
     }
 
@@ -169,6 +173,25 @@ public class EtablissementSanteCriteria implements Serializable, Criteria {
         this.actif = actif;
     }
 
+    public LongFilter getRegionId() {
+        return regionId;
+    }
+
+    public Optional<LongFilter> optionalRegionId() {
+        return Optional.ofNullable(regionId);
+    }
+
+    public LongFilter regionId() {
+        if (regionId == null) {
+            setRegionId(new LongFilter());
+        }
+        return regionId;
+    }
+
+    public void setRegionId(LongFilter regionId) {
+        this.regionId = regionId;
+    }
+
     public Boolean getDistinct() {
         return distinct;
     }
@@ -204,13 +227,14 @@ public class EtablissementSanteCriteria implements Serializable, Criteria {
             Objects.equals(adresse, that.adresse) &&
             Objects.equals(telephone, that.telephone) &&
             Objects.equals(actif, that.actif) &&
+            Objects.equals(regionId, that.regionId) &&
             Objects.equals(distinct, that.distinct)
         );
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, code, nom, adresse, telephone, actif, distinct);
+        return Objects.hash(id, code, nom, adresse, telephone, actif, regionId, distinct);
     }
 
     // prettier-ignore
@@ -223,6 +247,7 @@ public class EtablissementSanteCriteria implements Serializable, Criteria {
             optionalAdresse().map(f -> "adresse=" + f + ", ").orElse("") +
             optionalTelephone().map(f -> "telephone=" + f + ", ").orElse("") +
             optionalActif().map(f -> "actif=" + f + ", ").orElse("") +
+            optionalRegionId().map(f -> "regionId=" + f + ", ").orElse("") +
             optionalDistinct().map(f -> "distinct=" + f + ", ").orElse("") +
         "}";
     }

@@ -171,80 +171,83 @@
           l'institution et ne s'alimente que rarement. Les mêler faisait chercher un agent
           parmi des régions et des directions.
         -->
-        <li
-          class="sidebar-nav-item"
-          *jhiHasAnyAuthority="['ROLE_AGENT_CONSULTER', 'ROLE_CARTE_CONSULTER', 'ROLE_AYANT_DROIT_CONSULTER', 'ROLE_ADMIN']"
-        >
-          <button
-            type="button"
-            class="sidebar-link sidebar-link-toggle"
-            (click)="toggleBeneficiaires()"
-            [attr.aria-expanded]="!beneficiairesCollapsed()"
-            aria-controls="beneficiairesSubmenu"
-            data-cy="beneficiairesMenu"
+        <!-- Le gestionnaire lit les beneficiaires pour choisir l'assure d'une demande, sans que le module lui soit ouvert. -->
+        @if (voitBeneficiaires()) {
+          <li
+            class="sidebar-nav-item"
+            *jhiHasAnyAuthority="['ROLE_AGENT_CONSULTER', 'ROLE_CARTE_CONSULTER', 'ROLE_AYANT_DROIT_CONSULTER', 'ROLE_ADMIN']"
           >
-            <fa-icon icon="users" [fixedWidth]="true" />
-            <span class="sidebar-link-text" jhiTranslate="global.menu.beneficiaires.main">Bénéficiaires</span>
-            <fa-icon class="sidebar-link-caret" icon="chevron-down" [class.sidebar-link-caret--open]="!beneficiairesCollapsed()" />
-          </button>
+            <button
+              type="button"
+              class="sidebar-link sidebar-link-toggle"
+              (click)="toggleBeneficiaires()"
+              [attr.aria-expanded]="!beneficiairesCollapsed()"
+              aria-controls="beneficiairesSubmenu"
+              data-cy="beneficiairesMenu"
+            >
+              <fa-icon icon="users" [fixedWidth]="true" />
+              <span class="sidebar-link-text" jhiTranslate="global.menu.beneficiaires.main">Bénéficiaires</span>
+              <fa-icon class="sidebar-link-caret" icon="chevron-down" [class.sidebar-link-caret--open]="!beneficiairesCollapsed()" />
+            </button>
 
-          <ul id="beneficiairesSubmenu" class="sidebar-submenu" [ngbCollapse]="beneficiairesCollapsed()">
-            <li
-              class="sidebar-nav-item"
-              *jhiHasAnyAuthority="['ROLE_AGENT_CONSULTER', 'ROLE_ADMIN']"
-              routerLinkActive="active"
-              [routerLinkActiveOptions]="{ exact: true }"
-            >
-              <a class="sidebar-link" [title]="'global.menu.entities.agent' | translate" routerLink="/agent" (click)="collapseNavbar()">
-                <fa-icon icon="id-card" [fixedWidth]="true" />
-                <span jhiTranslate="global.menu.entities.agent">Agent</span>
-              </a>
-            </li>
-            <li
-              class="sidebar-nav-item"
-              *jhiHasAnyAuthority="['ROLE_AYANT_DROIT_CONSULTER', 'ROLE_ADMIN']"
-              routerLinkActive="active"
-              [routerLinkActiveOptions]="{ exact: true }"
-            >
-              <a
-                class="sidebar-link"
-                [title]="'global.menu.entities.ayantDroit' | translate"
-                routerLink="/ayant-droit"
-                (click)="collapseNavbar()"
+            <ul id="beneficiairesSubmenu" class="sidebar-submenu" [ngbCollapse]="beneficiairesCollapsed()">
+              <li
+                class="sidebar-nav-item"
+                *jhiHasAnyAuthority="['ROLE_AGENT_CONSULTER', 'ROLE_ADMIN']"
+                routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }"
               >
-                <fa-icon icon="user-plus" [fixedWidth]="true" />
-                <span jhiTranslate="global.menu.entities.ayantDroit">Ayant Droit</span>
-              </a>
-            </li>
-            <li
-              class="sidebar-nav-item"
-              *jhiHasAnyAuthority="['ROLE_CARTE_CONSULTER', 'ROLE_ADMIN']"
-              routerLinkActive="active"
-              [routerLinkActiveOptions]="{ exact: true }"
-            >
-              <a
-                class="sidebar-link"
-                [title]="'global.menu.entities.carteBeneficiaire' | translate"
-                routerLink="/carte-beneficiaire"
-                (click)="collapseNavbar()"
+                <a class="sidebar-link" [title]="'global.menu.entities.agent' | translate" routerLink="/agent" (click)="collapseNavbar()">
+                  <fa-icon icon="id-card" [fixedWidth]="true" />
+                  <span jhiTranslate="global.menu.entities.agent">Agent</span>
+                </a>
+              </li>
+              <li
+                class="sidebar-nav-item"
+                *jhiHasAnyAuthority="['ROLE_AYANT_DROIT_CONSULTER', 'ROLE_ADMIN']"
+                routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }"
               >
-                <fa-icon icon="id-card" [fixedWidth]="true" />
-                <span jhiTranslate="global.menu.entities.carteBeneficiaire">Carte bénéficiaire</span>
-              </a>
-            </li>
-            <li
-              class="sidebar-nav-item"
-              *jhiHasAnyAuthority="['ROLE_AGENT_CONSULTER', 'ROLE_AYANT_DROIT_CONSULTER', 'ROLE_ADMIN']"
-              routerLinkActive="active"
-              [routerLinkActiveOptions]="{ exact: true }"
-            >
-              <a class="sidebar-link" title="Fins de droit" routerLink="/fins-droit" (click)="collapseNavbar()" data-cy="menuFinsDroit">
-                <fa-icon icon="flag" [fixedWidth]="true" />
-                <span>Fins de droit</span>
-              </a>
-            </li>
-          </ul>
-        </li>
+                <a
+                  class="sidebar-link"
+                  [title]="'global.menu.entities.ayantDroit' | translate"
+                  routerLink="/ayant-droit"
+                  (click)="collapseNavbar()"
+                >
+                  <fa-icon icon="user-plus" [fixedWidth]="true" />
+                  <span jhiTranslate="global.menu.entities.ayantDroit">Ayant Droit</span>
+                </a>
+              </li>
+              <li
+                class="sidebar-nav-item"
+                *jhiHasAnyAuthority="['ROLE_CARTE_CONSULTER', 'ROLE_ADMIN']"
+                routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }"
+              >
+                <a
+                  class="sidebar-link"
+                  [title]="'global.menu.entities.carteBeneficiaire' | translate"
+                  routerLink="/carte-beneficiaire"
+                  (click)="collapseNavbar()"
+                >
+                  <fa-icon icon="id-card" [fixedWidth]="true" />
+                  <span jhiTranslate="global.menu.entities.carteBeneficiaire">Carte bénéficiaire</span>
+                </a>
+              </li>
+              <li
+                class="sidebar-nav-item"
+                *jhiHasAnyAuthority="['ROLE_AGENT_CONSULTER', 'ROLE_AYANT_DROIT_CONSULTER', 'ROLE_ADMIN']"
+                routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }"
+              >
+                <a class="sidebar-link" title="Fins de droit" routerLink="/fins-droit" (click)="collapseNavbar()" data-cy="menuFinsDroit">
+                  <fa-icon icon="flag" [fixedWidth]="true" />
+                  <span>Fins de droit</span>
+                </a>
+              </li>
+            </ul>
+          </li>
+        }
 
         <!-- Le referentiel sert a remplir un formulaire, pas a etre parcouru par un agent ou un agent de saisie prod. -->
         @if (voitReferentiel()) {

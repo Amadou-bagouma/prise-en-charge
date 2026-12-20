@@ -43,6 +43,14 @@ public class EtablissementSante extends AbstractAuditingEntity<Long> implements 
     @Column(name = "actif", nullable = false)
     private Boolean actif;
 
+    /**
+     * La region de l'etablissement : seuls les comptes de cette region le voient et le gerent.
+     * Vide, il n'est visible que de l'administration, qui doit le rattacher.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "region_id")
+    private Region region;
+
     // jhipster-needle-entity-add-field - JHipster will add fields here
 
     public Long getId() {
@@ -121,6 +129,19 @@ public class EtablissementSante extends AbstractAuditingEntity<Long> implements 
 
     public void setActif(Boolean actif) {
         this.actif = actif;
+    }
+
+    public Region getRegion() {
+        return this.region;
+    }
+
+    public void setRegion(Region region) {
+        this.region = region;
+    }
+
+    public EtablissementSante region(Region region) {
+        this.setRegion(region);
+        return this;
     }
 
     // jhipster-needle-entity-add-getters-setters - JHipster will add getters and setters here

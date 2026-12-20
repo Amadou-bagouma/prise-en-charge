@@ -51,4 +51,18 @@ public interface PieceJustificativeRepository extends JpaRepository<PieceJustifi
         countQuery = "select count(pieceJustificative) from PieceJustificative pieceJustificative where pieceJustificative.demande.id = :demandeId"
     )
     Page<PieceJustificative> findAllByDemandeId(@Param("demandeId") Long demandeId, Pageable pageable);
+
+    /** Les pieces des dossiers dont l'agent releve d'une direction de cette region. */
+    @Query(
+        value = "select p from PieceJustificative p left join fetch p.demande d where d.agent.direction.region.id = :regionId",
+        countQuery = "select count(p) from PieceJustificative p where p.demande.agent.direction.region.id = :regionId"
+    )
+    Page<PieceJustificative> findAllDansLaRegion(@Param("regionId") Long regionId, Pageable pageable);
+
+    /** Les pieces des dossiers d'un agent : ceux ouverts a son nom et a celui de ses ayants droit. */
+    @Query(
+        value = "select p from PieceJustificative p left join fetch p.demande d where d.agent.id = :agentId",
+        countQuery = "select count(p) from PieceJustificative p where p.demande.agent.id = :agentId"
+    )
+    Page<PieceJustificative> findAllDeLAgent(@Param("agentId") Long agentId, Pageable pageable);
 }

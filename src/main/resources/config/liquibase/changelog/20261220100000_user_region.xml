@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        Chaque compte appartient a une region, qui borne ce qu'il voit : agents, ayants droit,
+        cartes et demandes des seules directions de cette region.
+
+        Facultative en base : un administrateur a une portee nationale et n'en a pas. C'est le
+        service des comptes qui l'exige pour tous les autres, a la creation et a la modification.
+    -->
+    <changeSet id="20261220100000-1" author="cnss">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="jhi_user" columnName="region_id"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="jhi_user">
+            <column name="region_id" type="bigint">
+                <constraints nullable="true"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="20261220100000-2" author="cnss">
+        <addForeignKeyConstraint
+            baseColumnNames="region_id"
+            baseTableName="jhi_user"
+            constraintName="fk_jhi_user__region_id"
+            referencedColumnNames="id"
+            referencedTableName="region"
+            onDelete="SET NULL"/>
+    </changeSet>
+
+    <!--
+        Les comptes deja rattaches a un agent recoivent la region de sa direction : c'est la regle
+        qui s'appliquera desormais, autant que les comptes existants la suivent. Les autres comptes
+        restent sans region tant qu'un administrateur ne leur en a pas donne une : d'ici la, ils ne
+        voient aucun dossier.
+    -->
+    <changeSet id="20261220100000-3" author="cnss">
+        <sql>
+            UPDATE jhi_user
+               SET region_id = (
+                   SELECT d.region_id
+                     FROM agent a
+                     JOIN direction d ON d.id = a.direction_id
+                    WHERE a.id = jhi_user.agent_id
+               )
+             WHERE agent_id IS NOT NULL
+               AND region_id IS NULL
+        </sql>
+    </changeSet>
+</databaseChangeLog>

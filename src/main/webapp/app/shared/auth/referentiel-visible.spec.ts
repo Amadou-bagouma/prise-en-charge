@@ -22,8 +22,14 @@ describe('voitReferentiel', () => {
     expect(voitReferentiel(compte(Action.ESPACE_AGENT, Action.BOITE_CONSULTER, Action.REFERENTIEL_CONSULTER))).toBe(false);
   });
 
-  it('le montre à qui instruit des dossiers', () => {
-    expect(voitReferentiel(compte(Action.BOITE_CONSULTER, Action.REFERENTIEL_CONSULTER))).toBe(true);
+  it('le cache au gestionnaire et à la saisie, qui ont une boîte mais ne contrôlent rien', () => {
+    expect(voitReferentiel(compte(Action.BOITE_CONSULTER, Action.DEMANDE_CREER, Action.REFERENTIEL_CONSULTER))).toBe(false);
+  });
+
+  it('le montre à qui vérifie ou valide des dossiers', () => {
+    expect(voitReferentiel(compte(Action.BOITE_CONSULTER, Action.DEMANDE_VERIFIER, Action.REFERENTIEL_CONSULTER))).toBe(true);
+    expect(voitReferentiel(compte(Action.BOITE_CONSULTER, Action.DEMANDE_VALIDER_INFIRMERIE))).toBe(true);
+    expect(voitReferentiel(compte(Action.BOITE_CONSULTER, Action.DEMANDE_VALIDER_DRH))).toBe(true);
   });
 
   it('le montre à qui le tient, et à l’administrateur', () => {

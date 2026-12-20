@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        Le Gestionnaire n'a plus acces aux beneficiaires : il ne cree, ne modifie ni ne supprime
+        plus d'agents ni d'ayants droit, et ne voit plus les cartes. Il garde la lecture des agents
+        et des ayants droit pour choisir l'assure d'une demande.
+
+        Au demarrage, l'application ne retire jamais un droit a un profil existant ni a ses
+        comptes : ce changeset le fait une fois, sur le profil et sur les comptes qui le portent.
+        Meme liste que InitData.
+    -->
+    <changeSet id="20261220140000-1" author="jhipster">
+        <sql>
+            DELETE FROM rel_profil__authority
+             WHERE profil_id IN (SELECT id FROM profil WHERE nom = 'Gestionnaire')
+               AND authority_name IN (
+                   'ROLE_AGENT_CREER', 'ROLE_AGENT_MODIFIER', 'ROLE_AGENT_SUPPRIMER',
+                   'ROLE_AGENT_CHANGER_STATUT', 'ROLE_AGENT_EXPORTER',
+                   'ROLE_AYANT_DROIT_CREER', 'ROLE_AYANT_DROIT_MODIFIER', 'ROLE_AYANT_DROIT_SUPPRIMER',
+                   'ROLE_AYANT_DROIT_CHANGER_STATUT', 'ROLE_AYANT_DROIT_EXPORTER', 'ROLE_AYANT_DROIT_VALIDER',
+                   'ROLE_CARTE_CONSULTER', 'ROLE_CARTE_CREER', 'ROLE_CARTE_MODIFIER', 'ROLE_CARTE_SUPPRIMER',
+                   'ROLE_CARTE_IMPRIMER'
+               );
+
+            UPDATE profil
+               SET description = 'Saisit et suit les demandes de prise en charge. Profil par defaut. N''a acces ni aux beneficiaires, ni aux referentiels, ni aux profils.'
+             WHERE nom = 'Gestionnaire';
+
+            DELETE FROM jhi_user_authority
+             WHERE user_id IN (SELECT u.id FROM jhi_user u JOIN profil p ON p.id = u.profil_id WHERE p.nom = 'Gestionnaire')
+               AND authority_name IN (
+                   'ROLE_AGENT_CREER', 'ROLE_AGENT_MODIFIER', 'ROLE_AGENT_SUPPRIMER',
+                   'ROLE_AGENT_CHANGER_STATUT', 'ROLE_AGENT_EXPORTER',
+                   'ROLE_AYANT_DROIT_CREER', 'ROLE_AYANT_DROIT_MODIFIER', 'ROLE_AYANT_DROIT_SUPPRIMER',
+                   'ROLE_AYANT_DROIT_CHANGER_STATUT', 'ROLE_AYANT_DROIT_EXPORTER', 'ROLE_AYANT_DROIT_VALIDER',
+                   'ROLE_CARTE_CONSULTER', 'ROLE_CARTE_CREER', 'ROLE_CARTE_MODIFIER', 'ROLE_CARTE_SUPPRIMER',
+                   'ROLE_CARTE_IMPRIMER'
+               );
+        </sql>
+    </changeSet>
+</databaseChangeLog>

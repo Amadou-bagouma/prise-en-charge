@@ -102,5 +102,12 @@
     <include file="config/liquibase/changelog/20261215100000_add_agent_personne_a_contacter.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261215110000_add_ayant_droit_groupe_sanguin.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261215120000_add_fin_droit.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261220100000_user_region.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261220110000_profil_agent_de_saisie.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261220120000_etablissement_region.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261220130000_etablissement_region_niamey.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261220140000_profil_gestionnaire_sans_beneficiaires.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261220150000_profil_gestionnaire_demandes_seulement.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261220160000_profils_gestionnaire_et_saisie.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-incremental-changelog - JHipster will add incremental liquibase changelogs here -->
 </databaseChangeLog>

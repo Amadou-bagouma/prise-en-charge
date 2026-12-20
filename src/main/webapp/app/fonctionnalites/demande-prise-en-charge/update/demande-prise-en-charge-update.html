@@ -72,6 +72,33 @@
         </div>
 
         <!--
+          Le serveur refuse une demande pour un agent qui n'est pas actif : on le dit dès le choix
+          de l'agent, avec sa situation et le motif, plutôt qu'au moment d'enregistrer.
+        -->
+        @if (agentNonActif()) {
+          <div class="jhi-field jhi-field-full">
+            <div class="pec-alerte pec-alerte--danger" role="alert" data-cy="agentNonActif">
+              <fa-icon class="pec-alerte__ico" icon="ban" />
+              <div class="pec-alerte__corps">
+                <span class="pec-alerte__titre">
+                  Demande impossible : la situation de cet agent est « {{ libelleSituationAgent() }} »
+                </span>
+                <span class="pec-alerte__txt">
+                  {{ consequenceSituationAgent() }}
+                  @if (agentChoisi()?.motifStatut) {
+                    Motif : {{ agentChoisi()?.motifStatut }}.
+                  }
+                  @if (agentChoisi()?.dateStatut) {
+                    Depuis le {{ agentChoisi()?.dateStatut | formatMediumDate }}.
+                  }
+                  Seul un agent actif ouvre droit à la prise en charge, pour lui comme pour ses ayants droit.
+                </span>
+              </div>
+            </div>
+          </div>
+        }
+
+        <!--
           Le champ n'apparaît que lorsqu'il a un objet : pour un dossier ouvert au nom de l'agent
           lui-même, un ayant droit n'a pas de sens, et le proposer invite à le renseigner par
           erreur.
@@ -214,7 +241,7 @@
           type="submit"
           id="save-entity"
           data-cy="entityCreateSaveButton"
-          [disabled]="editForm.invalid || isSaving()"
+          [disabled]="editForm.invalid || isSaving() || agentNonActif()"
           class="btn btn-accent"
         >
           <fa-icon icon="save" />&nbsp;<span jhiTranslate="entity.action.save">Save</span>

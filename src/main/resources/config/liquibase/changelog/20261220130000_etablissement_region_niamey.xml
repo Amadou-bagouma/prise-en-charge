@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        Rattache a NIAMEY les huit etablissements saisis avant l'introduction des regions : tous
+        sont a Niamey. Ils sont designes par leur code, pour ne rattacher d'office aucun autre
+        etablissement qu'une autre base aurait saisi : celui-la reste « a rattacher », visible de
+        l'administration seule, qui choisit sa region dans sa fiche.
+
+        Seuls ceux encore sans region sont touches : un rattachement fait a la main est respecte.
+        Sans region NIAMEY en base, la requete ne change rien.
+    -->
+    <changeSet id="20261220130000-1" author="jhipster">
+        <sql>
+            UPDATE etablissement_sante
+               SET region_id = (SELECT id FROM region WHERE nom = 'NIAMEY')
+             WHERE region_id IS NULL
+               AND code IN ('0001', '00002', '00003', '00005', '00006', '00007', '00008', '00015')
+               AND EXISTS (SELECT 1 FROM region WHERE nom = 'NIAMEY');
+        </sql>
+    </changeSet>
+</databaseChangeLog>

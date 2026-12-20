@@ -134,7 +134,7 @@ export class AgentDetail {
   readonly carteValide = signal<ICarteBeneficiaire | null>(null);
 
   /** Le controle RH prononce la verification d'un rattachement ; les autres la lisent. */
-  readonly peutVerifier = computed(() => this.accountService.hasAnyAuthority([Authority.VERIFICATEUR_RH, Authority.ADMIN]));
+  readonly peutVerifier = computed(() => this.accountService.hasAnyAuthority([Action.AYANT_DROIT_VALIDER, Authority.ADMIN]));
 
   private readonly estAdmin = computed(() => this.accountService.hasAnyAuthority(Authority.ADMIN));
   protected readonly ayantDroitService = inject(AyantDroitService);

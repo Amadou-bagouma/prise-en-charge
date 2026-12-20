@@ -135,6 +135,16 @@ public class User extends AbstractAuditingEntity<Long> implements Serializable {
     @JoinColumn(name = "agent_id", unique = true)
     private Agent agent;
 
+    /**
+     * La region du compte : elle borne ce qu'il voit aux agents des directions de cette region.
+     *
+     * <p>Vide pour un administrateur, dont la portee est nationale. Pour un compte rattache a un
+     * agent, c'est celle de la direction de l'agent - voir {@code UserService}.
+     */
+    @ManyToOne
+    @JoinColumn(name = "region_id")
+    private Region region;
+
     @JsonIgnore
     @ManyToMany
     @JoinTable(
@@ -289,6 +299,14 @@ public class User extends AbstractAuditingEntity<Long> implements Serializable {
 
     public void setAgent(Agent agent) {
         this.agent = agent;
+    }
+
+    public Region getRegion() {
+        return region;
+    }
+
+    public void setRegion(Region region) {
+        this.region = region;
     }
 
     @Override

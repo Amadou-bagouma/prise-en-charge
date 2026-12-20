@@ -7,6 +7,9 @@ import com.mycompany.myapp.service.criteria.HistoriqueActionCriteria;
 import com.mycompany.myapp.service.dto.HistoriqueActionDTO;
 import com.mycompany.myapp.service.mapper.HistoriqueActionMapper;
 import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Path;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -98,7 +101,57 @@ public class HistoriqueActionQueryService extends QueryService<HistoriqueAction>
                     )
                 )
             );
+            if (criteria.getRegionId() != null && criteria.getRegionId().getEquals() != null) {
+                specification = specification.and(dansLaRegion(criteria.getRegionId().getEquals()));
+            }
         }
         return specification;
+    }
+
+    /**
+     * Les actions qui relevent d'une region : celles d'un dossier dont l'agent y releve, et celles
+     * qui visent directement un agent ou un ayant droit de cette region.
+     *
+     * <p>Les actions qui ne visent ni dossier ni beneficiaire - comptes, profils, referentiels -
+     * relevent de l'administration et n'apparaissent donc qu'a elle.
+     */
+    private static Specification<HistoriqueAction> dansLaRegion(Long regionId) {
+        return (root, query, builder) -> {
+            Path<Long> regionDuDossier = root
+                .join(HistoriqueAction_.demande, JoinType.LEFT)
+                .join(DemandePriseEnCharge_.agent, JoinType.LEFT)
+                .join(Agent_.direction, JoinType.LEFT)
+                .join(Direction_.region, JoinType.LEFT)
+                .get(Region_.id);
+
+            Subquery<Long> agents = query.subquery(Long.class);
+            Root<Agent> agent = agents.from(Agent.class);
+            agents
+                .select(agent.get(Agent_.id))
+                .where(builder.equal(agent.join(Agent_.direction).join(Direction_.region).get(Region_.id), regionId));
+
+            Subquery<Long> ayantsDroit = query.subquery(Long.class);
+            Root<AyantDroit> ayantDroit = ayantsDroit.from(AyantDroit.class);
+            ayantsDroit
+                .select(ayantDroit.get(AyantDroit_.id))
+                .where(
+                    builder.equal(
+                        ayantDroit.join(AyantDroit_.agent).join(Agent_.direction).join(Direction_.region).get(Region_.id),
+                        regionId
+                    )
+                );
+
+            return builder.or(
+                builder.equal(regionDuDossier, regionId),
+                builder.and(
+                    builder.equal(root.get(HistoriqueAction_.cibleType), JournalActions.CIBLE_AGENT),
+                    root.get(HistoriqueAction_.cibleId).in(agents)
+                ),
+                builder.and(
+                    builder.equal(root.get(HistoriqueAction_.cibleType), JournalActions.CIBLE_AYANT_DROIT),
+                    root.get(HistoriqueAction_.cibleId).in(ayantsDroit)
+                )
+            );
+        };
     }
 }

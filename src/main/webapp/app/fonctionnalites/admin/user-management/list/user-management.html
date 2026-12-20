@@ -45,6 +45,7 @@
                 <fa-icon class="p-1" icon="sort" />
               </div>
             </th>
+            <th scope="col">Région</th>
             <th scope="col">Habilitations</th>
             <th scope="col" jhiSortBy="createdDate">
               <div class="d-flex">
@@ -87,6 +88,16 @@
                   <a [routerLink]="['/profil', userManagement.profil.id, 'view']">{{ userManagement.profil.nom }}</a>
                 } @else {
                   <span class="pec-muted">—</span>
+                }
+              </td>
+              <td>
+                <!-- Un compte sans région, hors administration, ne voit aucun dossier : on le signale. -->
+                @if (userManagement.region) {
+                  {{ userManagement.region.nom }}
+                } @else if ((userManagement.authorities ?? []).includes('ROLE_ADMIN')) {
+                  <span class="pec-muted">Nationale</span>
+                } @else {
+                  <span class="pec-badge pec-badge--warn" data-cy="sansRegion"><span class="pec-badge__pt"></span>À définir</span>
                 }
               </td>
               <td class="pec-tbl__libre">

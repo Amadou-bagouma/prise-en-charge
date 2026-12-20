@@ -77,6 +77,7 @@
                 <fa-icon class="p-1" icon="sort" />
               </div>
             </th>
+            <th scope="col">Région</th>
             <th scope="col" jhiSortBy="actif">
               <div class="d-flex">
                 <span jhiTranslate="peccnssApp.etablissementSante.actif">Situation</span>
@@ -97,6 +98,13 @@
               </td>
               <td class="pec-tbl__libre">{{ etablissementSante.adresse || '—' }}</td>
               <td class="pec-num">{{ etablissementSante.telephone || '—' }}</td>
+              <td>
+                @if (etablissementSante.region) {
+                  {{ etablissementSante.region.nom }}
+                } @else {
+                  <span class="pec-badge pec-badge--warn" data-cy="sansRegion"><span class="pec-badge__pt"></span>À rattacher</span>
+                }
+              </td>
               <td>
                 <!-- La pastille porte toujours son mot : la couleur seule ne se lit pas. -->
                 <span class="pec-badge" [ngClass]="etablissementSante.actif ? 'pec-badge--ok' : 'pec-badge--neutre'">
@@ -139,7 +147,7 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="6" class="pec-tbl__vide">
+              <td colspan="7" class="pec-tbl__vide">
                 <span jhiTranslate="peccnssApp.etablissementSante.home.notFound">Aucun établissement de santé</span>
               </td>
             </tr>

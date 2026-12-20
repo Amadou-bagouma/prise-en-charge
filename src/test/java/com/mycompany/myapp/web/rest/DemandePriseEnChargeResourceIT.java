@@ -13,7 +13,9 @@ import com.mycompany.myapp.IntegrationTest;
 import com.mycompany.myapp.domain.Agent;
 import com.mycompany.myapp.domain.AyantDroit;
 import com.mycompany.myapp.domain.DemandePriseEnCharge;
+import com.mycompany.myapp.domain.Direction;
 import com.mycompany.myapp.domain.EtablissementSante;
+import com.mycompany.myapp.domain.Region;
 import com.mycompany.myapp.domain.TypeSoin;
 import com.mycompany.myapp.domain.User;
 import com.mycompany.myapp.domain.enumeration.PrioriteDemande;
@@ -1308,10 +1310,19 @@ class DemandePriseEnChargeResourceIT {
     @WithMockUser(username = "nonadmindemandeowner", authorities = AuthoritiesConstants.USER)
     void getAllDemandePriseEnChargesAsPlainUserOnlyReturnsOwnDemandes() throws Exception {
         // A demande created by the currently authenticated (plain, non-validator) user
+        // Hors administration, un compte est borne a sa region : celle de la direction de l'agent.
+        Region region = new Region().nom("Region du gestionnaire");
+        em.persist(region);
+        Direction direction = DirectionResourceIT.createEntity();
+        direction.setRegion(region);
+        em.persist(direction);
+
         User currentUser = UserResourceIT.createEntity();
         currentUser.setLogin("nonadmindemandeowner");
+        currentUser.setRegion(region);
         em.persist(currentUser);
         DemandePriseEnCharge ownDemande = createEntity(em);
+        ownDemande.getAgent().setDirection(direction);
         ownDemande.setGestionnaireCreateur(currentUser);
         insertedDemandePriseEnCharge = demandePriseEnChargeRepository.saveAndFlush(ownDemande);
 

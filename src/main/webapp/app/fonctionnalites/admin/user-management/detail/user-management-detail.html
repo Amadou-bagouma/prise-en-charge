@@ -50,6 +50,18 @@
             }
           </dd>
 
+          <dt>Région</dt>
+          <dd data-cy="regionCompte">
+            @if (compte.region) {
+              {{ compte.region.nom }}
+            } @else if ((compte.authorities ?? []).includes('ROLE_ADMIN')) {
+              <span class="pec-muted">Nationale — administrateur</span>
+            } @else {
+              <!-- Sans région, le serveur ne lui rend aucun dossier : le dire évite de chercher une panne. -->
+              <span class="pec-badge pec-badge--warn"><span class="pec-badge__pt"></span>À définir — ce compte ne voit aucun dossier</span>
+            }
+          </dd>
+
           <dt>Droits</dt>
           <dd class="pec-tbl__libre">
             @for (droit of compte.authorities; track $index) {

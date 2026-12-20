@@ -4,10 +4,12 @@ import com.mycompany.myapp.config.Constants;
 import com.mycompany.myapp.domain.Agent;
 import com.mycompany.myapp.domain.Authority;
 import com.mycompany.myapp.domain.Profil;
+import com.mycompany.myapp.domain.Region;
 import com.mycompany.myapp.domain.User;
 import com.mycompany.myapp.repository.AgentRepository;
 import com.mycompany.myapp.repository.AuthorityRepository;
 import com.mycompany.myapp.repository.ProfilRepository;
+import com.mycompany.myapp.repository.RegionRepository;
 import com.mycompany.myapp.repository.UserRepository;
 import com.mycompany.myapp.security.AuthoritiesConstants;
 import com.mycompany.myapp.security.SecurityUtils;
@@ -49,6 +51,8 @@ public class UserService {
 
     private final AgentRepository agentRepository;
 
+    private final RegionRepository regionRepository;
+
     private final CacheManager cacheManager;
 
     private final DemandePriseEnChargeService demandePriseEnChargeService;
@@ -59,6 +63,7 @@ public class UserService {
         AuthorityRepository authorityRepository,
         ProfilRepository profilRepository,
         AgentRepository agentRepository,
+        RegionRepository regionRepository,
         CacheManager cacheManager,
         DemandePriseEnChargeService demandePriseEnChargeService
     ) {
@@ -67,6 +72,7 @@ public class UserService {
         this.authorityRepository = authorityRepository;
         this.profilRepository = profilRepository;
         this.agentRepository = agentRepository;
+        this.regionRepository = regionRepository;
         this.cacheManager = cacheManager;
         this.demandePriseEnChargeService = demandePriseEnChargeService;
     }
@@ -195,6 +201,7 @@ public class UserService {
         Profil profil = resolveProfilOrThrow(userDTO);
         user.setProfil(profil);
         user.setAgent(resoudreAgent(userDTO, null));
+        user.setRegion(resoudreRegion(userDTO, profil, user.getAgent()));
         Set<String> nouvellesAutorites = profil.getAuthorities().stream().map(Authority::getName).collect(Collectors.toSet());
         user.setAuthorities(new HashSet<>(profil.getAuthorities()));
         userRepository.save(user);
@@ -252,6 +259,37 @@ public class UserService {
     }
 
     /**
+     * La region du compte, qui borne ce qu'il voit.
+     *
+     * <p>Un compte rattache a un agent prend la region de la direction de l'agent : la saisir a
+     * la main permettrait de les faire diverger, et l'agent verrait alors un perimetre qui n'est
+     * pas le sien. Ce n'est que si l'agent n'a pas de direction qu'on retombe sur la saisie.
+     *
+     * <p>Obligatoire pour tous les comptes, sauf ceux dont le profil porte l'administration :
+     * leur portee est nationale. Un compte sans region ne verrait aucun dossier, sans que rien ne
+     * le lui explique - mieux vaut le refuser a la saisie.
+     */
+    private Region resoudreRegion(AdminUserDTO userDTO, Profil profil, Agent agent) {
+        if (agent != null && agent.getDirection() != null && agent.getDirection().getRegion() != null) {
+            return agent.getDirection().getRegion();
+        }
+        Region choisie = null;
+        if (userDTO.getRegion() != null && userDTO.getRegion().getId() != null) {
+            choisie = regionRepository
+                .findById(userDTO.getRegion().getId())
+                .orElseThrow(() -> new BadRequestAlertException("Region introuvable", "userManagement", "region.introuvable"));
+        }
+        boolean estAdministrateur = profil
+            .getAuthorities()
+            .stream()
+            .anyMatch(a -> AuthoritiesConstants.ADMIN.equals(a.getName()));
+        if (choisie == null && !estAdministrateur) {
+            throw new BadRequestAlertException("La region est obligatoire", "userManagement", "region.obligatoire");
+        }
+        return choisie;
+    }
+
+    /**
      * Update all information for a specific user, and return the modified user.
      *
      * @param userDTO user to update.
@@ -277,6 +315,7 @@ public class UserService {
                 Profil profil = resolveProfilOrThrow(userDTO);
                 user.setProfil(profil);
                 user.setAgent(resoudreAgent(userDTO, user.getId()));
+                user.setRegion(resoudreRegion(userDTO, profil, user.getAgent()));
                 Set<Authority> managedAuthorities = user.getAuthorities();
                 managedAuthorities.clear();
                 managedAuthorities.addAll(profil.getAuthorities());

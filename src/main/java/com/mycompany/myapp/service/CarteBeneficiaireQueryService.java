@@ -91,6 +91,13 @@ public class CarteBeneficiaireQueryService extends QueryService<CarteBeneficiair
                     buildRangeSpecification(criteria.getDateFinValidite(), CarteBeneficiaire_.dateFinValidite),
                     buildRangeSpecification(criteria.getDateEmission(), CarteBeneficiaire_.dateEmission),
                     buildSpecification(criteria.getAgentId(), root -> root.join(CarteBeneficiaire_.agent, JoinType.LEFT).get(Agent_.id)),
+                    buildSpecification(criteria.getRegionId(), root ->
+                        root
+                            .join(CarteBeneficiaire_.agent, JoinType.LEFT)
+                            .join(Agent_.direction, JoinType.LEFT)
+                            .join(Direction_.region, JoinType.LEFT)
+                            .get(Region_.id)
+                    ),
                     buildSpecification(criteria.getAyantDroitId(), root ->
                         root.join(CarteBeneficiaire_.ayantDroit, JoinType.LEFT).get(AyantDroit_.id)
                     )

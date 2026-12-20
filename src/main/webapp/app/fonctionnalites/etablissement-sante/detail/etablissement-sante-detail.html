@@ -26,6 +26,9 @@
           <dt>Téléphone</dt>
           <dd class="pec-defs--mono">{{ etablissementSanteRef.telephone || '—' }}</dd>
 
+          <dt>Région</dt>
+          <dd>{{ etablissementSanteRef.region?.nom || 'À rattacher' }}</dd>
+
           <dt>Situation</dt>
           <dd>
             <!-- La pastille porte toujours son mot : la couleur seule ne se lit pas. -->
