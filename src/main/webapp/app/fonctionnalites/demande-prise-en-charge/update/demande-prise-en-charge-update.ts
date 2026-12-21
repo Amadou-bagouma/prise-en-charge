@@ -1,5 +1,5 @@
 import { HttpResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 
@@ -23,6 +23,8 @@ import { IUser } from 'app/fonctionnalites/user/user.model';
 import { AlertError } from 'app/shared/alert';
 import { ConfirmService } from 'app/shared/confirm';
 import { TranslateDirective } from 'app/shared/language';
+import { FormatMediumDatePipe } from 'app/shared/date';
+import { STATUTS_AGENT, libelleStatut } from 'app/shared/statut/statuts';
 import { IDemandePriseEnCharge } from '../demande-prise-en-charge.model';
 import { DemandePriseEnChargeService } from '../service/demande-prise-en-charge.service';
 
@@ -39,7 +41,7 @@ const OPTIONS_PAR_LISTE = 500;
 @Component({
   selector: 'jhi-demande-prise-en-charge-update',
   templateUrl: './demande-prise-en-charge-update.html',
-  imports: [TranslateDirective, TranslatePipe, FontAwesomeModule, AlertError, ReactiveFormsModule],
+  imports: [TranslateDirective, TranslatePipe, FontAwesomeModule, AlertError, ReactiveFormsModule, FormatMediumDatePipe],
 })
 export class DemandePriseEnChargeUpdate implements OnInit {
   readonly isSaving = signal(false);
@@ -62,6 +64,22 @@ export class DemandePriseEnChargeUpdate implements OnInit {
    * lui que dépendent les ayants droit proposés.
    */
   readonly beneficiaireEstAyantDroit = signal(false);
+
+  /** L'agent retenu dans le formulaire, tel que la liste l'a rapporté (avec sa situation). */
+  readonly agentChoisi = signal<IAgent | null>(null);
+
+  /**
+   * Vrai quand l'agent retenu n'est pas actif : le serveur refusera la demande, autant le dire
+   * dès le choix plutôt qu'après avoir rempli tout le formulaire.
+   */
+  readonly agentNonActif = computed(() => {
+    const statut = this.agentChoisi()?.statut;
+    return !!statut && statut !== 'ACTIF';
+  });
+
+  readonly libelleSituationAgent = computed(() => libelleStatut(STATUTS_AGENT, this.agentChoisi()?.statut));
+
+  readonly consequenceSituationAgent = computed(() => STATUTS_AGENT.find(o => o.valeur === this.agentChoisi()?.statut)?.consequence ?? '');
   etablissementSantesSharedCollection = signal<IEtablissementSante[]>([]);
   usersSharedCollection = signal<IUser[]>([]);
 
@@ -105,6 +123,9 @@ export class DemandePriseEnChargeUpdate implements OnInit {
   }
 
   save(): void {
+    if (this.agentNonActif()) {
+      return;
+    }
     const demandePriseEnCharge = this.demandePriseEnChargeFormService.getDemandePriseEnCharge(this.editForm);
     this.confirmService
       .confirmerEnregistrement(
@@ -176,7 +197,7 @@ export class DemandePriseEnChargeUpdate implements OnInit {
     // ne rend que la premiere page du serveur, et les agents au-dela n'apparaissaient nulle part
     // — impossible d'ouvrir un dossier a leur nom, sans que rien ne le signale.
     this.agentService
-      .query({ size: OPTIONS_PAR_LISTE, sort: ['nom,asc', 'prenom,asc'] })
+      .query({ size: OPTIONS_PAR_LISTE, sort: ['matricule,asc'] })
       .pipe(map((res: HttpResponse<IAgent[]>) => res.body ?? []))
       .pipe(map((agents: IAgent[]) => this.agentService.addAgentToCollectionIfMissing<IAgent>(agents, this.demandePriseEnCharge?.agent)))
       .subscribe((agents: IAgent[]) => this.agentsSharedCollection.set(agents));
@@ -249,6 +270,7 @@ export class DemandePriseEnChargeUpdate implements OnInit {
     const agentCtrl = this.editForm.controls.agent;
 
     const reagir = (): void => {
+      this.agentChoisi.set(agentCtrl.value ?? null);
       const estAyantDroit = typeCtrl.value === 'AYANT_DROIT';
       this.beneficiaireEstAyantDroit.set(estAyantDroit);
       if (!estAyantDroit) {

@@ -23,6 +23,7 @@ type EtablissementSanteFormGroupContent = {
   adresse: FormControl<IEtablissementSante['adresse']>;
   telephone: FormControl<IEtablissementSante['telephone']>;
   actif: FormControl<IEtablissementSante['actif']>;
+  region: FormControl<IEtablissementSante['region']>;
 };
 
 export type EtablissementSanteFormGroup = FormGroup<EtablissementSanteFormGroupContent>;
@@ -54,6 +55,7 @@ export class EtablissementSanteFormService {
       actif: new FormControl(etablissementSanteRawValue.actif, {
         validators: [Validators.required],
       }),
+      region: new FormControl(etablissementSanteRawValue.region),
     });
   }
 

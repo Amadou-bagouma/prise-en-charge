@@ -58,6 +58,12 @@ public interface PieceJustificativeService {
      */
     Page<PieceJustificativeDTO> findAllByDemande(Long demandeId, Pageable pageable);
 
+    /** Les pieces des dossiers d'une region : celle d'un compte qui n'est pas administrateur. */
+    Page<PieceJustificativeDTO> findAllDansLaRegion(Long regionId, Pageable pageable);
+
+    /** Les pieces des dossiers d'un agent : pour un compte borne a son espace personnel. */
+    Page<PieceJustificativeDTO> findAllDeLAgent(Long agentId, Pageable pageable);
+
     /**
      * Get the "id" pieceJustificative.
      *

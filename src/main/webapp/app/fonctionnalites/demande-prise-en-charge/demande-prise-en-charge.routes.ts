@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { DESC } from 'app/config';
+import { ASC } from 'app/config';
 import { userRouteAccessService } from 'app/core/auth';
 import { Action } from 'app/shared/jhipster/actions.constants';
 import { Authority } from 'app/shared/jhipster/constants';
@@ -13,7 +13,8 @@ const demandePriseEnChargeRoute: Routes = [
     loadComponent: () => import('./list/demande-prise-en-charge').then(m => m.DemandePriseEnCharge),
     data: {
       authorities: [Action.DEMANDE_CONSULTER, Authority.ADMIN],
-      defaultSort: `id,${DESC}`,
+      // La liste se lit par matricule de l'agent : c'est le seul tri proposé.
+      defaultSort: `agent.matricule,${ASC}`,
     },
     canActivate: [userRouteAccessService],
   },

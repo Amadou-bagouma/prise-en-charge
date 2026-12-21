@@ -19,5 +19,7 @@ export class Account {
      * ce que les écrans rapportent à ce seul agent.
      */
     public agent?: { id: number; matricule?: string | null; nom?: string | null; prenom?: string | null } | null,
+    /** La région du compte : elle borne ce qu'il voit. Absente pour l'administration, nationale. */
+    public region?: { id: number; nom?: string | null } | null,
   ) {}
 }

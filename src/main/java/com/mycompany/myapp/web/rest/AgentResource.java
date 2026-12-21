@@ -77,6 +77,7 @@ public class AgentResource {
     @PreAuthorize("hasAnyAuthority('" + ActionsConstants.AGENT_CREER + "', '" + AuthoritiesConstants.ADMIN + "')")
     public ResponseEntity<AgentDTO> createAgent(@Valid @RequestBody AgentDTO agentDTO) throws URISyntaxException {
         LOG.debug("REST request to save Agent : {}", agentDTO);
+        perimetreAgent.exigerDirectionDansLaRegion(agentDTO.getDirection() == null ? null : agentDTO.getDirection().getId());
         if (agentDTO.getId() != null) {
             throw new BadRequestAlertException("A new agent cannot already have an ID", ENTITY_NAME, "idexists");
         }
@@ -114,6 +115,8 @@ public class AgentResource {
         @Valid @RequestBody AgentDTO agentDTO
     ) throws URISyntaxException {
         LOG.debug("REST request to update Agent : {}, {}", id, agentDTO);
+        perimetreAgent.exigerDansLaRegion(id);
+        perimetreAgent.exigerDirectionDansLaRegion(agentDTO.getDirection() == null ? null : agentDTO.getDirection().getId());
         if (agentDTO.getId() == null) {
             throw new BadRequestAlertException("Invalid id", ENTITY_NAME, "idnull");
         }
@@ -149,6 +152,12 @@ public class AgentResource {
             ENTITY_NAME,
             "findroit.workflow.requis"
         );
+        LOG.debug("REST request to change the status of Agent {} to {}", id, changement.statut());
+        perimetreAgent.exigerDansLaRegion(id);
+        AgentDTO misAJour = agentService.changerStatut(id, changement.statut(), changement.motif());
+        return ResponseEntity.ok()
+            .headers(HeaderUtil.createEntityUpdateAlert(applicationName, true, ENTITY_NAME, id.toString()))
+            .body(misAJour);
     }
 
     /**
@@ -169,6 +178,10 @@ public class AgentResource {
         @NotNull @RequestBody AgentDTO agentDTO
     ) throws URISyntaxException {
         LOG.debug("REST request to partial update Agent partially : {}, {}", id, agentDTO);
+        perimetreAgent.exigerDansLaRegion(id);
+        if (agentDTO.getDirection() != null) {
+            perimetreAgent.exigerDirectionDansLaRegion(agentDTO.getDirection().getId());
+        }
         if (agentDTO.getId() == null) {
             throw new BadRequestAlertException("Invalid id", ENTITY_NAME, "idnull");
         }
@@ -210,6 +223,8 @@ public class AgentResource {
             siens.setEquals(sien);
             criteria.setId(siens);
         });
+        // Hors administration, un compte ne voit que sa region : meme regle, meme moment.
+        perimetreAgent.filtreRegion().ifPresent(criteria::setRegionId);
 
         Page<AgentDTO> page = agentQueryService.findByCriteria(criteria, pageable, motCle);
         HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), page);
@@ -233,6 +248,8 @@ public class AgentResource {
             siens.setEquals(sien);
             criteria.setId(siens);
         });
+        // Hors administration, un compte ne voit que sa region : meme regle, meme moment.
+        perimetreAgent.filtreRegion().ifPresent(criteria::setRegionId);
         return ResponseEntity.ok().body(agentQueryService.countByCriteria(criteria, motCle));
     }
 
@@ -262,6 +279,7 @@ public class AgentResource {
     @PreAuthorize("hasAnyAuthority('" + ActionsConstants.AGENT_SUPPRIMER + "', '" + AuthoritiesConstants.ADMIN + "')")
     public ResponseEntity<Void> deleteAgent(@PathVariable("id") Long id) {
         LOG.debug("REST request to delete Agent : {}", id);
+        perimetreAgent.exigerDansLaRegion(id);
         agentService.delete(id);
         return ResponseEntity.noContent()
             .headers(HeaderUtil.createEntityDeletionAlert(applicationName, true, ENTITY_NAME, id.toString()))

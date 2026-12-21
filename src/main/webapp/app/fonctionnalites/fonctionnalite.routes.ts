@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { referentielVisibleGuard } from 'app/shared/auth';
+import { beneficiairesVisibleGuard, referentielVisibleGuard } from 'app/shared/auth';
 
 const routes: Routes = [
   {
@@ -50,11 +50,13 @@ const routes: Routes = [
   },
   {
     path: 'agent',
+    canActivate: [beneficiairesVisibleGuard],
     title: 'peccnssApp.agent.home.title',
     loadChildren: () => import('./agent/agent.routes'),
   },
   {
     path: 'ayant-droit',
+    canActivate: [beneficiairesVisibleGuard],
     title: 'peccnssApp.ayantDroit.home.title',
     loadChildren: () => import('./ayant-droit/ayant-droit.routes'),
   },
@@ -96,12 +98,14 @@ const routes: Routes = [
   },
   {
     path: 'carte-beneficiaire',
+    canActivate: [beneficiairesVisibleGuard],
     title: 'peccnssApp.carteBeneficiaire.home.title',
     loadChildren: () => import('./carte-beneficiaire/carte-beneficiaire.routes'),
   },
   {
     // Le suivi des fins de droit : a venir (retraites, limites d'age) et decisions prises.
     path: 'fins-droit',
+    canActivate: [beneficiairesVisibleGuard],
     title: 'peccnssApp.finDroit.home.title',
     loadChildren: () => import('./fin-droit/fin-droit.routes'),
   },

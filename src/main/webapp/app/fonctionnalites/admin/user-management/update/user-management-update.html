@@ -207,6 +207,51 @@
             Un agent n'a qu'un accès.
           </small>
         </div>
+
+        <!--
+          La région borne ce que le compte voit : les agents des directions de cette région, et
+          leurs dossiers. Pour un compte d'agent, le serveur la reprend de la direction de l'agent.
+        -->
+        <div class="jhi-field jhi-field-full">
+          <label class="form-label" for="field_region">Région</label>
+          @if (regionReprise()) {
+            <input
+              type="text"
+              class="form-control"
+              id="field_region"
+              data-cy="regionReprise"
+              [value]="editForm.controls.region.value?.nom ?? 'Celle de la direction de l’agent'"
+              [readonly]="true"
+            />
+            <small class="form-text text-muted">
+              Reprise de la direction de l'agent rattaché, à l'enregistrement. Si l'agent n'a pas de direction, choisissez d'abord « Aucun »
+              comme agent pour saisir la région.
+            </small>
+          } @else {
+            <select
+              class="form-control"
+              id="field_region"
+              data-cy="region"
+              name="region"
+              formControlName="region"
+              [compareWith]="compareRegion"
+            >
+              <option [ngValue]="null">{{ estAdministrateur() ? 'Aucune — portée nationale' : '' }}</option>
+              @for (regionOption of regions(); track regionOption.id) {
+                <option [ngValue]="regionOption">{{ regionOption.nom }}</option>
+              }
+            </select>
+            @if (regionManquante()) {
+              <small class="form-text text-danger" data-cy="regionObligatoire">
+                La région est obligatoire, sauf pour un administrateur : sans elle, le compte ne verrait aucun dossier.
+              </small>
+            } @else {
+              <small class="form-text text-muted"
+                >Le compte ne verra que les agents, ayants droit, cartes et demandes de cette région.</small
+              >
+            }
+          }
+        </div>
       </div>
 
       <div class="jhi-form-actions">
@@ -218,7 +263,7 @@
           type="submit"
           id="save-entity"
           data-cy="entityCreateSaveButton"
-          [disabled]="editForm.invalid || isSaving()"
+          [disabled]="editForm.invalid || isSaving() || regionManquante()"
           class="btn btn-accent"
         >
           <fa-icon icon="save" />&nbsp;<span jhiTranslate="entity.action.save">Save</span>

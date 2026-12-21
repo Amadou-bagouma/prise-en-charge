@@ -25,10 +25,12 @@
     },
     "agent": {
       "introuvable": "Cet agent n'existe pas.",
-      "dejarattache": "Cet agent a déjà un accès à l'application."
+      "dejarattache": "Cet agent a déjà un accès à l'application.",
+      "inactif": "La situation de cet agent n'est pas « Actif » : il n'ouvre pas droit à la prise en charge, ni pour lui ni pour ses ayants droit."
     },
     "ayantdroit": {
       "introuvable": "Cet ayant droit n'existe pas.",
+      "inactif": "La situation de cet ayant droit n'est pas « Actif » : il n'ouvre pas droit à la prise en charge.",
       "nonvalide": "Le rattachement de cet ayant droit n'a pas été vérifié : il n'ouvre pas encore droit."
     },
     "modification": {
@@ -44,6 +46,11 @@
     "rapport": {
       "expiree": "Ce dossier a expiré : son imprimé n'est plus délivré."
     },
+    "region": {
+      "obligatoire": "La région est obligatoire pour ce compte : seul un administrateur a une portée nationale.",
+      "etablissement": "La région de l'établissement est obligatoire : sans elle, il ne serait visible d'aucune région.",
+      "introuvable": "Cette région n'existe pas."
+    },
     "profil": {
       "enusage": "Ce profil est attribué à au moins un compte et ne peut pas être supprimé.",
       "obligatoire": "Le profil est obligatoire.",
@@ -51,6 +58,9 @@
     },
     "activation": {
       "soi-meme": "Vous ne pouvez pas fermer votre propre compte."
+    },
+    "piece": {
+      "dossierverrouille": "Le dossier n'est plus en saisie : ses pièces ne peuvent plus être modifiées ni supprimées."
     },
     "idnotfound": "Cet élément n'existe pas, ou n'existe plus."
   }

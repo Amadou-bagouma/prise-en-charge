@@ -378,6 +378,12 @@ Login page
   color: var(--danger-600);
 }
 
+.login-erreur--ok {
+  border-color: var(--ok-600);
+  background: var(--ok-100);
+  color: var(--ok-600);
+}
+
 .login-erreur__titre {
   font: 600 13px/18px var(--font-sans);
 }

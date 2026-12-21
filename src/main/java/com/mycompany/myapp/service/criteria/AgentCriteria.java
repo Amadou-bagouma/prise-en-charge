@@ -62,6 +62,9 @@ public class AgentCriteria implements Serializable, Criteria {
 
     private LongFilter gestionId;
 
+    /** La region de la direction de l'agent concerne : borne un compte a sa region. */
+    private LongFilter regionId;
+
     private Boolean distinct;
 
     public AgentCriteria() {}
@@ -77,6 +80,7 @@ public class AgentCriteria implements Serializable, Criteria {
         this.fonctionId = other.optionalFonctionId().map(LongFilter::copy).orElse(null);
         this.directionId = other.optionalDirectionId().map(LongFilter::copy).orElse(null);
         this.gestionId = other.optionalGestionId().map(LongFilter::copy).orElse(null);
+        this.regionId = other.optionalRegionId().map(LongFilter::copy).orElse(null);
         this.distinct = other.distinct;
     }
 
@@ -275,6 +279,25 @@ public class AgentCriteria implements Serializable, Criteria {
         this.gestionId = gestionId;
     }
 
+    public LongFilter getRegionId() {
+        return regionId;
+    }
+
+    public Optional<LongFilter> optionalRegionId() {
+        return Optional.ofNullable(regionId);
+    }
+
+    public LongFilter regionId() {
+        if (regionId == null) {
+            setRegionId(new LongFilter());
+        }
+        return regionId;
+    }
+
+    public void setRegionId(LongFilter regionId) {
+        this.regionId = regionId;
+    }
+
     public Boolean getDistinct() {
         return distinct;
     }
@@ -314,13 +337,27 @@ public class AgentCriteria implements Serializable, Criteria {
             Objects.equals(fonctionId, that.fonctionId) &&
             Objects.equals(directionId, that.directionId) &&
             Objects.equals(gestionId, that.gestionId) &&
+            Objects.equals(regionId, that.regionId) &&
             Objects.equals(distinct, that.distinct)
         );
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, statut, matricule, nom, prenom, dateNaissance, telephone, fonctionId, directionId, gestionId, distinct);
+        return Objects.hash(
+            id,
+            statut,
+            matricule,
+            nom,
+            prenom,
+            dateNaissance,
+            telephone,
+            fonctionId,
+            directionId,
+            gestionId,
+            regionId,
+            distinct
+        );
     }
 
     // prettier-ignore
@@ -337,6 +374,7 @@ public class AgentCriteria implements Serializable, Criteria {
             optionalFonctionId().map(f -> "fonctionId=" + f + ", ").orElse("") +
             optionalDirectionId().map(f -> "directionId=" + f + ", ").orElse("") +
             optionalGestionId().map(f -> "gestionId=" + f + ", ").orElse("") +
+            optionalRegionId().map(f -> "regionId=" + f + ", ").orElse("") +
             optionalDistinct().map(f -> "distinct=" + f + ", ").orElse("") +
         "}";
     }

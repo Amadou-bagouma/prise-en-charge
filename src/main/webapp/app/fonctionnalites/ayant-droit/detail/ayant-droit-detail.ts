@@ -106,7 +106,7 @@ export class AyantDroitDetail {
    * de parenté. Le bouton disparaît une fois la vérification faite — elle ne se refait pas.
    */
   readonly peutValider = computed(
-    () => enSaisie(this.statutValidation()) && this.accountService.hasAnyAuthority([Authority.VERIFICATEUR_RH, Authority.ADMIN]),
+    () => enSaisie(this.statutValidation()) && this.accountService.hasAnyAuthority([Action.AYANT_DROIT_VALIDER, Authority.ADMIN]),
   );
 
   protected dataUtils = inject(DataUtils);

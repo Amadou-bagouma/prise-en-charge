@@ -9,7 +9,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.mycompany.myapp.IntegrationTest;
 import com.mycompany.myapp.domain.EtablissementSante;
+import com.mycompany.myapp.domain.Region;
 import com.mycompany.myapp.repository.EtablissementSanteRepository;
+import com.mycompany.myapp.security.AuthoritiesConstants;
 import com.mycompany.myapp.service.dto.EtablissementSanteDTO;
 import com.mycompany.myapp.service.mapper.EtablissementSanteMapper;
 import jakarta.persistence.EntityManager;
@@ -31,7 +33,8 @@ import tools.jackson.databind.ObjectMapper;
  */
 @IntegrationTest
 @AutoConfigureMockMvc
-@WithMockUser
+// Administrateur : portee nationale, il voit tous les etablissements et choisit leur region.
+@WithMockUser(authorities = AuthoritiesConstants.ADMIN)
 class EtablissementSanteResourceIT {
 
     private static final String DEFAULT_CODE = "AAAAAAAAAA";
@@ -107,6 +110,10 @@ class EtablissementSanteResourceIT {
     @BeforeEach
     void initTest() {
         etablissementSante = createEntity();
+        // Un etablissement releve d'une region : l'administration doit la choisir a la creation.
+        Region region = new Region().nom("Region de test");
+        em.persist(region);
+        etablissementSante.setRegion(region);
     }
 
     @AfterEach

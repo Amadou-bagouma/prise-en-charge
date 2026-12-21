@@ -332,22 +332,39 @@ public class FinDroitService {
         return finDroitRepository.findByAyantDroitIdOrderByDateEffetDescIdDesc(ayantDroitId).stream().map(this::versDto).toList();
     }
 
+    /**
+     * Les fins de droit, bornees au perimetre de l'appelant.
+     *
+     * @param regionId la region du compte, ou {@code null} pour une portee nationale.
+     * @param agentId l'agent d'un compte borne a son espace personnel, ou {@code null}.
+     */
     @Transactional(readOnly = true)
-    public Page<FinDroitDTO> lister(EtatFinDroit etat, Pageable pageable) {
-        Page<FinDroit> page = etat == null ? finDroitRepository.findAllBy(pageable) : finDroitRepository.findByEtat(etat, pageable);
+    public Page<FinDroitDTO> lister(EtatFinDroit etat, Long regionId, Long agentId, Pageable pageable) {
+        Page<FinDroit> page;
+        if (agentId != null) {
+            page = finDroitRepository.findDeLaFamille(etat, agentId, pageable);
+        } else if (regionId != null) {
+            page = finDroitRepository.findDansLaRegion(etat, regionId, pageable);
+        } else {
+            page = etat == null ? finDroitRepository.findAllBy(pageable) : finDroitRepository.findByEtat(etat, pageable);
+        }
         return page.map(this::versDto);
     }
 
-    @Transactional(readOnly = true)
-    public Page<FinDroitDTO> lister(EtatFinDroit etat, Pageable pageable, Long agentId) {
-        if (agentId == null) {
-            return lister(etat, pageable);
+    /** Vrai si l'agent releve du perimetre demande ; sans perimetre, tout agent en releve. */
+    private static boolean dansLePerimetre(Agent agent, Long regionId, Long agentId) {
+        if (agentId != null) {
+            return agent != null && agentId.equals(agent.getId());
         }
-        Page<FinDroit> page =
-            etat == null
-                ? finDroitRepository.findByAgentId(agentId, pageable)
-                : finDroitRepository.findByAgentIdAndEtat(agentId, etat, pageable);
-        return page.map(this::versDto);
+        if (regionId == null) {
+            return true;
+        }
+        return (
+            agent != null &&
+            agent.getDirection() != null &&
+            agent.getDirection().getRegion() != null &&
+            regionId.equals(agent.getDirection().getRegion().getId())
+        );
     }
 
     /**
@@ -355,25 +372,16 @@ public class FinDroitService {
      * vont atteindre l'age limite (pas encore en base, ils seront poses le jour venu).
      */
     @Transactional(readOnly = true)
-    public List<FinDroitDTO> aVenir(Integer jours) {
-        return aVenir(jours, null);
-    }
-
-    @Transactional(readOnly = true)
-    public List<FinDroitDTO> aVenir(Integer jours, Long agentId) {
+    public List<FinDroitDTO> aVenir(Integer jours, Long regionId, Long agentId) {
         LocalDate aujourdhui = aujourdhui();
         LocalDate horizon = aujourdhui.plusDays(jours == null || jours < 1 ? alerteJours() : jours);
         List<FinDroitDTO> resultat = new ArrayList<>();
         // Programmees, y compris celles dont la date est passee sans traitement (serveur arrete).
-        List<FinDroit> programmees =
-            agentId == null
-                ? finDroitRepository.findByEtatAndDateEffetLessThanEqualOrderByDateEffetAsc(EtatFinDroit.PROGRAMMEE, horizon)
-                : finDroitRepository.findByAgentIdAndEtatAndDateEffetLessThanEqualOrderByDateEffetAsc(
-                      agentId,
-                      EtatFinDroit.PROGRAMMEE,
-                      horizon
-                  );
-        programmees.forEach(f -> resultat.add(versDto(f)));
+        finDroitRepository
+            .findByEtatAndDateEffetLessThanEqualOrderByDateEffetAsc(EtatFinDroit.PROGRAMMEE, horizon)
+            .stream()
+            .filter(f -> dansLePerimetre(f.getAgent(), regionId, agentId))
+            .forEach(f -> resultat.add(versDto(f)));
 
         int age = ageLimite();
         for (AyantDroit enfant : ayantDroitRepository.findEnfantsCouvertsNesEntre(
@@ -382,7 +390,7 @@ public class FinDroitService {
             horizon.minusYears(age),
             StatutAyantDroit.ACTIF
         )) {
-            if (agentId != null && (enfant.getAgent() == null || !agentId.equals(enfant.getAgent().getId()))) {
+            if (!dansLePerimetre(enfant.getAgent(), regionId, agentId)) {
                 continue;
             }
             boolean dejaProgrammee = resultat.stream().anyMatch(f -> enfant.getId().equals(f.ayantDroitId()));

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        Le profil « Agent de Saisie » fait tout le travail courant sauf verifier et valider, et
+        n'administre ni comptes, ni profils, ni habilitations, ni referentiels.
+
+        Au demarrage, l'application ne recompose jamais un profil existant, et n'ajoute aux comptes
+        que les droits manquants : elle n'en retire aucun. Ce changeset recompose donc une fois le
+        profil, puis aligne les droits des comptes qui le portent. Meme liste que InitData.
+
+        Sur une base neuve le profil n'existe pas encore : rien n'est touche, InitData le pose
+        ensuite avec la meme liste.
+    -->
+    <changeSet id="20261220110000-1" author="jhipster">
+        <sql>
+            DELETE FROM rel_profil__authority
+             WHERE profil_id IN (SELECT id FROM profil WHERE nom = 'Agent de Saisie');
+
+            INSERT INTO rel_profil__authority (profil_id, authority_name)
+            SELECT p.id, a.name
+              FROM profil p
+              JOIN jhi_authority a ON a.name IN (
+                   'ROLE_USER',
+                   'ROLE_BOITE_CONSULTER', 'ROLE_TACHE_CONSULTER', 'ROLE_NOTIFICATION_CONSULTER',
+                   'ROLE_NOTIFICATION_MARQUER_LUE', 'ROLE_HISTORIQUE_CONSULTER',
+                   'ROLE_AGENT_CONSULTER', 'ROLE_AGENT_CREER', 'ROLE_AGENT_MODIFIER', 'ROLE_AGENT_SUPPRIMER',
+                   'ROLE_AGENT_CHANGER_STATUT', 'ROLE_AGENT_EXPORTER',
+                   'ROLE_AYANT_DROIT_CONSULTER', 'ROLE_AYANT_DROIT_CREER', 'ROLE_AYANT_DROIT_MODIFIER',
+                   'ROLE_AYANT_DROIT_SUPPRIMER', 'ROLE_AYANT_DROIT_CHANGER_STATUT', 'ROLE_AYANT_DROIT_EXPORTER',
+                   'ROLE_CARTE_CONSULTER', 'ROLE_CARTE_CREER', 'ROLE_CARTE_MODIFIER', 'ROLE_CARTE_SUPPRIMER',
+                   'ROLE_CARTE_IMPRIMER',
+                   'ROLE_REFERENTIEL_CONSULTER',
+                   'ROLE_DEMANDE_CONSULTER', 'ROLE_DEMANDE_CREER', 'ROLE_DEMANDE_MODIFIER', 'ROLE_DEMANDE_SUPPRIMER',
+                   'ROLE_DEMANDE_SOUMETTRE', 'ROLE_DEMANDE_RESOUMETTRE', 'ROLE_DEMANDE_ANNULER',
+                   'ROLE_DEMANDE_IMPRIMER', 'ROLE_DEMANDE_NOTIFIER', 'ROLE_DEMANDE_EXPORTER',
+                   'ROLE_PIECE_CONSULTER', 'ROLE_PIECE_AJOUTER', 'ROLE_PIECE_MODIFIER', 'ROLE_PIECE_SUPPRIMER',
+                   'ROLE_TACHE_PRENDRE_EN_CHARGE', 'ROLE_TACHE_RELACHER', 'ROLE_TACHE_CLOTURER'
+              )
+             WHERE p.nom = 'Agent de Saisie';
+
+            UPDATE profil
+               SET description = 'Fait tout le travail courant - beneficiaires, cartes, demandes, pieces, taches - sauf verifier et valider. N''administre ni comptes, ni profils, ni habilitations, ni referentiels.'
+             WHERE nom = 'Agent de Saisie';
+
+            DELETE FROM jhi_user_authority
+             WHERE user_id IN (SELECT u.id FROM jhi_user u JOIN profil p ON p.id = u.profil_id WHERE p.nom = 'Agent de Saisie');
+
+            INSERT INTO jhi_user_authority (user_id, authority_name)
+            SELECT u.id, pa.authority_name
+              FROM jhi_user u
+              JOIN profil p ON p.id = u.profil_id
+              JOIN rel_profil__authority pa ON pa.profil_id = p.id
+             WHERE p.nom = 'Agent de Saisie';
+        </sql>
+    </changeSet>
+</databaseChangeLog>

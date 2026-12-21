@@ -18,7 +18,7 @@ import { LayoutService } from 'app/layouts/layout.service';
 import { ClocheNotifications } from 'app/layouts/notifications/cloche-notifications';
 import { ProfileService } from 'app/layouts/profiles/profile.service';
 import { LoginService } from 'app/login/login.service';
-import { HasAnyAuthorityDirective, voitReferentiel } from 'app/shared/auth';
+import { HasAnyAuthorityDirective, voitBeneficiaires, voitReferentiel } from 'app/shared/auth';
 import { FindLanguageFromKeyPipe, TranslateDirective } from 'app/shared/language';
 
 import ActiveMenuDirective from './active-menu.directive';
@@ -83,6 +83,7 @@ export default class Navbar implements OnInit {
   /** Le groupe « Référentiel » du menu suit la même règle que l'accès à ses écrans. */
   // eslint-disable-next-line @typescript-eslint/member-ordering
   readonly voitReferentiel = computed(() => voitReferentiel(this.accountService));
+  readonly voitBeneficiaires = computed(() => voitBeneficiaires(this.accountService));
 
   private readonly loginService = inject(LoginService);
   private readonly translateService = inject(TranslateService);

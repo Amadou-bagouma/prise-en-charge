@@ -31,7 +31,7 @@ type NewUserManagementFormRawValue = FormValueOf<NewUserManagement>;
 
 type UserManagementFormDefaults = Pick<
   NewUserManagement,
-  'login' | 'activated' | 'langKey' | 'createdDate' | 'lastModifiedDate' | 'profil' | 'agent'
+  'login' | 'activated' | 'langKey' | 'createdDate' | 'lastModifiedDate' | 'profil' | 'agent' | 'region'
 >;
 
 type UserManagementFormGroupContent = {
@@ -51,6 +51,7 @@ type UserManagementFormGroupContent = {
   lastModifiedDate: FormControl<UserManagementFormRawValue['lastModifiedDate']>;
   profil: FormControl<UserManagementFormRawValue['profil']>;
   agent: FormControl<UserManagementFormRawValue['agent']>;
+  region: FormControl<UserManagementFormRawValue['region']>;
 };
 
 export type UserManagementFormGroup = FormGroup<UserManagementFormGroupContent>;
@@ -101,6 +102,9 @@ export class UserManagementFormService {
       // Facultatif : la plupart des comptes sont ceux du personnel administratif, qui instruit
       // les dossiers des autres sans etre lui-meme beneficiaire.
       agent: new FormControl(userManagementRawValue.agent ?? null),
+      // Obligatoire sauf pour un administrateur, et reprise de l'agent quand il y en a un : la
+      // règle dépend de deux autres champs, c'est l'écran qui la porte (voir UserManagementUpdate).
+      region: new FormControl(userManagementRawValue.region ?? null),
     });
   }
 
@@ -126,6 +130,7 @@ export class UserManagementFormService {
       lastModifiedDate: currentTime,
       profil: null,
       agent: null,
+      region: null,
     };
   }
 
@@ -148,6 +153,7 @@ export class UserManagementFormService {
       lastModifiedDate: userManagement.lastModifiedDate ? userManagement.lastModifiedDate.format(DATE_TIME_FORMAT) : undefined,
       profil: userManagement.profil ?? null,
       agent: userManagement.agent ?? null,
+      region: userManagement.region ?? null,
     };
   }
 }

@@ -5,8 +5,10 @@ import com.mycompany.myapp.security.ActionsConstants;
 import com.mycompany.myapp.security.AuthoritiesConstants;
 import com.mycompany.myapp.service.EtablissementSanteQueryService;
 import com.mycompany.myapp.service.EtablissementSanteService;
+import com.mycompany.myapp.service.PerimetreAgent;
 import com.mycompany.myapp.service.criteria.EtablissementSanteCriteria;
 import com.mycompany.myapp.service.dto.EtablissementSanteDTO;
+import com.mycompany.myapp.service.dto.RegionDTO;
 import com.mycompany.myapp.web.rest.errors.BadRequestAlertException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -22,9 +24,11 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import tech.jhipster.service.filter.LongFilter;
 import tech.jhipster.web.util.HeaderUtil;
 import tech.jhipster.web.util.PaginationUtil;
 import tech.jhipster.web.util.ResponseUtil;
@@ -49,11 +53,16 @@ public class EtablissementSanteResource {
 
     private final EtablissementSanteQueryService etablissementSanteQueryService;
 
+    /** Chaque region ne voit et ne gere que ses etablissements ; l'administration les voit tous. */
+    private final PerimetreAgent perimetreAgent;
+
     public EtablissementSanteResource(
         EtablissementSanteService etablissementSanteService,
         EtablissementSanteRepository etablissementSanteRepository,
-        EtablissementSanteQueryService etablissementSanteQueryService
+        EtablissementSanteQueryService etablissementSanteQueryService,
+        PerimetreAgent perimetreAgent
     ) {
+        this.perimetreAgent = perimetreAgent;
         this.etablissementSanteService = etablissementSanteService;
         this.etablissementSanteRepository = etablissementSanteRepository;
         this.etablissementSanteQueryService = etablissementSanteQueryService;
@@ -82,6 +91,7 @@ public class EtablissementSanteResource {
         if (etablissementSanteDTO.getId() != null) {
             throw new BadRequestAlertException("A new etablissementSante cannot already have an ID", ENTITY_NAME, "idexists");
         }
+        rattacherALaRegion(etablissementSanteDTO);
         etablissementSanteDTO = etablissementSanteService.save(etablissementSanteDTO);
         return ResponseEntity.created(new URI("/api/etablissement-santes/" + etablissementSanteDTO.getId()))
             .headers(HeaderUtil.createEntityCreationAlert(applicationName, true, ENTITY_NAME, etablissementSanteDTO.getId().toString()))
@@ -116,6 +126,8 @@ public class EtablissementSanteResource {
             throw new BadRequestAlertException("Entity not found", ENTITY_NAME, "idnotfound");
         }
 
+        perimetreAgent.exigerEtablissementDansLaRegion(id);
+        rattacherALaRegion(etablissementSanteDTO);
         etablissementSanteDTO = etablissementSanteService.update(etablissementSanteDTO);
         return ResponseEntity.ok()
             .headers(HeaderUtil.createEntityUpdateAlert(applicationName, true, ENTITY_NAME, etablissementSanteDTO.getId().toString()))
@@ -151,6 +163,10 @@ public class EtablissementSanteResource {
             throw new BadRequestAlertException("Entity not found", ENTITY_NAME, "idnotfound");
         }
 
+        perimetreAgent.exigerEtablissementDansLaRegion(id);
+        if (etablissementSanteDTO.getRegion() != null) {
+            rattacherALaRegion(etablissementSanteDTO);
+        }
         Optional<EtablissementSanteDTO> result = etablissementSanteService.partialUpdate(etablissementSanteDTO);
 
         return ResponseUtil.wrapOrNotFound(
@@ -173,6 +189,7 @@ public class EtablissementSanteResource {
         @org.springdoc.core.annotations.ParameterObject Pageable pageable
     ) {
         LOG.debug("REST request to get EtablissementSantes by criteria: {}", criteria);
+        bornerALaRegion(criteria);
 
         Page<EtablissementSanteDTO> page = etablissementSanteQueryService.findByCriteria(criteria, pageable);
         HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), page);
@@ -189,6 +206,7 @@ public class EtablissementSanteResource {
     @PreAuthorize("hasAnyAuthority('" + ActionsConstants.REFERENTIEL_CONSULTER + "', '" + AuthoritiesConstants.ADMIN + "')")
     public ResponseEntity<Long> countEtablissementSantes(EtablissementSanteCriteria criteria) {
         LOG.debug("REST request to count EtablissementSantes by criteria: {}", criteria);
+        bornerALaRegion(criteria);
         return ResponseEntity.ok().body(etablissementSanteQueryService.countByCriteria(criteria));
     }
 
@@ -202,6 +220,7 @@ public class EtablissementSanteResource {
     @PreAuthorize("hasAnyAuthority('" + ActionsConstants.REFERENTIEL_CONSULTER + "', '" + AuthoritiesConstants.ADMIN + "')")
     public ResponseEntity<EtablissementSanteDTO> getEtablissementSante(@PathVariable("id") Long id) {
         LOG.debug("REST request to get EtablissementSante : {}", id);
+        perimetreAgent.exigerEtablissementDansLaRegion(id);
         Optional<EtablissementSanteDTO> etablissementSanteDTO = etablissementSanteService.findOne(id);
         return ResponseUtil.wrapOrNotFound(etablissementSanteDTO);
     }
@@ -216,9 +235,42 @@ public class EtablissementSanteResource {
     @PreAuthorize("hasAnyAuthority('" + ActionsConstants.REFERENTIEL_SUPPRIMER + "', '" + AuthoritiesConstants.ADMIN + "')")
     public ResponseEntity<Void> deleteEtablissementSante(@PathVariable("id") Long id) {
         LOG.debug("REST request to delete EtablissementSante : {}", id);
+        perimetreAgent.exigerEtablissementDansLaRegion(id);
         etablissementSanteService.delete(id);
         return ResponseEntity.noContent()
             .headers(HeaderUtil.createEntityDeletionAlert(applicationName, true, ENTITY_NAME, id.toString()))
             .build();
+    }
+
+    /** Hors administration, la liste ne garde que les etablissements de la region du compte. */
+    private void bornerALaRegion(EtablissementSanteCriteria criteria) {
+        perimetreAgent.regionDesEtablissements().ifPresent(region -> {
+            LongFilter filtre = new LongFilter();
+            filtre.setEquals(region);
+            criteria.setRegionId(filtre);
+        });
+    }
+
+    /**
+     * Fixe la region d'un etablissement cree ou modifie.
+     *
+     * <p>Un compte regional ne cree et ne modifie que dans sa region : la sienne est posee
+     * d'office, et toute autre est refusee - deplacer un etablissement le ferait sortir de son
+     * perimetre. L'administration choisit librement, et doit choisir : un etablissement sans
+     * region ne serait visible de personne d'autre qu'elle.
+     */
+    private void rattacherALaRegion(EtablissementSanteDTO etablissement) {
+        Optional<Long> regionDuCompte = perimetreAgent.regionDesEtablissements();
+        Long regionDemandee = etablissement.getRegion() == null ? null : etablissement.getRegion().getId();
+        if (regionDuCompte.isPresent()) {
+            if (regionDemandee != null && !regionDemandee.equals(regionDuCompte.orElseThrow())) {
+                throw new AccessDeniedException("Un etablissement ne se rattache qu'a la region du compte");
+            }
+            RegionDTO region = new RegionDTO();
+            region.setId(regionDuCompte.orElseThrow());
+            etablissement.setRegion(region);
+        } else if (regionDemandee == null) {
+            throw new BadRequestAlertException("La region de l'etablissement est obligatoire", ENTITY_NAME, "region.etablissement");
+        }
     }
 }

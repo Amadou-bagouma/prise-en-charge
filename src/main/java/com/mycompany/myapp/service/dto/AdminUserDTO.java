@@ -4,6 +4,7 @@ import com.mycompany.myapp.config.Constants;
 import com.mycompany.myapp.domain.Agent;
 import com.mycompany.myapp.domain.Authority;
 import com.mycompany.myapp.domain.Profil;
+import com.mycompany.myapp.domain.Region;
 import com.mycompany.myapp.domain.User;
 import jakarta.validation.constraints.*;
 import java.io.Serial;
@@ -79,6 +80,14 @@ public class AdminUserDTO implements Serializable {
      */
     private AgentDTO agent;
 
+    /**
+     * La region du compte, qui borne ce qu'il voit - voir {@code PerimetreAgent}.
+     *
+     * <p>Obligatoire sauf pour un administrateur. Pour un compte rattache a un agent, celle que
+     * l'on envoie est ignoree : c'est la region de la direction de l'agent qui s'applique.
+     */
+    private RegionDTO region;
+
     private boolean mustChangePassword = false;
 
     @Size(min = 2, max = 10)
@@ -117,6 +126,17 @@ public class AdminUserDTO implements Serializable {
         this.authorities = user.getAuthorities().stream().map(Authority::getName).collect(Collectors.toSet());
         this.profil = toProfilDTO(user.getProfil());
         this.agent = toAgentDTO(user.getAgent());
+        this.region = toRegionDTO(user.getRegion());
+    }
+
+    private static RegionDTO toRegionDTO(Region region) {
+        if (region == null) {
+            return null;
+        }
+        RegionDTO dto = new RegionDTO();
+        dto.setId(region.getId());
+        dto.setNom(region.getNom());
+        return dto;
     }
 
     /**
@@ -300,6 +320,14 @@ public class AdminUserDTO implements Serializable {
 
     public void setAgent(AgentDTO agent) {
         this.agent = agent;
+    }
+
+    public RegionDTO getRegion() {
+        return region;
+    }
+
+    public void setRegion(RegionDTO region) {
+        this.region = region;
     }
 
     // prettier-ignore

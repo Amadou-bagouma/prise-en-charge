@@ -104,7 +104,14 @@ public class AyantDroitQueryService extends QueryService<AyantDroit> {
                     buildStringSpecification(criteria.getPrenom(), AyantDroit_.prenom),
                     buildRangeSpecification(criteria.getDateNaissance(), AyantDroit_.dateNaissance),
                     buildSpecification(criteria.getLien(), AyantDroit_.lien),
-                    buildSpecification(criteria.getAgentId(), root -> root.join(AyantDroit_.agent, JoinType.LEFT).get(Agent_.id))
+                    buildSpecification(criteria.getAgentId(), root -> root.join(AyantDroit_.agent, JoinType.LEFT).get(Agent_.id)),
+                    buildSpecification(criteria.getRegionId(), root ->
+                        root
+                            .join(AyantDroit_.agent, JoinType.LEFT)
+                            .join(Agent_.direction, JoinType.LEFT)
+                            .join(Direction_.region, JoinType.LEFT)
+                            .get(Region_.id)
+                    )
                 )
             );
         }

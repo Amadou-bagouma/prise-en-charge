@@ -111,7 +111,10 @@ public class AgentQueryService extends QueryService<Agent> {
                     buildStringSpecification(criteria.getTelephone(), Agent_.telephone),
                     buildSpecification(criteria.getFonctionId(), root -> root.join(Agent_.fonction, JoinType.LEFT).get(Fonction_.id)),
                     buildSpecification(criteria.getDirectionId(), root -> root.join(Agent_.direction, JoinType.LEFT).get(Direction_.id)),
-                    buildSpecification(criteria.getGestionId(), root -> root.join(Agent_.gestion, JoinType.LEFT).get(Gestion_.id))
+                    buildSpecification(criteria.getGestionId(), root -> root.join(Agent_.gestion, JoinType.LEFT).get(Gestion_.id)),
+                    buildSpecification(criteria.getRegionId(), root ->
+                        root.join(Agent_.direction, JoinType.LEFT).join(Direction_.region, JoinType.LEFT).get(Region_.id)
+                    )
                 )
             );
         }

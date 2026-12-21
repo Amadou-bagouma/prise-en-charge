@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        Deux reglages de profils, appliques au profil et aux comptes qui le portent - l'application
+        ne retire jamais un droit au demarrage. Memes listes que InitData.
+
+        1. Le Gestionnaire peut annuler une demande (pas la supprimer).
+        2. L'Agent de Saisie tient les beneficiaires seulement : ni demandes, ni pieces, ni taches,
+           ni boite de reception, ni historique.
+    -->
+    <changeSet id="20261220160000-1" author="jhipster">
+        <sql>
+            INSERT INTO rel_profil__authority (profil_id, authority_name)
+            SELECT p.id, 'ROLE_DEMANDE_ANNULER'
+              FROM profil p
+             WHERE p.nom = 'Gestionnaire'
+               AND EXISTS (SELECT 1 FROM jhi_authority WHERE name = 'ROLE_DEMANDE_ANNULER')
+               AND NOT EXISTS (SELECT 1 FROM rel_profil__authority pa WHERE pa.profil_id = p.id AND pa.authority_name = 'ROLE_DEMANDE_ANNULER');
+
+            INSERT INTO jhi_user_authority (user_id, authority_name)
+            SELECT u.id, 'ROLE_DEMANDE_ANNULER'
+              FROM jhi_user u
+              JOIN profil p ON p.id = u.profil_id
+             WHERE p.nom = 'Gestionnaire'
+               AND EXISTS (SELECT 1 FROM jhi_authority WHERE name = 'ROLE_DEMANDE_ANNULER')
+               AND NOT EXISTS (SELECT 1 FROM jhi_user_authority ua WHERE ua.user_id = u.id AND ua.authority_name = 'ROLE_DEMANDE_ANNULER');
+
+            UPDATE profil
+               SET description = 'Fait et soumet les demandes de prise en charge, et suit leur circuit. Profil par defaut. N''a acces ni aux beneficiaires, ni aux referentiels, ni aux profils. Peut annuler une demande, pas la supprimer.'
+             WHERE nom = 'Gestionnaire';
+
+            DELETE FROM rel_profil__authority
+             WHERE profil_id IN (SELECT id FROM profil WHERE nom = 'Agent de Saisie')
+               AND (authority_name LIKE 'ROLE\_DEMANDE\_%' ESCAPE '\'
+                    OR authority_name LIKE 'ROLE\_PIECE\_%' ESCAPE '\'
+                    OR authority_name LIKE 'ROLE\_TACHE\_%' ESCAPE '\'
+                    OR authority_name IN ('ROLE_BOITE_CONSULTER', 'ROLE_HISTORIQUE_CONSULTER'));
+
+            DELETE FROM jhi_user_authority
+             WHERE user_id IN (SELECT u.id FROM jhi_user u JOIN profil p ON p.id = u.profil_id WHERE p.nom = 'Agent de Saisie')
+               AND (authority_name LIKE 'ROLE\_DEMANDE\_%' ESCAPE '\'
+                    OR authority_name LIKE 'ROLE\_PIECE\_%' ESCAPE '\'
+                    OR authority_name LIKE 'ROLE\_TACHE\_%' ESCAPE '\'
+                    OR authority_name IN ('ROLE_BOITE_CONSULTER', 'ROLE_HISTORIQUE_CONSULTER'));
+
+            UPDATE profil
+               SET description = 'Tient les beneficiaires : agents, ayants droit et cartes. Ne fait ni demandes, ni pieces, ni taches, et n''a ni boite de reception, ni historique, ni acces a l''administration.'
+             WHERE nom = 'Agent de Saisie';
+        </sql>
+    </changeSet>
+</databaseChangeLog>

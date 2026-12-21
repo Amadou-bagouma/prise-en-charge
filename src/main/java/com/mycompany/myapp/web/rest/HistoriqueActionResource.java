@@ -6,6 +6,7 @@ import com.mycompany.myapp.security.AuthoritiesConstants;
 import com.mycompany.myapp.service.DemandePriseEnChargeService;
 import com.mycompany.myapp.service.HistoriqueActionQueryService;
 import com.mycompany.myapp.service.HistoriqueActionService;
+import com.mycompany.myapp.service.JournalActions;
 import com.mycompany.myapp.service.PerimetreAgent;
 import com.mycompany.myapp.service.criteria.HistoriqueActionCriteria;
 import com.mycompany.myapp.service.dto.DemandePriseEnChargeDTO;
@@ -208,10 +209,20 @@ public class HistoriqueActionResource {
      * critere ne sait pas exprimer. Le refus dit ce qui manque.
      */
     private void exigerJournalDansLePerimetre(HistoriqueActionCriteria criteria) {
+        Long demandeId = criteria.getDemandeId() == null ? null : criteria.getDemandeId().getEquals();
         if (!perimetreAgent.estBorne()) {
+            // Hors administration, le journal ne montre que ce qui releve de la region du compte.
+            perimetreAgent.filtreRegion().ifPresent(criteria::setRegionId);
+            // Le journal d'un dossier suit la regle du dossier : il ne s'ouvre que dans sa region.
+            if (demandeId != null && perimetreAgent.regionDuCompteCourant().isPresent()) {
+                demandePriseEnChargeService
+                    .findOne(demandeId)
+                    .ifPresent(dossier ->
+                        perimetreAgent.exigerDansLaRegion(dossier.getAgent() == null ? null : dossier.getAgent().getId())
+                    );
+            }
             return;
         }
-        Long demandeId = criteria.getDemandeId() == null ? null : criteria.getDemandeId().getEquals();
         if (demandeId == null) {
             throw new AccessDeniedException("Le journal ne se consulte que dossier par dossier");
         }
@@ -219,6 +230,28 @@ public class HistoriqueActionResource {
             .findOne(demandeId)
             .orElseThrow(() -> new AccessDeniedException("Ce dossier ne releve pas de votre espace personnel"));
         perimetreAgent.exigerDansLePerimetre(dossier.getAgent() == null ? null : dossier.getAgent().getId());
+    }
+
+    /**
+     * Une action ouverte par son identifiant suit la meme regle que la liste : son dossier, ou le
+     * beneficiaire qu'elle vise, doit relever de la region du compte. Une action qui ne vise ni
+     * l'un ni l'autre releve de l'administration.
+     */
+    private void exigerActionDansLaRegion(HistoriqueActionDTO action) {
+        if (perimetreAgent.regionDuCompteCourant().isEmpty()) {
+            return;
+        }
+        if (action.getDemande() != null && action.getDemande().getId() != null) {
+            demandePriseEnChargeService
+                .findOne(action.getDemande().getId())
+                .ifPresent(dossier -> perimetreAgent.exigerDansLaRegion(dossier.getAgent() == null ? null : dossier.getAgent().getId()));
+        } else if (JournalActions.CIBLE_AGENT.equals(action.getCibleType())) {
+            perimetreAgent.exigerDansLaRegion(action.getCibleId());
+        } else if (JournalActions.CIBLE_AYANT_DROIT.equals(action.getCibleType())) {
+            perimetreAgent.exigerAyantDroitDansLaRegion(action.getCibleId());
+        } else {
+            throw new AccessDeniedException("Cette action releve de l'administration");
+        }
     }
 
     /**
@@ -232,12 +265,17 @@ public class HistoriqueActionResource {
     public ResponseEntity<HistoriqueActionDTO> getHistoriqueAction(@PathVariable("id") Long id) {
         LOG.debug("REST request to get HistoriqueAction : {}", id);
         Optional<HistoriqueActionDTO> historiqueActionDTO = historiqueActionService.findOne(id);
-        if (perimetreAgent.estBorne() && historiqueActionDTO.isPresent()) {
+        if (historiqueActionDTO.isPresent()) {
             HistoriqueActionDTO action = historiqueActionDTO.orElseThrow();
-            Long demandeId = action.getDemande() == null ? null : action.getDemande().getId();
-            HistoriqueActionCriteria criteria = new HistoriqueActionCriteria();
-            criteria.demandeId().setEquals(demandeId);
-            exigerJournalDansLePerimetre(criteria);
+            if (perimetreAgent.estBorne()) {
+                // Un agent borne n'ouvre que le journal de ses propres dossiers.
+                Long demandeId = action.getDemande() == null ? null : action.getDemande().getId();
+                HistoriqueActionCriteria criteria = new HistoriqueActionCriteria();
+                criteria.demandeId().setEquals(demandeId);
+                exigerJournalDansLePerimetre(criteria);
+            } else {
+                exigerActionDansLaRegion(action);
+            }
         }
         return ResponseUtil.wrapOrNotFound(historiqueActionDTO);
     }

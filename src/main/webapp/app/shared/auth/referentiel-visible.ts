@@ -8,11 +8,12 @@ import { Action } from 'app/shared/jhipster/actions.constants';
 import { Authority } from 'app/shared/jhipster/constants';
 
 /**
- * Vrai pour qui tient le référentiel, ou instruit des dossiers.
+ * Vrai pour qui tient le référentiel, ou contrôle des dossiers (vérification, validations).
  *
- * Un compte sans boîte de réception — l'agent, l'agent de saisie prod — ne lit le référentiel
- * que pour remplir les listes de ses formulaires : il garde ce droit de lecture côté serveur,
- * mais ni le menu, ni les écrans du référentiel ne lui sont ouverts.
+ * Les autres — l'agent, la saisie, le gestionnaire — ne lisent le référentiel que pour remplir
+ * les listes de leurs formulaires (établissement, type de soin) : ils gardent ce droit de
+ * lecture côté serveur, mais ni le menu, ni les écrans du référentiel ne leur sont ouverts.
+ * Avoir une boîte de réception ne suffit plus : la saisie et le gestionnaire en ont une.
  */
 export function voitReferentiel(accountService: AccountService): boolean {
   if (
@@ -20,7 +21,10 @@ export function voitReferentiel(accountService: AccountService): boolean {
   ) {
     return true;
   }
-  return accountService.hasAnyAuthority(Action.BOITE_CONSULTER) && !accountService.hasAnyAuthority(Action.ESPACE_AGENT);
+  return (
+    accountService.hasAnyAuthority([Action.DEMANDE_VERIFIER, Action.DEMANDE_VALIDER_INFIRMERIE, Action.DEMANDE_VALIDER_DRH]) &&
+    !accountService.hasAnyAuthority(Action.ESPACE_AGENT)
+  );
 }
 
 /**

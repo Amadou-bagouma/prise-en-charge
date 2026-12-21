@@ -52,4 +52,25 @@ public interface FinDroitRepository extends JpaRepository<FinDroit, Long> {
 
     @EntityGraph(attributePaths = { "agent", "ayantDroit" })
     Optional<FinDroit> findOneById(Long id);
+
+    /**
+     * Les fins de droit dont l'agent releve d'une direction de cette region.
+     *
+     * <p>Une fin de droit porte toujours son agent, y compris quand elle vise un ayant droit :
+     * c'est donc sa region qui decide. Un agent sans direction n'est d'aucune region.
+     */
+    @EntityGraph(attributePaths = { "agent", "ayantDroit" })
+    @Query(
+        value = "select f from FinDroit f where (:etat is null or f.etat = :etat) and f.agent.direction.region.id = :regionId",
+        countQuery = "select count(f) from FinDroit f where (:etat is null or f.etat = :etat) and f.agent.direction.region.id = :regionId"
+    )
+    Page<FinDroit> findDansLaRegion(@Param("etat") EtatFinDroit etat, @Param("regionId") Long regionId, Pageable pageable);
+
+    /** Les fins de droit d'une famille : celles de l'agent et de ses ayants droit. */
+    @EntityGraph(attributePaths = { "agent", "ayantDroit" })
+    @Query(
+        value = "select f from FinDroit f where (:etat is null or f.etat = :etat) and f.agent.id = :agentId",
+        countQuery = "select count(f) from FinDroit f where (:etat is null or f.etat = :etat) and f.agent.id = :agentId"
+    )
+    Page<FinDroit> findDeLaFamille(@Param("etat") EtatFinDroit etat, @Param("agentId") Long agentId, Pageable pageable);
 }

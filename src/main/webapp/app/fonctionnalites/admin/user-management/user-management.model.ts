@@ -3,6 +3,7 @@ import dayjs from 'dayjs/esm';
 import { LANGUAGES } from 'app/config';
 import { IAgent } from 'app/fonctionnalites/agent/agent.model';
 import { IProfil } from 'app/fonctionnalites/profil/profil.model';
+import { IRegion } from 'app/fonctionnalites/region/region.model';
 
 export interface IUserManagement {
   id?: number | null;
@@ -35,6 +36,13 @@ export interface IUserManagement {
    * personnel montre — le serveur borne alors les listes à ce seul agent.
    */
   agent?: Pick<IAgent, 'id' | 'matricule' | 'nom' | 'prenom'> | null;
+  /**
+   * La région du compte : le serveur borne ce qu'il voit aux agents des directions de cette région.
+   *
+   * Obligatoire sauf pour un administrateur, dont la portée est nationale. Pour un compte rattaché
+   * à un agent, le serveur la reprend de la direction de l'agent.
+   */
+  region?: Pick<IRegion, 'id' | 'nom'> | null;
 }
 
 export type NewUserManagement = Omit<IUserManagement, 'login'> & { login: null };

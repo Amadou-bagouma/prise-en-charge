@@ -1,11 +1,15 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { ReactiveFormsModule } from '@angular/forms';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { Observable, finalize } from 'rxjs';
 
+import { AccountService } from 'app/core/auth';
+import { IRegion } from 'app/fonctionnalites/region/region.model';
+import { RegionService } from 'app/fonctionnalites/region/service/region.service';
 import { AlertError } from 'app/shared/alert';
+import { Authority } from 'app/shared/jhipster/constants';
 import { ConfirmService } from 'app/shared/confirm';
 import { TranslateDirective } from 'app/shared/language';
 import { IEtablissementSante } from '../etablissement-sante.model';
@@ -26,6 +30,18 @@ export class EtablissementSanteUpdate implements OnInit {
   protected etablissementSanteFormService = inject(EtablissementSanteFormService);
   protected activatedRoute = inject(ActivatedRoute);
   protected readonly confirmService = inject(ConfirmService);
+  protected readonly regionService = inject(RegionService);
+  private readonly accountService = inject(AccountService);
+
+  /**
+   * L'administration choisit la région de l'établissement. Tout autre compte ne gère que ceux de
+   * sa région : le serveur la pose d'office, l'écran se contente de la nommer.
+   */
+  readonly estAdministrateur = computed(() => this.accountService.hasAnyAuthority(Authority.ADMIN));
+  readonly regionDuCompte = computed(() => this.accountService.account()?.region?.nom ?? null);
+  readonly regions = signal<IRegion[]>([]);
+
+  compareRegion = (o1: IRegion | null, o2: IRegion | null): boolean => this.regionService.compareRegion(o1, o2);
 
   // eslint-disable-next-line @typescript-eslint/member-ordering
   editForm: EtablissementSanteFormGroup = this.etablissementSanteFormService.createEtablissementSanteFormGroup();
@@ -35,6 +51,12 @@ export class EtablissementSanteUpdate implements OnInit {
       this.etablissementSante = etablissementSante;
       if (etablissementSante) {
         this.updateForm(etablissementSante);
+      }
+      if (this.estAdministrateur()) {
+        // Sans région, l'établissement ne serait visible de personne d'autre que l'administration.
+        this.editForm.controls.region.addValidators(Validators.required);
+        this.editForm.controls.region.updateValueAndValidity();
+        this.chargerRegions();
       }
     });
   }
@@ -77,6 +99,12 @@ export class EtablissementSanteUpdate implements OnInit {
 
   protected onSaveFinalize(): void {
     this.isSaving.set(false);
+  }
+
+  private chargerRegions(): void {
+    this.regionService.query({ size: 100, sort: ['nom,asc'] }).subscribe(res => {
+      this.regions.set(this.regionService.addRegionToCollectionIfMissing<IRegion>(res.body ?? [], this.etablissementSante?.region));
+    });
   }
 
   protected updateForm(etablissementSante: IEtablissementSante): void {

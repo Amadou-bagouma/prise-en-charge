@@ -12,7 +12,8 @@ import { combineLatest, filter, map, tap } from 'rxjs';
 
 import { DEFAULT_SORT_DATA, ITEMS_PER_PAGE, ITEM_DELETED_EVENT, PAGE_HEADER, SORT, TOTAL_COUNT_RESPONSE_HEADER } from 'app/config';
 import { Alert, AlertError } from 'app/shared/alert';
-import { HasAnyAuthorityDirective } from 'app/shared/auth';
+import { AccountService } from 'app/core/auth';
+import { HasAnyAuthorityDirective, voitBeneficiaires } from 'app/shared/auth';
 import { Filter, FilterOption, FilterOptions, IFilterOption, IFilterOptions } from 'app/shared/filter';
 import { Authority } from 'app/shared/jhipster/constants';
 import { TranslateDirective } from 'app/shared/language';
@@ -45,6 +46,10 @@ import { TableauExportService } from 'app/shared/export/tableau-export.service';
 export class DemandePriseEnCharge {
   readonly peutExporter = computed(() => this.accountService.hasAnyAuthority([Action.DEMANDE_EXPORTER, Authority.ADMIN]));
   protected readonly Authority = Authority;
+
+  /** Sans accès au module Bénéficiaires, l'assuré se lit sans mener à sa fiche. */
+  readonly voitBeneficiaires = computed(() => voitBeneficiaires(this.accountService));
+  private readonly accountService = inject(AccountService);
 
   readonly demandePriseEnCharges = signal<IDemandePriseEnCharge[]>([]);
 
@@ -282,7 +287,9 @@ export class DemandePriseEnCharge {
       page: pageToLoad - 1,
       size: this.itemsPerPage(),
       eagerload: true,
-      sort: this.sortService.buildSortParam(this.sortState()),
+      // L'identifiant départage les dossiers d'un même matricule : sans lui, l'ordre entre pages
+      // n'est pas garanti et un dossier pourrait apparaître deux fois ou pas du tout.
+      sort: this.sortService.buildSortParam(this.sortState(), 'id'),
     };
     for (const filterOption of this.filters.filterOptions) {
       queryObject[filterOption.name] = filterOption.values;

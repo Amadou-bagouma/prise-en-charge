@@ -116,7 +116,7 @@
         <section class="pec-panneau">
           <div class="pec-panneau__tete">
             <span class="pec-panneau__titre" jhiTranslate="peccnssApp.demandePriseEnCharge.pieces.titre">Pièces justificatives</span>
-            @if (canSaisir() && piecesModifiables()) {
+            @if (canSaisir()) {
               <button type="button" (click)="ajouterPiece()" class="pec-btn pec-btn--primaire pec-btn--sm" data-cy="ajouterPiece">
                 <fa-icon class="pec-btn__ico" icon="plus" />
                 <span jhiTranslate="peccnssApp.demandePriseEnCharge.pieces.ajouter">Joindre une pièce</span>
@@ -130,7 +130,7 @@
                 qu'il a déjà utilisé sur un autre dossier et croit à un défaut de l'écran.
               -->
               <p class="pec-muted" data-cy="piecesVerrouillees">
-                Le dossier n'est plus en saisie : ses pièces ne peuvent plus être modifiées.
+                Le dossier n'est plus en saisie : vous pouvez joindre une pièce, mais plus modifier ni supprimer celles qui y sont déjà.
               </p>
             }
             @if (chargementPieces()) {
@@ -356,7 +356,7 @@
               <dt jhiTranslate="peccnssApp.demandePriseEnCharge.agent">Agent</dt>
               <dd>
                 @if (demande.agent) {
-                  <a [routerLink]="['/agent', demande.agent.id, 'view']">{{ demande.agent.matricule }}</a>
+                  <a [routerLink]="voitBeneficiaires() ? ['/agent', demande.agent.id, 'view'] : null">{{ demande.agent.matricule }}</a>
                 } @else {
                   <span class="pec-muted">—</span>
                 }
@@ -364,7 +364,9 @@
               <dt jhiTranslate="peccnssApp.demandePriseEnCharge.ayantDroit">Ayant Droit</dt>
               <dd>
                 @if (demande.ayantDroit) {
-                  <a [routerLink]="['/ayant-droit', demande.ayantDroit.id, 'view']">{{ demande.ayantDroit.nom }}</a>
+                  <a [routerLink]="voitBeneficiaires() ? ['/ayant-droit', demande.ayantDroit.id, 'view'] : null">{{
+                    demande.ayantDroit.nom
+                  }}</a>
                 } @else {
                   <span class="pec-muted">—</span>
                 }

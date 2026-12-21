@@ -14,6 +14,7 @@ import { FormatMediumDatetimePipe } from 'app/shared/date';
 import { VisionneuseDocument, blobDepuisBase64 } from 'app/shared/document/visionneuse-document';
 import { TranslateDirective } from 'app/shared/language';
 import { AccountService } from 'app/core/auth';
+import { voitBeneficiaires } from 'app/shared/auth';
 import { DataUtils } from 'app/core/util/data-util.service';
 import { Authority } from 'app/shared/jhipster/constants';
 import { IHistoriqueAction } from 'app/fonctionnalites/historique-action/historique-action.model';
@@ -73,6 +74,9 @@ export class DemandePriseEnChargeDetail {
 
   protected readonly demandePriseEnChargeService = inject(DemandePriseEnChargeService);
   protected readonly accountService = inject(AccountService);
+
+  /** Sans accès au module Bénéficiaires, l'assuré se lit sans mener à sa fiche. */
+  readonly voitBeneficiaires = computed(() => voitBeneficiaires(this.accountService));
   protected readonly modalService = inject(NgbModal);
   protected readonly router = inject(Router);
   protected readonly historiqueActionService = inject(HistoriqueActionService);
@@ -131,7 +135,8 @@ export class DemandePriseEnChargeDetail {
    * opposable ne se conteste pas — l'agent n'a aucune trace de ce qu'on lui a dit, ni du motif.
    */
   /**
-   * Les pièces ne se modifient que tant que le dossier est en saisie.
+   * Les pièces déjà jointes ne se modifient que tant que le dossier est en saisie ; en joindre
+   * une nouvelle reste possible à toute étape.
    *
    * Le serveur le refuse déjà ; l'écran retire les boutons plutôt que de les laisser échouer,
    * parce qu'un bouton qui échoue toujours apprend à se méfier de tout l'écran.

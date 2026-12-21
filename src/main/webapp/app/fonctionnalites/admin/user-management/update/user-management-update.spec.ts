@@ -67,6 +67,8 @@ describe('UserManagement Management Update Component', () => {
       vi.spyOn(comp, 'previousState');
       activatedRoute.data = of({ userManagement });
       comp.ngOnInit();
+      // Hors administration, la région est obligatoire : sans elle, l'enregistrement est bloqué.
+      comp.editForm.controls.region.setValue({ id: 1, nom: 'Niamey' });
 
       // WHEN
       comp.save();
@@ -90,6 +92,8 @@ describe('UserManagement Management Update Component', () => {
       vi.spyOn(comp, 'previousState');
       activatedRoute.data = of({ userManagement: null });
       comp.ngOnInit();
+      // Hors administration, la région est obligatoire : sans elle, l'enregistrement est bloqué.
+      comp.editForm.controls.region.setValue({ id: 1, nom: 'Niamey' });
 
       // WHEN
       comp.save();
@@ -112,6 +116,8 @@ describe('UserManagement Management Update Component', () => {
       vi.spyOn(comp, 'previousState');
       activatedRoute.data = of({ userManagement });
       comp.ngOnInit();
+      // Hors administration, la région est obligatoire : sans elle, l'enregistrement est bloqué.
+      comp.editForm.controls.region.setValue({ id: 1, nom: 'Niamey' });
 
       // WHEN
       comp.save();
@@ -122,6 +128,33 @@ describe('UserManagement Management Update Component', () => {
       expect(userManagementService.update).toHaveBeenCalled();
       expect(comp.isSaving()).toEqual(false);
       expect(comp.previousState).not.toHaveBeenCalled();
+    });
+
+    it('should not save a non-admin account without a region', () => {
+      // GIVEN
+      vi.spyOn(userManagementService, 'create');
+      activatedRoute.data = of({ userManagement: null });
+      comp.ngOnInit();
+
+      // WHEN
+      comp.save();
+
+      // THEN
+      expect(comp.regionManquante()).toEqual(true);
+      expect(userManagementService.create).not.toHaveBeenCalled();
+    });
+
+    it('should not require a region for an administrator', () => {
+      // GIVEN
+      activatedRoute.data = of({ userManagement: null });
+      comp.ngOnInit();
+
+      // WHEN
+      comp.editForm.controls.profil.setValue({ id: 1, nom: 'Administrateur', authorities: ['ROLE_ADMIN'] });
+
+      // THEN
+      expect(comp.estAdministrateur()).toEqual(true);
+      expect(comp.regionManquante()).toEqual(false);
     });
   });
 });

@@ -55,6 +55,42 @@
           <input type="text" class="form-control" name="adresse" id="field_adresse" data-cy="adresse" formControlName="adresse" />
         </div>
 
+        <!-- Chaque région ne voit et ne gère que ses établissements ; l'administration les voit tous. -->
+        <div class="jhi-field jhi-field-full">
+          <label class="form-label" for="field_region">Région</label>
+          @if (estAdministrateur()) {
+            @let regionRef = editForm.get('region')!;
+            <select
+              class="form-select"
+              id="field_region"
+              data-cy="region"
+              name="region"
+              formControlName="region"
+              [compareWith]="compareRegion"
+            >
+              <option [ngValue]="null">— Choisir une région —</option>
+              @for (regionOption of regions(); track regionOption.id) {
+                <option [ngValue]="regionOption">{{ regionOption.nom }}</option>
+              }
+            </select>
+            @if (regionRef.invalid && (regionRef.dirty || regionRef.touched)) {
+              <small class="form-text text-danger"
+                >La région est obligatoire : sans elle, l'établissement ne serait visible d'aucune région.</small
+              >
+            }
+          } @else {
+            <input
+              type="text"
+              class="form-control"
+              id="field_region"
+              data-cy="regionDuCompte"
+              [value]="regionDuCompte() ?? 'Celle de votre compte'"
+              [readonly]="true"
+            />
+            <small class="form-text text-muted">L'établissement est rattaché à la région de votre compte.</small>
+          }
+        </div>
+
         @let actifRef = editForm.get('actif')!;
         <div class="jhi-field form-check">
           <input type="checkbox" class="form-check-input" name="actif" id="field_actif" data-cy="actif" formControlName="actif" />

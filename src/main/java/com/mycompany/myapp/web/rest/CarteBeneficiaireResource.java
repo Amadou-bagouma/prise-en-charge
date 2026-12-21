@@ -99,6 +99,11 @@ public class CarteBeneficiaireResource {
         @RequestParam("beneficiaireId") Long beneficiaireId
     ) throws URISyntaxException {
         LOG.debug("REST request to generate CarteBeneficiaire for {} {}", typeBeneficiaire, beneficiaireId);
+        if (typeBeneficiaire == TypeBeneficiaire.AYANT_DROIT) {
+            perimetreAgent.exigerAyantDroitDansLaRegion(beneficiaireId);
+        } else {
+            perimetreAgent.exigerDansLaRegion(beneficiaireId);
+        }
         CarteBeneficiaireDTO carte = carteBeneficiaireService.generer(typeBeneficiaire, beneficiaireId);
         return ResponseEntity.created(new URI("/api/carte-beneficiaires/" + carte.getId()))
             .headers(HeaderUtil.createEntityCreationAlert(applicationName, true, ENTITY_NAME, carte.getId().toString()))
@@ -125,6 +130,7 @@ public class CarteBeneficiaireResource {
     public ResponseEntity<CarteBeneficiaireDTO> dupliquerCarteBeneficiaire(@PathVariable("id") Long id, @RequestParam("motif") String motif)
         throws URISyntaxException {
         LOG.debug("REST request to duplicate CarteBeneficiaire {}", id);
+        perimetreAgent.exigerCarteDansLaRegion(id);
         CarteBeneficiaireDTO duplicata = carteBeneficiaireService.dupliquer(id, motif);
         return ResponseEntity.created(new URI("/api/carte-beneficiaires/" + duplicata.getId()))
             .headers(HeaderUtil.createEntityCreationAlert(applicationName, true, ENTITY_NAME, duplicata.getId().toString()))
@@ -152,6 +158,7 @@ public class CarteBeneficiaireResource {
     public ResponseEntity<CarteBeneficiaireDTO> createCarteBeneficiaire(@Valid @RequestBody CarteBeneficiaireDTO carteBeneficiaireDTO)
         throws URISyntaxException {
         LOG.debug("REST request to save CarteBeneficiaire : {}", carteBeneficiaireDTO);
+        perimetreAgent.exigerDansLaRegion(carteBeneficiaireDTO.getAgent() == null ? null : carteBeneficiaireDTO.getAgent().getId());
         if (carteBeneficiaireDTO.getId() != null) {
             throw new BadRequestAlertException("A new carteBeneficiaire cannot already have an ID", ENTITY_NAME, "idexists");
         }
@@ -178,6 +185,7 @@ public class CarteBeneficiaireResource {
         @Valid @RequestBody CarteBeneficiaireDTO carteBeneficiaireDTO
     ) throws URISyntaxException {
         LOG.debug("REST request to update CarteBeneficiaire : {}, {}", id, carteBeneficiaireDTO);
+        perimetreAgent.exigerCarteDansLaRegion(id);
         if (carteBeneficiaireDTO.getId() == null) {
             throw new BadRequestAlertException("Invalid id", ENTITY_NAME, "idnull");
         }
@@ -213,6 +221,7 @@ public class CarteBeneficiaireResource {
         @NotNull @RequestBody CarteBeneficiaireDTO carteBeneficiaireDTO
     ) throws URISyntaxException {
         LOG.debug("REST request to partial update CarteBeneficiaire partially : {}, {}", id, carteBeneficiaireDTO);
+        perimetreAgent.exigerCarteDansLaRegion(id);
         if (carteBeneficiaireDTO.getId() == null) {
             throw new BadRequestAlertException("Invalid id", ENTITY_NAME, "idnull");
         }
@@ -265,6 +274,8 @@ public class CarteBeneficiaireResource {
             siens.setEquals(sien);
             criteria.setAgentId(siens);
         });
+        // Hors administration, un compte ne voit que sa region : meme regle, meme moment.
+        perimetreAgent.filtreRegion().ifPresent(criteria::setRegionId);
 
         Page<CarteBeneficiaireDTO> page = carteBeneficiaireQueryService.findByCriteria(criteria, pageable, validite, statutValidation);
         HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), page);
@@ -302,6 +313,8 @@ public class CarteBeneficiaireResource {
             siens.setEquals(sien);
             criteria.setAgentId(siens);
         });
+        // Hors administration, un compte ne voit que sa region : meme regle, meme moment.
+        perimetreAgent.filtreRegion().ifPresent(criteria::setRegionId);
         return ResponseEntity.ok().body(carteBeneficiaireQueryService.countByCriteria(criteria, validite, statutValidation));
     }
 
@@ -343,6 +356,7 @@ public class CarteBeneficiaireResource {
     @PreAuthorize("hasAnyAuthority('" + ActionsConstants.CARTE_SUPPRIMER + "', '" + AuthoritiesConstants.ADMIN + "')")
     public ResponseEntity<Void> deleteCarteBeneficiaire(@PathVariable("id") Long id) {
         LOG.debug("REST request to delete CarteBeneficiaire : {}", id);
+        perimetreAgent.exigerCarteDansLaRegion(id);
         carteBeneficiaireService.delete(id);
         return ResponseEntity.noContent()
             .headers(HeaderUtil.createEntityDeletionAlert(applicationName, true, ENTITY_NAME, id.toString()))

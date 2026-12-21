@@ -18,6 +18,13 @@
         <p class="login-acces__aide">Identifiez-vous avec votre matricule et votre mot de passe.</p>
       </div>
 
+      @if (motDePasseChange() && !authenticationError()) {
+        <div class="login-erreur login-erreur--ok" role="status" data-cy="motDePasseChange">
+          <span class="login-erreur__titre">Mot de passe changé</span>
+          <span class="login-erreur__texte">Vous avez été déconnecté. Reconnectez-vous avec votre nouveau mot de passe.</span>
+        </div>
+      }
+
       @if (authenticationError()) {
         <div class="login-erreur" role="alert" data-cy="loginError">
           <span class="login-erreur__titre">Connexion refusée</span>

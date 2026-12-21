@@ -1,6 +1,6 @@
 import { AfterViewInit, Component, ElementRef, OnInit, inject, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { AccountService } from 'app/core/auth';
 import { LoginService } from 'app/login/login.service';
@@ -29,6 +29,9 @@ export default class Login implements OnInit, AfterViewInit {
   private readonly accountService = inject(AccountService);
   private readonly loginService = inject(LoginService);
   private readonly router = inject(Router);
+
+  /** Vrai quand on arrive ici juste après avoir remplacé un mot de passe imposé. */
+  readonly motDePasseChange = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('motDePasseChange') === 'oui');
 
   ngOnInit(): void {
     // if already authenticated then navigate to home page

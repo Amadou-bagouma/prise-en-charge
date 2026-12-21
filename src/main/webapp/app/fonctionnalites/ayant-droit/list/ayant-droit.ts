@@ -20,6 +20,7 @@ import { TranslateDirective } from 'app/shared/language';
 import { ItemCount } from 'app/shared/pagination';
 import { SortByDirective, SortDirective, SortService, type SortState, sortStateSignal } from 'app/shared/sort';
 import { AccountService } from 'app/core/auth/account.service';
+import { Action } from 'app/shared/jhipster/actions.constants';
 import { Authority } from 'app/shared/jhipster/constants';
 import { IAyantDroit } from '../ayant-droit.model';
 import { enSaisie, libelleValidation, tonValidation } from '../validation-rattachement';
@@ -84,7 +85,7 @@ export class AyantDroit {
   protected readonly tableauExport = inject(TableauExportService);
 
   /** Le contrôle RH prononce la vérification ; les autres la lisent. */
-  readonly peutVerifier = computed(() => this.accountService.hasAnyAuthority([Authority.VERIFICATEUR_RH, Authority.ADMIN]));
+  readonly peutVerifier = computed(() => this.accountService.hasAnyAuthority([Action.AYANT_DROIT_VALIDER, Authority.ADMIN]));
 
   constructor() {
     effect(() => {

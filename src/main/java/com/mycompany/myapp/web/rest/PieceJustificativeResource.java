@@ -3,6 +3,7 @@ package com.mycompany.myapp.web.rest;
 import com.mycompany.myapp.repository.PieceJustificativeRepository;
 import com.mycompany.myapp.security.ActionsConstants;
 import com.mycompany.myapp.security.AuthoritiesConstants;
+import com.mycompany.myapp.service.PerimetreAgent;
 import com.mycompany.myapp.service.PieceJustificativeService;
 import com.mycompany.myapp.service.dto.PieceJustificativeDTO;
 import com.mycompany.myapp.web.rest.errors.BadRequestAlertException;
@@ -45,12 +46,17 @@ public class PieceJustificativeResource {
 
     private final PieceJustificativeRepository pieceJustificativeRepository;
 
+    /** Une piece suit le perimetre de son dossier : l'agent lui-meme, ou la region du compte. */
+    private final PerimetreAgent perimetreAgent;
+
     public PieceJustificativeResource(
         PieceJustificativeService pieceJustificativeService,
-        PieceJustificativeRepository pieceJustificativeRepository
+        PieceJustificativeRepository pieceJustificativeRepository,
+        PerimetreAgent perimetreAgent
     ) {
         this.pieceJustificativeService = pieceJustificativeService;
         this.pieceJustificativeRepository = pieceJustificativeRepository;
+        this.perimetreAgent = perimetreAgent;
     }
 
     /**
@@ -65,6 +71,9 @@ public class PieceJustificativeResource {
     public ResponseEntity<PieceJustificativeDTO> createPieceJustificative(@Valid @RequestBody PieceJustificativeDTO pieceJustificativeDTO)
         throws URISyntaxException {
         LOG.debug("REST request to save PieceJustificative : {}", pieceJustificativeDTO);
+        perimetreAgent.exigerDemandeDansLePerimetre(
+            pieceJustificativeDTO.getDemande() == null ? null : pieceJustificativeDTO.getDemande().getId()
+        );
         if (pieceJustificativeDTO.getId() != null) {
             throw new BadRequestAlertException("A new pieceJustificative cannot already have an ID", ENTITY_NAME, "idexists");
         }
@@ -91,6 +100,10 @@ public class PieceJustificativeResource {
         @Valid @RequestBody PieceJustificativeDTO pieceJustificativeDTO
     ) throws URISyntaxException {
         LOG.debug("REST request to update PieceJustificative : {}, {}", id, pieceJustificativeDTO);
+        perimetreAgent.exigerPieceDansLePerimetre(id);
+        perimetreAgent.exigerDemandeDansLePerimetre(
+            pieceJustificativeDTO.getDemande() == null ? null : pieceJustificativeDTO.getDemande().getId()
+        );
         if (pieceJustificativeDTO.getId() == null) {
             throw new BadRequestAlertException("Invalid id", ENTITY_NAME, "idnull");
         }
@@ -126,6 +139,7 @@ public class PieceJustificativeResource {
         @NotNull @RequestBody PieceJustificativeDTO pieceJustificativeDTO
     ) throws URISyntaxException {
         LOG.debug("REST request to partial update PieceJustificative partially : {}, {}", id, pieceJustificativeDTO);
+        perimetreAgent.exigerPieceDansLePerimetre(id);
         if (pieceJustificativeDTO.getId() == null) {
             throw new BadRequestAlertException("Invalid id", ENTITY_NAME, "idnull");
         }
@@ -164,7 +178,14 @@ public class PieceJustificativeResource {
         // L'ecran de detail d'une demande n'a besoin que des pieces de ce dossier : le filtre
         // evite de rapatrier toute la table pour en garder trois lignes.
         if (demandeId != null) {
+            perimetreAgent.exigerDemandeDansLePerimetre(demandeId);
             page = pieceJustificativeService.findAllByDemande(demandeId, pageable);
+        } else if (perimetreAgent.estBorne()) {
+            // Un agent ne voit que les pieces de ses propres dossiers.
+            page = pieceJustificativeService.findAllDeLAgent(perimetreAgent.agentDuCompteCourant().orElseThrow(), pageable);
+        } else if (perimetreAgent.regionDuCompteCourant().isPresent()) {
+            // Hors administration, la liste se borne aux dossiers de la region du compte.
+            page = pieceJustificativeService.findAllDansLaRegion(perimetreAgent.regionDuCompteCourant().orElseThrow(), pageable);
         } else if (eagerload) {
             page = pieceJustificativeService.findAllWithEagerRelationships(pageable);
         } else {
@@ -184,6 +205,7 @@ public class PieceJustificativeResource {
     @PreAuthorize("hasAnyAuthority('" + ActionsConstants.PIECE_CONSULTER + "', '" + AuthoritiesConstants.ADMIN + "')")
     public ResponseEntity<PieceJustificativeDTO> getPieceJustificative(@PathVariable("id") Long id) {
         LOG.debug("REST request to get PieceJustificative : {}", id);
+        perimetreAgent.exigerPieceDansLePerimetre(id);
         Optional<PieceJustificativeDTO> pieceJustificativeDTO = pieceJustificativeService.findOne(id);
         return ResponseUtil.wrapOrNotFound(pieceJustificativeDTO);
     }
@@ -198,6 +220,7 @@ public class PieceJustificativeResource {
     @PreAuthorize("hasAnyAuthority('" + ActionsConstants.PIECE_SUPPRIMER + "', '" + AuthoritiesConstants.ADMIN + "')")
     public ResponseEntity<Void> deletePieceJustificative(@PathVariable("id") Long id) {
         LOG.debug("REST request to delete PieceJustificative : {}", id);
+        perimetreAgent.exigerPieceDansLePerimetre(id);
         pieceJustificativeService.delete(id);
         return ResponseEntity.noContent()
             .headers(HeaderUtil.createEntityDeletionAlert(applicationName, true, ENTITY_NAME, id.toString()))

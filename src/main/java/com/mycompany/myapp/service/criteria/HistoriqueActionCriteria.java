@@ -40,6 +40,9 @@ public class HistoriqueActionCriteria implements Serializable, Criteria {
 
     private LongFilter utilisateurId;
 
+    /** La region de la direction de l'agent concerne : borne un compte a sa region. */
+    private LongFilter regionId;
+
     private Boolean distinct;
 
     public HistoriqueActionCriteria() {}
@@ -53,6 +56,7 @@ public class HistoriqueActionCriteria implements Serializable, Criteria {
         this.dateAction = other.optionalDateAction().map(InstantFilter::copy).orElse(null);
         this.demandeId = other.optionalDemandeId().map(LongFilter::copy).orElse(null);
         this.utilisateurId = other.optionalUtilisateurId().map(LongFilter::copy).orElse(null);
+        this.regionId = other.optionalRegionId().map(LongFilter::copy).orElse(null);
         this.distinct = other.distinct;
     }
 
@@ -213,6 +217,25 @@ public class HistoriqueActionCriteria implements Serializable, Criteria {
         this.utilisateurId = utilisateurId;
     }
 
+    public LongFilter getRegionId() {
+        return regionId;
+    }
+
+    public Optional<LongFilter> optionalRegionId() {
+        return Optional.ofNullable(regionId);
+    }
+
+    public LongFilter regionId() {
+        if (regionId == null) {
+            setRegionId(new LongFilter());
+        }
+        return regionId;
+    }
+
+    public void setRegionId(LongFilter regionId) {
+        this.regionId = regionId;
+    }
+
     public Boolean getDistinct() {
         return distinct;
     }
@@ -250,13 +273,14 @@ public class HistoriqueActionCriteria implements Serializable, Criteria {
             Objects.equals(dateAction, that.dateAction) &&
             Objects.equals(demandeId, that.demandeId) &&
             Objects.equals(utilisateurId, that.utilisateurId) &&
+            Objects.equals(regionId, that.regionId) &&
             Objects.equals(distinct, that.distinct)
         );
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, action, description, dateAction, demandeId, utilisateurId, distinct);
+        return Objects.hash(id, action, description, dateAction, demandeId, utilisateurId, regionId, distinct);
     }
 
     // prettier-ignore
@@ -271,6 +295,7 @@ public class HistoriqueActionCriteria implements Serializable, Criteria {
             optionalDateAction().map(f -> "dateAction=" + f + ", ").orElse("") +
             optionalDemandeId().map(f -> "demandeId=" + f + ", ").orElse("") +
             optionalUtilisateurId().map(f -> "utilisateurId=" + f + ", ").orElse("") +
+            optionalRegionId().map(f -> "regionId=" + f + ", ").orElse("") +
             optionalDistinct().map(f -> "distinct=" + f + ", ").orElse("") +
         "}";
     }

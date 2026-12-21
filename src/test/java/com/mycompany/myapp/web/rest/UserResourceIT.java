@@ -7,8 +7,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.mycompany.myapp.IntegrationTest;
 import com.mycompany.myapp.domain.Profil;
+import com.mycompany.myapp.domain.Region;
 import com.mycompany.myapp.domain.User;
 import com.mycompany.myapp.repository.ProfilRepository;
+import com.mycompany.myapp.repository.RegionRepository;
 import com.mycompany.myapp.repository.UserRepository;
 import com.mycompany.myapp.security.AuthoritiesConstants;
 import com.mycompany.myapp.service.UserService;
@@ -67,6 +69,9 @@ class UserResourceIT {
 
     @Autowired
     private ProfilRepository profilRepository;
+
+    @Autowired
+    private RegionRepository regionRepository;
 
     @Autowired
     private UserService userService;
@@ -133,6 +138,21 @@ class UserResourceIT {
         return dto;
     }
 
+    /**
+     * Une region pour les comptes crees ou modifies par l'API : le profil par defaut n'est pas
+     * administrateur, la region lui est donc obligatoire (voir {@code UserService#resoudreRegion}).
+     */
+    private com.mycompany.myapp.service.dto.RegionDTO defaultRegionDTO() {
+        Region region = regionRepository
+            .findAll()
+            .stream()
+            .findFirst()
+            .orElseGet(() -> regionRepository.saveAndFlush(new Region().nom("Region de test")));
+        com.mycompany.myapp.service.dto.RegionDTO dto = new com.mycompany.myapp.service.dto.RegionDTO();
+        dto.setId(region.getId());
+        return dto;
+    }
+
     @BeforeEach
     void initTest() {
         numberOfUsers = userRepository.count();
@@ -169,6 +189,7 @@ class UserResourceIT {
         userDTO.setLangKey(DEFAULT_LANGKEY);
         userDTO.setAuthorities(Set.of(AuthoritiesConstants.USER));
         userDTO.setProfil(defaultProfilDTO());
+        userDTO.setRegion(defaultRegionDTO());
 
         var returnedUserDTO = om.readValue(
             restUserMockMvc
@@ -206,6 +227,7 @@ class UserResourceIT {
         userDTO.setLangKey(DEFAULT_LANGKEY);
         userDTO.setAuthorities(Set.of(AuthoritiesConstants.USER));
         userDTO.setProfil(defaultProfilDTO());
+        userDTO.setRegion(defaultRegionDTO());
 
         // An entity with an existing ID cannot be created, so this API call must fail
         restUserMockMvc
@@ -233,6 +255,7 @@ class UserResourceIT {
         userDTO.setLangKey(DEFAULT_LANGKEY);
         userDTO.setAuthorities(Set.of(AuthoritiesConstants.USER));
         userDTO.setProfil(defaultProfilDTO());
+        userDTO.setRegion(defaultRegionDTO());
 
         // Create the User
         restUserMockMvc
@@ -260,6 +283,7 @@ class UserResourceIT {
         userDTO.setLangKey(DEFAULT_LANGKEY);
         userDTO.setAuthorities(Set.of(AuthoritiesConstants.USER));
         userDTO.setProfil(defaultProfilDTO());
+        userDTO.setRegion(defaultRegionDTO());
 
         // Create the User
         restUserMockMvc
@@ -343,6 +367,7 @@ class UserResourceIT {
         userDTO.setLastModifiedDate(updatedUser.getLastModifiedDate());
         userDTO.setAuthorities(Set.of(AuthoritiesConstants.USER));
         userDTO.setProfil(defaultProfilDTO());
+        userDTO.setRegion(defaultRegionDTO());
 
         restUserMockMvc
             .perform(put("/api/admin/users").contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(userDTO)))
@@ -389,6 +414,7 @@ class UserResourceIT {
         userDTO.setLastModifiedDate(updatedUser.getLastModifiedDate());
         userDTO.setAuthorities(Set.of(AuthoritiesConstants.USER));
         userDTO.setProfil(defaultProfilDTO());
+        userDTO.setRegion(defaultRegionDTO());
 
         restUserMockMvc
             .perform(put("/api/admin/users").contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(userDTO)))
@@ -446,6 +472,7 @@ class UserResourceIT {
         userDTO.setLastModifiedDate(updatedUser.getLastModifiedDate());
         userDTO.setAuthorities(Set.of(AuthoritiesConstants.USER));
         userDTO.setProfil(defaultProfilDTO());
+        userDTO.setRegion(defaultRegionDTO());
 
         restUserMockMvc
             .perform(put("/api/admin/users").contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(userDTO)))
@@ -487,6 +514,7 @@ class UserResourceIT {
         userDTO.setLastModifiedDate(updatedUser.getLastModifiedDate());
         userDTO.setAuthorities(Set.of(AuthoritiesConstants.USER));
         userDTO.setProfil(defaultProfilDTO());
+        userDTO.setRegion(defaultRegionDTO());
 
         restUserMockMvc
             .perform(put("/api/admin/users").contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(userDTO)))

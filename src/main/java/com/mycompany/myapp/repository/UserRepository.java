@@ -36,7 +36,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     // « agent » figure dans le graphe : un graphe de chargement rend paresseux tout ce qu il ne
     // nomme pas, et la fiche du compte lit le rattachement une fois l entite detachee.
-    @EntityGraph(attributePaths = { "authorities", "profil.authorities", "agent" })
+    // Meme raison pour « region » : sans elle, /api/account echoue pour tout compte regional.
+    @EntityGraph(attributePaths = { "authorities", "profil.authorities", "agent", "region" })
     @Cacheable(cacheNames = USERS_BY_LOGIN_CACHE, unless = "#result == null")
     Optional<User> findOneWithAuthoritiesByLogin(String login);
 

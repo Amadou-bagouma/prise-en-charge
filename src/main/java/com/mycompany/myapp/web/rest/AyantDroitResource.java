@@ -89,6 +89,7 @@ public class AyantDroitResource {
     @PreAuthorize("hasAnyAuthority('" + ActionsConstants.AYANT_DROIT_CREER + "', '" + AuthoritiesConstants.ADMIN + "')")
     public ResponseEntity<AyantDroitDTO> createAyantDroit(@Valid @RequestBody AyantDroitDTO ayantDroitDTO) throws URISyntaxException {
         LOG.debug("REST request to save AyantDroit : {}", ayantDroitDTO);
+        perimetreAgent.exigerDansLaRegion(ayantDroitDTO.getAgent() == null ? null : ayantDroitDTO.getAgent().getId());
         if (ayantDroitDTO.getId() != null) {
             throw new BadRequestAlertException("A new ayantDroit cannot already have an ID", ENTITY_NAME, "idexists");
         }
@@ -115,6 +116,8 @@ public class AyantDroitResource {
         @Valid @RequestBody AyantDroitDTO ayantDroitDTO
     ) throws URISyntaxException {
         LOG.debug("REST request to update AyantDroit : {}, {}", id, ayantDroitDTO);
+        perimetreAgent.exigerAyantDroitDansLaRegion(id);
+        perimetreAgent.exigerDansLaRegion(ayantDroitDTO.getAgent() == null ? null : ayantDroitDTO.getAgent().getId());
         if (ayantDroitDTO.getId() == null) {
             throw new BadRequestAlertException("Invalid id", ENTITY_NAME, "idnull");
         }
@@ -142,9 +145,12 @@ public class AyantDroitResource {
      * @return {@link ResponseEntity} avec le statut {@code 200 (OK)} et l'ayant droit mis a jour.
      */
     @PutMapping("/{id}/valider")
-    @PreAuthorize("hasAnyAuthority('" + AuthoritiesConstants.VERIFICATEUR_RH + "', '" + AuthoritiesConstants.ADMIN + "')")
+    // Le droit fin, et non le role : un validateur DRH porte aussi le role de verificateur pour
+    // les demandes, sans pour autant toucher aux beneficiaires, qu'il ne fait que consulter.
+    @PreAuthorize("hasAnyAuthority('" + ActionsConstants.AYANT_DROIT_VALIDER + "', '" + AuthoritiesConstants.ADMIN + "')")
     public ResponseEntity<AyantDroitDTO> validerAyantDroit(@PathVariable("id") Long id) {
         LOG.debug("REST request to validate AyantDroit : {}", id);
+        perimetreAgent.exigerAyantDroitDansLaRegion(id);
         AyantDroitDTO misAJour = ayantDroitService.valider(id);
         return ResponseEntity.ok()
             .headers(HeaderUtil.createEntityUpdateAlert(applicationName, true, ENTITY_NAME, id.toString()))
@@ -164,11 +170,12 @@ public class AyantDroitResource {
     @PutMapping("/{id}/statut")
     @PreAuthorize("hasAnyAuthority('" + ActionsConstants.AYANT_DROIT_CHANGER_STATUT + "', '" + AuthoritiesConstants.ADMIN + "')")
     public ResponseEntity<AyantDroitDTO> changerStatut(@PathVariable("id") Long id, @Valid @RequestBody ChangementStatutDTO changement) {
-        throw new BadRequestAlertException(
-            "Utilisez le workflow de fin de droit pour modifier la situation d'un ayant droit",
-            ENTITY_NAME,
-            "findroit.workflow.requis"
-        );
+        LOG.debug("REST request to change the status of AyantDroit {} to {}", id, changement.statut());
+        perimetreAgent.exigerAyantDroitDansLaRegion(id);
+        AyantDroitDTO misAJour = ayantDroitService.changerStatut(id, changement.statut(), changement.motif());
+        return ResponseEntity.ok()
+            .headers(HeaderUtil.createEntityUpdateAlert(applicationName, true, ENTITY_NAME, id.toString()))
+            .body(misAJour);
     }
 
     /**
@@ -189,6 +196,10 @@ public class AyantDroitResource {
         @NotNull @RequestBody AyantDroitDTO ayantDroitDTO
     ) throws URISyntaxException {
         LOG.debug("REST request to partial update AyantDroit partially : {}, {}", id, ayantDroitDTO);
+        perimetreAgent.exigerAyantDroitDansLaRegion(id);
+        if (ayantDroitDTO.getAgent() != null) {
+            perimetreAgent.exigerDansLaRegion(ayantDroitDTO.getAgent().getId());
+        }
         if (ayantDroitDTO.getId() == null) {
             throw new BadRequestAlertException("Invalid id", ENTITY_NAME, "idnull");
         }
@@ -230,6 +241,8 @@ public class AyantDroitResource {
             siens.setEquals(sien);
             criteria.setAgentId(siens);
         });
+        // Hors administration, un compte ne voit que sa region : meme regle, meme moment.
+        perimetreAgent.filtreRegion().ifPresent(criteria::setRegionId);
 
         Page<AyantDroitDTO> page = ayantDroitQueryService.findByCriteria(criteria, pageable, matriculeAgent);
         HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), page);
@@ -253,6 +266,8 @@ public class AyantDroitResource {
             siens.setEquals(sien);
             criteria.setAgentId(siens);
         });
+        // Hors administration, un compte ne voit que sa region : meme regle, meme moment.
+        perimetreAgent.filtreRegion().ifPresent(criteria::setRegionId);
         return ResponseEntity.ok().body(ayantDroitQueryService.countByCriteria(criteria, matriculeAgent));
     }
 
@@ -273,6 +288,7 @@ public class AyantDroitResource {
     @PreAuthorize("hasAnyAuthority('" + ActionsConstants.AYANT_DROIT_CONSULTER + "', '" + AuthoritiesConstants.ADMIN + "')")
     public ResponseEntity<String> codeSuggere(@RequestParam("agentId") Long agentId, @RequestParam("lien") LienParente lien) {
         LOG.debug("REST request to preview AyantDroit code for agent {} and lien {}", agentId, lien);
+        perimetreAgent.exigerDansLaRegion(agentId);
         String matricule = agentRepository
             .findById(agentId)
             .map(Agent::getMatricule)
@@ -304,6 +320,7 @@ public class AyantDroitResource {
     @PreAuthorize("hasAnyAuthority('" + ActionsConstants.AYANT_DROIT_SUPPRIMER + "', '" + AuthoritiesConstants.ADMIN + "')")
     public ResponseEntity<Void> deleteAyantDroit(@PathVariable("id") Long id) {
         LOG.debug("REST request to delete AyantDroit : {}", id);
+        perimetreAgent.exigerAyantDroitDansLaRegion(id);
         ayantDroitService.delete(id);
         return ResponseEntity.noContent()
             .headers(HeaderUtil.createEntityDeletionAlert(applicationName, true, ENTITY_NAME, id.toString()))

@@ -58,6 +58,9 @@ public class CarteBeneficiaireCriteria implements Serializable, Criteria {
 
     private LongFilter ayantDroitId;
 
+    /** La region de la direction de l'agent concerne : borne un compte a sa region. */
+    private LongFilter regionId;
+
     private Boolean distinct;
 
     public CarteBeneficiaireCriteria() {}
@@ -71,6 +74,7 @@ public class CarteBeneficiaireCriteria implements Serializable, Criteria {
         this.dateEmission = other.optionalDateEmission().map(LocalDateFilter::copy).orElse(null);
         this.agentId = other.optionalAgentId().map(LongFilter::copy).orElse(null);
         this.ayantDroitId = other.optionalAyantDroitId().map(LongFilter::copy).orElse(null);
+        this.regionId = other.optionalRegionId().map(LongFilter::copy).orElse(null);
         this.distinct = other.distinct;
     }
 
@@ -231,6 +235,25 @@ public class CarteBeneficiaireCriteria implements Serializable, Criteria {
         this.ayantDroitId = ayantDroitId;
     }
 
+    public LongFilter getRegionId() {
+        return regionId;
+    }
+
+    public Optional<LongFilter> optionalRegionId() {
+        return Optional.ofNullable(regionId);
+    }
+
+    public LongFilter regionId() {
+        if (regionId == null) {
+            setRegionId(new LongFilter());
+        }
+        return regionId;
+    }
+
+    public void setRegionId(LongFilter regionId) {
+        this.regionId = regionId;
+    }
+
     public Boolean getDistinct() {
         return distinct;
     }
@@ -268,6 +291,7 @@ public class CarteBeneficiaireCriteria implements Serializable, Criteria {
             Objects.equals(dateEmission, that.dateEmission) &&
             Objects.equals(agentId, that.agentId) &&
             Objects.equals(ayantDroitId, that.ayantDroitId) &&
+            Objects.equals(regionId, that.regionId) &&
             Objects.equals(distinct, that.distinct)
         );
     }
@@ -283,6 +307,7 @@ public class CarteBeneficiaireCriteria implements Serializable, Criteria {
             dateEmission,
             agentId,
             ayantDroitId,
+            regionId,
             distinct
         );
     }
@@ -299,6 +324,7 @@ public class CarteBeneficiaireCriteria implements Serializable, Criteria {
             optionalDateEmission().map(f -> "dateEmission=" + f + ", ").orElse("") +
             optionalAgentId().map(f -> "agentId=" + f + ", ").orElse("") +
             optionalAyantDroitId().map(f -> "ayantDroitId=" + f + ", ").orElse("") +
+            optionalRegionId().map(f -> "regionId=" + f + ", ").orElse("") +
             optionalDistinct().map(f -> "distinct=" + f + ", ").orElse("") +
         "}";
     }

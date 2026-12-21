@@ -6,6 +6,7 @@ import { IconProp } from '@fortawesome/fontawesome-svg-core';
 
 import { AccountService } from 'app/core/auth';
 import { ChargeTravailService } from 'app/layouts/charge-travail.service';
+import { voitBeneficiaires, voitReferentiel } from 'app/shared/auth';
 import { Action } from 'app/shared/jhipster/actions.constants';
 import { Authority } from 'app/shared/jhipster/constants';
 
@@ -33,8 +34,10 @@ export default class Home {
   readonly peutVoirNotifications = computed(() => this.a(Action.NOTIFICATION_CONSULTER));
   readonly raccourcis = computed<RaccourciAccueil[]>(() => {
     const raccourcis: RaccourciAccueil[] = [];
+    // Bénéficiaires et établissements suivent l'ouverture de leur module : un gestionnaire, qui
+    // ne les lit que pour choisir l'assuré d'une demande, n'y trouverait qu'un refus.
     const ajouter = (droits: string[], route: string, titre: string, description: string, icone: IconProp, couleur: string): void => {
-      if (this.a(...droits)) raccourcis.push({ route, titre, description, icone, couleur });
+      if (droits.length && this.a(...droits)) raccourcis.push({ route, titre, description, icone, couleur });
     };
 
     ajouter(
@@ -63,7 +66,7 @@ export default class Home {
       'accueil-carte__icone--ambre',
     );
     ajouter(
-      [Action.AGENT_CONSULTER],
+      voitBeneficiaires(this.accountService) ? [Action.AGENT_CONSULTER] : [],
       '/agent',
       'Agents',
       'Recherchez les agents et consultez leurs fiches.',
@@ -71,7 +74,7 @@ export default class Home {
       'accueil-carte__icone--bleu',
     );
     ajouter(
-      [Action.AYANT_DROIT_CONSULTER],
+      voitBeneficiaires(this.accountService) ? [Action.AYANT_DROIT_CONSULTER] : [],
       '/ayant-droit',
       'Ayants droit',
       'Suivez les bénéficiaires rattachés à un agent.',
@@ -79,7 +82,7 @@ export default class Home {
       'accueil-carte__icone--vert',
     );
     ajouter(
-      [Action.CARTE_CONSULTER, Action.CARTE_VALIDER_DRH_1, Action.CARTE_VALIDER_DRH_2],
+      voitBeneficiaires(this.accountService) ? [Action.CARTE_CONSULTER, Action.CARTE_VALIDER_DRH_1, Action.CARTE_VALIDER_DRH_2] : [],
       '/carte-beneficiaire',
       'Cartes bénéficiaires',
       'Consultez les cartes et leur circuit de validation.',
@@ -95,7 +98,7 @@ export default class Home {
       'accueil-carte__icone--rouge',
     );
     ajouter(
-      [Action.REFERENTIEL_CONSULTER],
+      voitReferentiel(this.accountService) ? [Action.REFERENTIEL_CONSULTER] : [],
       '/etablissement-sante',
       'Établissements de santé',
       'Consultez les établissements du référentiel.',

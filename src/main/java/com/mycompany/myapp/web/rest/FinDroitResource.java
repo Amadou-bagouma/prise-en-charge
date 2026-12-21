@@ -1,5 +1,6 @@
 package com.mycompany.myapp.web.rest;
 
+import com.mycompany.myapp.domain.FinDroit;
 import com.mycompany.myapp.domain.enumeration.EtatFinDroit;
 import com.mycompany.myapp.repository.AyantDroitRepository;
 import com.mycompany.myapp.repository.FinDroitRepository;
@@ -122,14 +123,19 @@ public class FinDroitResource {
     @PostMapping("/fins-droit/{id}/annulation")
     @PreAuthorize(DECIDER)
     public ResponseEntity<FinDroitDTO> annuler(@PathVariable("id") Long id, @Valid @RequestBody(required = false) MotifDTO motif) {
-        finDroitRepository.findOneById(id).ifPresent(fin -> perimetreAgent.exigerDansLePerimetre(fin.getAgent().getId()));
+        finDroitRepository.findOneById(id).ifPresent(fin -> perimetreAgent.exigerDansLePerimetre(agentIdDeFinDroit(fin)));
         return ResponseEntity.ok(finDroitService.annuler(id, motif == null ? null : motif.motif()));
     }
 
     @GetMapping("/fins-droit/a-venir")
     @PreAuthorize(CONSULTER)
     public List<FinDroitDTO> aVenir(@RequestParam(name = "jours", required = false) Integer jours) {
-        return finDroitService.aVenir(jours, perimetreAgent.agentDuCompteCourant().orElse(null));
+        // Meme perimetre que les fiches : la region du compte, ou le seul agent d'un espace personnel.
+        return finDroitService.aVenir(
+            jours,
+            perimetreAgent.regionDuCompteCourant().orElse(null),
+            perimetreAgent.agentDuCompteCourant().orElse(null)
+        );
     }
 
     @GetMapping("/fins-droit")
@@ -138,7 +144,12 @@ public class FinDroitResource {
         @RequestParam(name = "etat", required = false) EtatFinDroit etat,
         @org.springdoc.core.annotations.ParameterObject Pageable pageable
     ) {
-        Page<FinDroitDTO> page = finDroitService.lister(etat, pageable, perimetreAgent.agentDuCompteCourant().orElse(null));
+        Page<FinDroitDTO> page = finDroitService.lister(
+            etat,
+            perimetreAgent.regionDuCompteCourant().orElse(null),
+            perimetreAgent.agentDuCompteCourant().orElse(null),
+            pageable
+        );
         HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), page);
         return ResponseEntity.ok().headers(headers).body(page.getContent());
     }
@@ -147,6 +158,14 @@ public class FinDroitResource {
     @PreAuthorize(CONSULTER)
     public int ageLimite() {
         return finDroitService.ageLimite();
+    }
+
+    /** L'agent dont releve une fin de droit : le sien, ou celui de l'ayant droit qu'elle vise. */
+    private Long agentIdDeFinDroit(FinDroit fin) {
+        if (fin.getAgent() != null) {
+            return fin.getAgent().getId();
+        }
+        return fin.getAyantDroit() == null ? null : agentIdDeAyantDroit(fin.getAyantDroit().getId());
     }
 
     private Long agentIdDeAyantDroit(Long ayantDroitId) {

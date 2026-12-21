@@ -25,6 +25,8 @@ public class EtablissementSanteDTO implements Serializable {
     @NotNull
     private Boolean actif;
 
+    private RegionDTO region;
+
     public Long getId() {
         return id;
     }
@@ -71,6 +73,14 @@ public class EtablissementSanteDTO implements Serializable {
 
     public void setActif(Boolean actif) {
         this.actif = actif;
+    }
+
+    public RegionDTO getRegion() {
+        return region;
+    }
+
+    public void setRegion(RegionDTO region) {
+        this.region = region;
     }
 
     @Override

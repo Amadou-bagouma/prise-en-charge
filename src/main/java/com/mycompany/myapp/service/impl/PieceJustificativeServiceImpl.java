@@ -41,7 +41,10 @@ public class PieceJustificativeServiceImpl implements PieceJustificativeService 
     private static final String ENTITY_NAME = "pieceJustificative";
 
     /**
-     * Les etapes ou les pieces d'un dossier peuvent encore changer.
+     * Les etapes ou les pieces deja jointes a un dossier peuvent encore etre modifiees ou retirees.
+     *
+     * <p>Joindre une piece supplementaire reste permis a toute etape : un ajout ne retire rien a
+     * ce qui a deja ete examine.
      *
      * <p>Au-dela, le dossier est soumis a l'examen de quelqu'un : en modifier les pieces
      * reviendrait a changer sous ses yeux ce sur quoi il se prononce.
@@ -119,18 +122,25 @@ public class PieceJustificativeServiceImpl implements PieceJustificativeService 
     }
 
     /**
-     * Refuse de toucher aux pieces d'un dossier qui n'est plus en saisie.
+     * Le dossier auquel une piece est rattachee, qui doit exister quel que soit son statut.
+     */
+    private DemandePriseEnCharge exigerDossier(Long demandeId) {
+        if (demandeId == null) {
+            throw new BadRequestAlertException("Une piece doit etre rattachee a un dossier", ENTITY_NAME, "demande.requise");
+        }
+        return demandePriseEnChargeRepository
+            .findById(demandeId)
+            .orElseThrow(() -> new BadRequestAlertException("Dossier introuvable", ENTITY_NAME, "demande.introuvable"));
+    }
+
+    /**
+     * Refuse de modifier ou de retirer une piece d'un dossier qui n'est plus en saisie.
      *
      * <p>Le dossier est relu en base : le client envoie l'objet complet, et rien ne l'empecherait
      * d'y declarer un statut complaisant.
      */
     private void exigerDossierEnSaisie(Long demandeId) {
-        if (demandeId == null) {
-            throw new BadRequestAlertException("Une piece doit etre rattachee a un dossier", ENTITY_NAME, "demande.requise");
-        }
-        DemandePriseEnCharge demande = demandePriseEnChargeRepository
-            .findById(demandeId)
-            .orElseThrow(() -> new BadRequestAlertException("Dossier introuvable", ENTITY_NAME, "demande.introuvable"));
+        DemandePriseEnCharge demande = exigerDossier(demandeId);
         if (!STATUTS_MODIFIABLES.contains(demande.getStatut())) {
             throw new BadRequestAlertException(
                 "Le dossier %s n'est plus en saisie (%s) : ses pieces ne peuvent plus etre modifiees.".formatted(
@@ -146,7 +156,7 @@ public class PieceJustificativeServiceImpl implements PieceJustificativeService 
     @Override
     public PieceJustificativeDTO save(PieceJustificativeDTO pieceJustificativeDTO) {
         LOG.debug("Request to save PieceJustificative : {}", pieceJustificativeDTO);
-        exigerDossierEnSaisie(pieceJustificativeDTO.getDemande() == null ? null : pieceJustificativeDTO.getDemande().getId());
+        exigerDossier(pieceJustificativeDTO.getDemande() == null ? null : pieceJustificativeDTO.getDemande().getId());
         exigerFichierRecevable(pieceJustificativeDTO);
         PieceJustificative pieceJustificative = pieceJustificativeMapper.toEntity(pieceJustificativeDTO);
         pieceJustificative = pieceJustificativeRepository.save(pieceJustificative);
@@ -202,6 +212,18 @@ public class PieceJustificativeServiceImpl implements PieceJustificativeService 
     public Page<PieceJustificativeDTO> findAllByDemande(Long demandeId, Pageable pageable) {
         LOG.debug("Request to get PieceJustificatives of demande : {}", demandeId);
         return pieceJustificativeRepository.findAllByDemandeId(demandeId, pageable).map(pieceJustificativeMapper::toDto);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<PieceJustificativeDTO> findAllDansLaRegion(Long regionId, Pageable pageable) {
+        return pieceJustificativeRepository.findAllDansLaRegion(regionId, pageable).map(pieceJustificativeMapper::toDto);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<PieceJustificativeDTO> findAllDeLAgent(Long agentId, Pageable pageable) {
+        return pieceJustificativeRepository.findAllDeLAgent(agentId, pageable).map(pieceJustificativeMapper::toDto);
     }
 
     @Override

@@ -1,10 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
 
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 
 import { AccountService } from 'app/core/auth';
+import { LoginService } from 'app/login/login.service';
 
 import PasswordStrengthBar from './password-strength-bar/password-strength-bar';
 import { PasswordService } from './password.service';
@@ -89,6 +91,8 @@ export default class Password {
   });
 
   private readonly passwordService = inject(PasswordService);
+  private readonly loginService = inject(LoginService);
+  private readonly router = inject(Router);
 
   /** Vrai quand un champ est fautif et que l'agent y est déjà passé : pas de reproche anticipé. */
   enErreur(nom: 'currentPassword' | 'newPassword' | 'confirmPassword'): boolean {
@@ -106,8 +110,18 @@ export default class Password {
       this.doNotMatch.set(true);
       return;
     }
+    // Lu avant l'envoi : c'est la situation au moment du changement qui décide de la suite.
+    const changementImpose = this.account()?.mustChangePassword === true;
     this.passwordService.save(newPassword, currentPassword).subscribe({
       next: () => {
+        if (changementImpose) {
+          // Première connexion ou mot de passe provisoire : la session ouverte avec le mot de
+          // passe remis par l'administration est fermée, et l'on se reconnecte avec le sien.
+          // C'est aussi la preuve, tout de suite, qu'on le connaît.
+          this.loginService.logout();
+          this.router.navigate(['/login'], { queryParams: { motDePasseChange: 'oui' } });
+          return;
+        }
         this.success.set(true);
         this.passwordForm.reset();
         // Le compte est rechargé : sans cela l'indicateur « changement obligatoire » resterait

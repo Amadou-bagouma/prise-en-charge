@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ElementRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Navigation, Router } from '@angular/router';
+import { ActivatedRoute, Navigation, Router, convertToParamMap } from '@angular/router';
 
 import { provideTranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
@@ -24,7 +24,7 @@ describe('Login', () => {
         provideTranslateService(),
         {
           provide: ActivatedRoute,
-          useValue: {},
+          useValue: { snapshot: { queryParamMap: convertToParamMap({}) } },
         },
         {
           provide: AccountService,
