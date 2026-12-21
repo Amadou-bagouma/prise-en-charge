@@ -18,6 +18,9 @@ public class PieceJustificativeDTO implements Serializable {
 
     private String cheminFichier;
 
+    @Size(max = 100)
+    private String naturePiece;
+
     /** Le fichier deposé. Absent des listes : seule la consultation d'une pièce le rapatrie. */
     private byte[] contenu;
 
@@ -53,6 +56,14 @@ public class PieceJustificativeDTO implements Serializable {
 
     public void setCheminFichier(String cheminFichier) {
         this.cheminFichier = cheminFichier;
+    }
+
+    public String getNaturePiece() {
+        return naturePiece;
+    }
+
+    public void setNaturePiece(String naturePiece) {
+        this.naturePiece = naturePiece;
     }
 
     public Instant getDateAjout() {
@@ -123,6 +134,7 @@ public class PieceJustificativeDTO implements Serializable {
             "id=" + getId() +
             ", nomFichier='" + getNomFichier() + "'" +
             ", cheminFichier='" + getCheminFichier() + "'" +
+            ", naturePiece='" + getNaturePiece() + "'" +
             ", dateAjout='" + getDateAjout() + "'" +
             ", demande=" + getDemande() +
             "}";

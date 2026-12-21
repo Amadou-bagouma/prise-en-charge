@@ -67,6 +67,14 @@ public class HistoriqueAction extends AbstractAuditingEntity<Long> implements Se
     @Column(name = "cible_id")
     private Long cibleId;
 
+    @Size(max = 50)
+    @Column(name = "statut_precedent", length = 50)
+    private String statutPrecedent;
+
+    @Size(max = 50)
+    @Column(name = "statut_nouveau", length = 50)
+    private String statutNouveau;
+
     /**
      * Qui a fait l'action. Facultatif : un traitement automatique n'a pas d'auteur, et savoir
      * qu'une radiation a eu lieu sans savoir par qui vaut mieux que de ne pas le savoir.
@@ -168,6 +176,22 @@ public class HistoriqueAction extends AbstractAuditingEntity<Long> implements Se
 
     public void setCibleId(Long cibleId) {
         this.cibleId = cibleId;
+    }
+
+    public String getStatutPrecedent() {
+        return statutPrecedent;
+    }
+
+    public void setStatutPrecedent(String statutPrecedent) {
+        this.statutPrecedent = statutPrecedent;
+    }
+
+    public String getStatutNouveau() {
+        return statutNouveau;
+    }
+
+    public void setStatutNouveau(String statutNouveau) {
+        this.statutNouveau = statutNouveau;
     }
 
     // jhipster-needle-entity-add-getters-setters - JHipster will add getters and setters here

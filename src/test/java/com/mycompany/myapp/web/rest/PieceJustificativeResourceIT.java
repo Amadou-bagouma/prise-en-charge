@@ -154,7 +154,12 @@ class PieceJustificativeResourceIT {
         PieceJustificativeDTO pieceJustificativeDTO = pieceJustificativeMapper.toDto(pieceJustificative);
         var returnedPieceJustificativeDTO = om.readValue(
             restPieceJustificativeMockMvc
-                .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(pieceJustificativeDTO)))
+                .perform(
+                    post(ENTITY_API_URL)
+                        .param("demandeId", pieceJustificative.getDemande().getId().toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(om.writeValueAsBytes(pieceJustificativeDTO))
+                )
                 .andExpect(status().isCreated())
                 .andReturn()
                 .getResponse()
@@ -175,6 +180,28 @@ class PieceJustificativeResourceIT {
 
     @Test
     @Transactional
+    void createPieceJustificativeRequiresItsDemandeContext() throws Exception {
+        PieceJustificativeDTO pieceJustificativeDTO = pieceJustificativeMapper.toDto(pieceJustificative);
+        long databaseSizeBeforeCreate = getRepositoryCount();
+        byte[] body = om.writeValueAsBytes(pieceJustificativeDTO);
+
+        restPieceJustificativeMockMvc
+            .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+        restPieceJustificativeMockMvc
+            .perform(
+                post(ENTITY_API_URL)
+                    .param("demandeId", String.valueOf(Long.MAX_VALUE))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(body)
+            )
+            .andExpect(status().isBadRequest());
+
+        assertSameRepositoryCount(databaseSizeBeforeCreate);
+    }
+
+    @Test
+    @Transactional
     void createPieceJustificativeWithExistingId() throws Exception {
         // Create the PieceJustificative with an existing ID
         pieceJustificative.setId(1L);
@@ -184,7 +211,12 @@ class PieceJustificativeResourceIT {
 
         // An entity with an existing ID cannot be created, so this API call must fail
         restPieceJustificativeMockMvc
-            .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(pieceJustificativeDTO)))
+            .perform(
+                post(ENTITY_API_URL)
+                    .param("demandeId", pieceJustificative.getDemande().getId().toString())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(om.writeValueAsBytes(pieceJustificativeDTO))
+            )
             .andExpect(status().isBadRequest());
 
         // Validate the PieceJustificative in the database
@@ -202,7 +234,12 @@ class PieceJustificativeResourceIT {
         PieceJustificativeDTO pieceJustificativeDTO = pieceJustificativeMapper.toDto(pieceJustificative);
 
         restPieceJustificativeMockMvc
-            .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(pieceJustificativeDTO)))
+            .perform(
+                post(ENTITY_API_URL)
+                    .param("demandeId", pieceJustificative.getDemande().getId().toString())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(om.writeValueAsBytes(pieceJustificativeDTO))
+            )
             .andExpect(status().isBadRequest());
 
         assertSameRepositoryCount(databaseSizeBeforeTest);
@@ -219,7 +256,12 @@ class PieceJustificativeResourceIT {
         PieceJustificativeDTO pieceJustificativeDTO = pieceJustificativeMapper.toDto(pieceJustificative);
 
         restPieceJustificativeMockMvc
-            .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(pieceJustificativeDTO)))
+            .perform(
+                post(ENTITY_API_URL)
+                    .param("demandeId", pieceJustificative.getDemande().getId().toString())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(om.writeValueAsBytes(pieceJustificativeDTO))
+            )
             .andExpect(status().isBadRequest());
 
         assertSameRepositoryCount(databaseSizeBeforeTest);
@@ -236,7 +278,12 @@ class PieceJustificativeResourceIT {
         PieceJustificativeDTO pieceJustificativeDTO = pieceJustificativeMapper.toDto(pieceJustificative);
 
         restPieceJustificativeMockMvc
-            .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(pieceJustificativeDTO)))
+            .perform(
+                post(ENTITY_API_URL)
+                    .param("demandeId", pieceJustificative.getDemande().getId().toString())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(om.writeValueAsBytes(pieceJustificativeDTO))
+            )
             .andExpect(status().isBadRequest());
 
         assertSameRepositoryCount(databaseSizeBeforeTest);
@@ -250,13 +297,19 @@ class PieceJustificativeResourceIT {
 
         // Get all the pieceJustificativeList
         restPieceJustificativeMockMvc
-            .perform(get(ENTITY_API_URL + "?sort=id,desc"))
+            .perform(get(ENTITY_API_URL).param("demandeId", pieceJustificative.getDemande().getId().toString()).param("sort", "id,desc"))
             .andExpect(status().isOk())
             .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
             .andExpect(jsonPath("$.[*].id").value(hasItem(pieceJustificative.getId().intValue())))
             .andExpect(jsonPath("$.[*].nomFichier").value(hasItem(DEFAULT_NOM_FICHIER)))
             .andExpect(jsonPath("$.[*].cheminFichier").value(hasItem(DEFAULT_CHEMIN_FICHIER)))
             .andExpect(jsonPath("$.[*].dateAjout").value(hasItem(DEFAULT_DATE_AJOUT.toString())));
+    }
+
+    @Test
+    @Transactional
+    void getAllPieceJustificativesRequiresDemande() throws Exception {
+        restPieceJustificativeMockMvc.perform(get(ENTITY_API_URL)).andExpect(status().isBadRequest());
     }
 
     @SuppressWarnings({ "unchecked" })
@@ -284,20 +337,28 @@ class PieceJustificativeResourceIT {
 
         // Get the pieceJustificative
         restPieceJustificativeMockMvc
-            .perform(get(ENTITY_API_URL_ID, pieceJustificative.getId()))
+            .perform(
+                get(ENTITY_API_URL_ID, pieceJustificative.getId()).param("demandeId", pieceJustificative.getDemande().getId().toString())
+            )
             .andExpect(status().isOk())
             .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
             .andExpect(jsonPath("$.id").value(pieceJustificative.getId().intValue()))
             .andExpect(jsonPath("$.nomFichier").value(DEFAULT_NOM_FICHIER))
             .andExpect(jsonPath("$.cheminFichier").value(DEFAULT_CHEMIN_FICHIER))
             .andExpect(jsonPath("$.dateAjout").value(DEFAULT_DATE_AJOUT.toString()));
+
+        restPieceJustificativeMockMvc
+            .perform(get(ENTITY_API_URL_ID, pieceJustificative.getId()).param("demandeId", String.valueOf(Long.MAX_VALUE)))
+            .andExpect(status().isNotFound());
     }
 
     @Test
     @Transactional
     void getNonExistingPieceJustificative() throws Exception {
         // Get the pieceJustificative
-        restPieceJustificativeMockMvc.perform(get(ENTITY_API_URL_ID, Long.MAX_VALUE)).andExpect(status().isNotFound());
+        restPieceJustificativeMockMvc
+            .perform(get(ENTITY_API_URL_ID, Long.MAX_VALUE).param("demandeId", pieceJustificative.getDemande().getId().toString()))
+            .andExpect(status().isNotFound());
     }
 
     @Test
@@ -318,6 +379,7 @@ class PieceJustificativeResourceIT {
         restPieceJustificativeMockMvc
             .perform(
                 put(ENTITY_API_URL_ID, pieceJustificativeDTO.getId())
+                    .param("demandeId", pieceJustificative.getDemande().getId().toString())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(om.writeValueAsBytes(pieceJustificativeDTO))
             )
@@ -326,6 +388,36 @@ class PieceJustificativeResourceIT {
         // Validate the PieceJustificative in the database
         assertSameRepositoryCount(databaseSizeBeforeUpdate);
         assertPersistedPieceJustificativeToMatchAllProperties(updatedPieceJustificative);
+    }
+
+    @Test
+    @Transactional
+    void updatePieceJustificativeCannotMoveItToAnotherDemande() throws Exception {
+        insertedPieceJustificative = pieceJustificativeRepository.saveAndFlush(pieceJustificative);
+        PieceJustificativeDTO pieceJustificativeDTO = pieceJustificativeMapper.toDto(pieceJustificative);
+        pieceJustificativeDTO.getDemande().setId(Long.MAX_VALUE);
+        String demandeId = pieceJustificative.getDemande().getId().toString();
+
+        restPieceJustificativeMockMvc
+            .perform(
+                put(ENTITY_API_URL_ID, pieceJustificative.getId())
+                    .param("demandeId", demandeId)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(om.writeValueAsBytes(pieceJustificativeDTO))
+            )
+            .andExpect(status().isBadRequest());
+
+        pieceJustificativeDTO.setId(pieceJustificative.getId());
+        restPieceJustificativeMockMvc
+            .perform(
+                patch(ENTITY_API_URL_ID, pieceJustificative.getId())
+                    .param("demandeId", demandeId)
+                    .contentType("application/merge-patch+json")
+                    .content(om.writeValueAsBytes(pieceJustificativeDTO))
+            )
+            .andExpect(status().isBadRequest());
+
+        assertThat(getPersistedPieceJustificative(pieceJustificative).getDemande().getId()).isEqualTo(Long.valueOf(demandeId));
     }
 
     @Test
@@ -341,6 +433,7 @@ class PieceJustificativeResourceIT {
         restPieceJustificativeMockMvc
             .perform(
                 put(ENTITY_API_URL_ID, pieceJustificativeDTO.getId())
+                    .param("demandeId", pieceJustificative.getDemande().getId().toString())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(om.writeValueAsBytes(pieceJustificativeDTO))
             )
@@ -363,6 +456,7 @@ class PieceJustificativeResourceIT {
         restPieceJustificativeMockMvc
             .perform(
                 put(ENTITY_API_URL_ID, longCount.incrementAndGet())
+                    .param("demandeId", pieceJustificative.getDemande().getId().toString())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(om.writeValueAsBytes(pieceJustificativeDTO))
             )
@@ -410,6 +504,7 @@ class PieceJustificativeResourceIT {
         restPieceJustificativeMockMvc
             .perform(
                 patch(ENTITY_API_URL_ID, partialUpdatedPieceJustificative.getId())
+                    .param("demandeId", pieceJustificative.getDemande().getId().toString())
                     .contentType("application/merge-patch+json")
                     .content(om.writeValueAsBytes(partialUpdatedPieceJustificative))
             )
@@ -444,6 +539,7 @@ class PieceJustificativeResourceIT {
         restPieceJustificativeMockMvc
             .perform(
                 patch(ENTITY_API_URL_ID, partialUpdatedPieceJustificative.getId())
+                    .param("demandeId", pieceJustificative.getDemande().getId().toString())
                     .contentType("application/merge-patch+json")
                     .content(om.writeValueAsBytes(partialUpdatedPieceJustificative))
             )
@@ -471,6 +567,7 @@ class PieceJustificativeResourceIT {
         restPieceJustificativeMockMvc
             .perform(
                 patch(ENTITY_API_URL_ID, pieceJustificativeDTO.getId())
+                    .param("demandeId", pieceJustificative.getDemande().getId().toString())
                     .contentType("application/merge-patch+json")
                     .content(om.writeValueAsBytes(pieceJustificativeDTO))
             )
@@ -493,6 +590,7 @@ class PieceJustificativeResourceIT {
         restPieceJustificativeMockMvc
             .perform(
                 patch(ENTITY_API_URL_ID, longCount.incrementAndGet())
+                    .param("demandeId", pieceJustificative.getDemande().getId().toString())
                     .contentType("application/merge-patch+json")
                     .content(om.writeValueAsBytes(pieceJustificativeDTO))
             )
@@ -530,7 +628,11 @@ class PieceJustificativeResourceIT {
 
         // Delete the pieceJustificative
         restPieceJustificativeMockMvc
-            .perform(delete(ENTITY_API_URL_ID, pieceJustificative.getId()).accept(MediaType.APPLICATION_JSON))
+            .perform(
+                delete(ENTITY_API_URL_ID, pieceJustificative.getId())
+                    .param("demandeId", pieceJustificative.getDemande().getId().toString())
+                    .accept(MediaType.APPLICATION_JSON)
+            )
             .andExpect(status().isNoContent());
 
         // Validate the database contains one less item

@@ -145,6 +145,7 @@
                   <thead>
                     <tr>
                       <th jhiTranslate="peccnssApp.pieceJustificative.nomFichier">Nom du fichier</th>
+                      <th>Catégorie</th>
                       <th jhiTranslate="peccnssApp.pieceJustificative.dateAjout">Date d'ajout</th>
                       <th class="pec-tbl__droite"><span class="visually-hidden">Actions</span></th>
                     </tr>
@@ -155,6 +156,7 @@
                         <td>
                           <a [routerLink]="['/piece-justificative', piece.id, 'view']">{{ piece.nomFichier }}</a>
                         </td>
+                        <td>{{ piece.naturePiece || 'Non classée' }}</td>
                         <td class="pec-tbl__num">{{ (piece.dateAjout | formatMediumDatetime) || '—' }}</td>
                         <td class="pec-tbl__droite">
                           <!--
@@ -405,6 +407,9 @@
                   <span class="pec-journal__meta"
                     >{{ entree.dateAction | formatMediumDatetime }} · {{ entree.utilisateur?.login || '—' }}</span
                   >
+                  @if (entree.statutPrecedent || entree.statutNouveau) {
+                    <span class="pec-journal__meta">{{ entree.statutPrecedent || '—' }} → {{ entree.statutNouveau || '—' }}</span>
+                  }
                   @if (entree.description) {
                     <span class="pec-journal__desc">{{ entree.description }}</span>
                   }

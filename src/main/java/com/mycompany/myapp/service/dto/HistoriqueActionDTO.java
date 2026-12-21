@@ -29,6 +29,12 @@ public class HistoriqueActionDTO implements Serializable {
 
     private Long cibleId;
 
+    @Size(max = 50)
+    private String statutPrecedent;
+
+    @Size(max = 50)
+    private String statutNouveau;
+
     private UserDTO utilisateur;
 
     public Long getId() {
@@ -77,6 +83,22 @@ public class HistoriqueActionDTO implements Serializable {
 
     public void setCibleId(Long cibleId) {
         this.cibleId = cibleId;
+    }
+
+    public String getStatutPrecedent() {
+        return statutPrecedent;
+    }
+
+    public void setStatutPrecedent(String statutPrecedent) {
+        this.statutPrecedent = statutPrecedent;
+    }
+
+    public String getStatutNouveau() {
+        return statutNouveau;
+    }
+
+    public void setStatutNouveau(String statutNouveau) {
+        this.statutNouveau = statutNouveau;
     }
 
     public DemandePriseEnChargeDTO getDemande() {

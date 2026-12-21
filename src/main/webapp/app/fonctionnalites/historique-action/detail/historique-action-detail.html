@@ -20,6 +20,11 @@
           <dt>Description</dt>
           <dd>{{ historiqueActionRef.description || '—' }}</dd>
 
+          @if (historiqueActionRef.statutPrecedent || historiqueActionRef.statutNouveau) {
+            <dt>Transition de statut</dt>
+            <dd>{{ historiqueActionRef.statutPrecedent || '—' }} → {{ historiqueActionRef.statutNouveau || '—' }}</dd>
+          }
+
           <dt>Auteur</dt>
           <dd>{{ historiqueActionRef.utilisateur?.login || '— traitement automatique' }}</dd>
 

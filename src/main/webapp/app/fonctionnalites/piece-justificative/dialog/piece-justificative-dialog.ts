@@ -45,10 +45,28 @@ const TAILLE_MAX_OCTETS = 10 * 1024 * 1024;
 })
 export class PieceJustificativeDialog {
   /** Le dossier auquel rattacher la pièce, posé par l'appelant à l'ouverture. */
-  demande!: Pick<IDemandePriseEnCharge, 'id' | 'reference'>;
+  private demandeCourante!: Pick<IDemandePriseEnCharge, 'id' | 'reference' | 'typeSoins'>;
+
+  set demande(demande: Pick<IDemandePriseEnCharge, 'id' | 'reference' | 'typeSoins'>) {
+    this.demandeCourante = demande;
+    this.naturesRequises.set([
+      ...new Set(
+        (demande.typeSoins ?? [])
+          .flatMap(typeSoin => typeSoin.piecesRequises ?? [])
+          .map(nature => nature.trim())
+          .filter(Boolean),
+      ),
+    ]);
+  }
+
+  get demande(): Pick<IDemandePriseEnCharge, 'id' | 'reference' | 'typeSoins'> {
+    return this.demandeCourante;
+  }
 
   readonly nomFichier = signal('');
   readonly enCours = signal(false);
+  readonly naturePiece = signal<string | null>(null);
+  readonly naturesRequises = signal<string[]>([]);
 
   /** Le fichier choisi, encodé pour le transport. */
   readonly contenu = signal<string | null>(null);
@@ -61,7 +79,14 @@ export class PieceJustificativeDialog {
 
   readonly accept = TYPES_ACCEPTES.join(',');
 
-  readonly peutEnregistrer = computed(() => !!this.nomFichier().trim() && !!this.contenu() && !this.refus() && !this.enCours());
+  readonly peutEnregistrer = computed(
+    () =>
+      !!this.nomFichier().trim() &&
+      !!this.contenu() &&
+      !this.refus() &&
+      !this.enCours() &&
+      (this.naturesRequises().length === 0 || !!this.naturePiece()),
+  );
 
   protected readonly activeModal = inject(NgbActiveModal);
   protected readonly confirmService = inject(ConfirmService);
@@ -136,6 +161,7 @@ export class PieceJustificativeDialog {
     const piece: NewPieceJustificative = {
       id: null,
       nomFichier: this.nomFichier().trim(),
+      naturePiece: this.naturePiece(),
       contenu: this.contenu(),
       contenuContentType: this.contenuContentType(),
       tailleFichier: this.tailleFichier(),

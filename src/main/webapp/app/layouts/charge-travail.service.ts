@@ -7,6 +7,16 @@ import { catchError } from 'rxjs/operators';
 import { serverApiUrl } from 'app/config';
 import { AccountService } from 'app/core/auth';
 import { Authority } from 'app/shared/jhipster/constants';
+import { StatutDemande } from 'app/fonctionnalites/enumerations/statut-demande.model';
+
+const STATUTS_TERMINAUX = [
+  StatutDemande.VALIDEE,
+  StatutDemande.REJETEE,
+  StatutDemande.EXPIREE,
+  StatutDemande.ANNULEE,
+  StatutDemande.CLOTUREE,
+];
+const STATUTS_OUVERTS = Object.values(StatutDemande).filter(statut => !STATUTS_TERMINAUX.includes(statut));
 
 /**
  * Charge de travail du jour, affichée en compteurs dans la navigation.
@@ -28,6 +38,8 @@ export class ChargeTravailService {
   readonly demandes = signal<number | undefined>(undefined);
   readonly taches = signal<number | undefined>(undefined);
   readonly notifications = signal<number | undefined>(undefined);
+  readonly demandesEcheanceDepassee = signal<number | undefined>(undefined);
+  readonly demandesEcheanceProche = signal<number | undefined>(undefined);
 
   private readonly http = inject(HttpClient);
   private readonly accountService = inject(AccountService);
@@ -38,16 +50,29 @@ export class ChargeTravailService {
     }
 
     const statutsAttendus = this.statutsQuiMAttendent();
+    const maintenant = new Date();
+    const dansTroisJours = new Date(maintenant.getTime() + 3 * 24 * 60 * 60 * 1000);
 
     forkJoin({
       demandes: this.compter('demande-prise-en-charges', statutsAttendus.length ? { 'statut.in': statutsAttendus } : {}),
       taches: this.compter('taches', { 'statut.in': ['A_FAIRE', 'EN_COURS', 'EN_ATTENTE'] }),
       // Le meme perimetre que la boite de reception : mes notifications, pas celles de tous.
       notifications: this.compter('notifications', { mesNotifications: 'true', 'lu.equals': 'false' }),
+      demandesEcheanceDepassee: this.compter('demande-prise-en-charges', {
+        'dateEcheance.lessThan': maintenant.toISOString(),
+        'statut.in': STATUTS_OUVERTS,
+      }),
+      demandesEcheanceProche: this.compter('demande-prise-en-charges', {
+        'dateEcheance.greaterThanOrEqual': maintenant.toISOString(),
+        'dateEcheance.lessThanOrEqual': dansTroisJours.toISOString(),
+        'statut.in': STATUTS_OUVERTS,
+      }),
     }).subscribe(comptes => {
       this.demandes.set(comptes.demandes);
       this.taches.set(comptes.taches);
       this.notifications.set(comptes.notifications);
+      this.demandesEcheanceDepassee.set(comptes.demandesEcheanceDepassee);
+      this.demandesEcheanceProche.set(comptes.demandesEcheanceProche);
     });
   }
 

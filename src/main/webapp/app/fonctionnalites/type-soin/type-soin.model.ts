@@ -11,6 +11,8 @@ export interface ITypeSoin {
   ordre?: number | null;
   /** Un type désactivé reste sur les dossiers où il a servi, mais ne se propose plus. */
   actif?: boolean | null;
+  /** Catégories de pièces justificatives à joindre pour ce type de soin. */
+  piecesRequises?: string[] | null;
 }
 
 export type NewTypeSoin = Omit<ITypeSoin, 'id'> & { id: null };

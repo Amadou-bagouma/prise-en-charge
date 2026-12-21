@@ -4,6 +4,8 @@ import static org.springframework.security.config.Customizer.withDefaults;
 
 import com.mycompany.myapp.repository.UserRepository;
 import com.mycompany.myapp.security.*;
+import com.mycompany.myapp.service.JournalAuditService;
+import com.mycompany.myapp.web.filter.JournalAuditFilter;
 import com.mycompany.myapp.web.filter.MustChangePasswordFilter;
 import com.mycompany.myapp.web.filter.SpaWebFilter;
 import org.springframework.context.annotation.Bean;
@@ -20,6 +22,7 @@ import org.springframework.security.oauth2.server.resource.web.BearerTokenResolv
 import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.oauth2.server.resource.web.access.BearerTokenAccessDeniedHandler;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import tech.jhipster.config.JHipsterProperties;
@@ -32,9 +35,16 @@ public class SecurityConfiguration {
 
     private final UserRepository userRepository;
 
-    public SecurityConfiguration(JHipsterProperties jHipsterProperties, UserRepository userRepository) {
+    private final JournalAuditService journalAuditService;
+
+    public SecurityConfiguration(
+        JHipsterProperties jHipsterProperties,
+        UserRepository userRepository,
+        JournalAuditService journalAuditService
+    ) {
         this.jHipsterProperties = jHipsterProperties;
         this.userRepository = userRepository;
+        this.journalAuditService = journalAuditService;
     }
 
     @Bean
@@ -48,6 +58,7 @@ public class SecurityConfiguration {
             .csrf(csrf -> csrf.disable())
             .addFilterAfter(new SpaWebFilter(), BasicAuthenticationFilter.class)
             .addFilterAfter(new MustChangePasswordFilter(userRepository), SpaWebFilter.class)
+            .addFilterAfter(new JournalAuditFilter(journalAuditService), AnonymousAuthenticationFilter.class)
             .headers(headers ->
                 headers
                     .contentSecurityPolicy(csp -> csp.policyDirectives(jHipsterProperties.getSecurity().getContentSecurityPolicy()))

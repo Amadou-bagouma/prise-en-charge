@@ -2,6 +2,8 @@ package com.mycompany.myapp.service.dto;
 
 import jakarta.validation.constraints.*;
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -29,6 +31,9 @@ public class TypeSoinDTO implements Serializable {
 
     @NotNull
     private Boolean actif = true;
+
+    @Size(max = 30)
+    private List<@NotBlank @Size(max = 100) String> piecesRequises;
 
     public Long getId() {
         return id;
@@ -78,6 +83,14 @@ public class TypeSoinDTO implements Serializable {
         this.actif = actif;
     }
 
+    public List<String> getPiecesRequises() {
+        return piecesRequises;
+    }
+
+    public void setPiecesRequises(List<String> piecesRequises) {
+        this.piecesRequises = piecesRequises == null ? null : new ArrayList<>(piecesRequises);
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -109,6 +122,7 @@ public class TypeSoinDTO implements Serializable {
             ", description='" + getDescription() + "'" +
             ", ordre=" + getOrdre() +
             ", actif='" + getActif() + "'" +
+            ", piecesRequises=" + getPiecesRequises() +
             "}";
     }
 }

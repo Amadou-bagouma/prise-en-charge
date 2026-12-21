@@ -48,6 +48,10 @@ public class PieceJustificative extends AbstractAuditingEntity<Long> implements 
     @Column(name = "contenu_content_type")
     private String contenuContentType;
 
+    @Size(max = 100)
+    @Column(name = "nature_piece", length = 100)
+    private String naturePiece;
+
     /**
      * Taille du fichier en octets.
      *
@@ -108,6 +112,19 @@ public class PieceJustificative extends AbstractAuditingEntity<Long> implements 
 
     public void setCheminFichier(String cheminFichier) {
         this.cheminFichier = cheminFichier;
+    }
+
+    public String getNaturePiece() {
+        return this.naturePiece;
+    }
+
+    public PieceJustificative naturePiece(String naturePiece) {
+        this.setNaturePiece(naturePiece);
+        return this;
+    }
+
+    public void setNaturePiece(String naturePiece) {
+        this.naturePiece = naturePiece;
     }
 
     public Instant getDateAjout() {

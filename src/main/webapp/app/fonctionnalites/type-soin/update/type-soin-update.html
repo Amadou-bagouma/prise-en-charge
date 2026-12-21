@@ -64,6 +64,28 @@
         ></textarea>
       </div>
 
+      <div class="jhi-field">
+        <label class="form-label" for="field_piecesRequises">Pièces justificatives requises</label>
+        @let piecesRef = editForm.controls.piecesRequisesTexte;
+        <textarea
+          class="form-control"
+          rows="4"
+          name="piecesRequisesTexte"
+          id="field_piecesRequises"
+          data-cy="piecesRequises"
+          formControlName="piecesRequisesTexte"
+        ></textarea>
+        <small class="form-text text-muted">
+          Une catégorie par ligne, 100 caractères au maximum. Laissez vide si aucune catégorie n'est configurée.
+        </small>
+        @if (piecesRef.errors?.tropDePieces) {
+          <small class="form-text text-danger">Vous pouvez configurer 30 catégories au maximum.</small>
+        }
+        @if (piecesRef.errors?.pieceTropLongue) {
+          <small class="form-text text-danger">Chaque catégorie doit contenir au plus 100 caractères.</small>
+        }
+      </div>
+
       @let ordreRef = editForm.controls.ordre;
       <div class="jhi-field">
         <label class="form-label" for="field_ordre" jhiTranslate="peccnssApp.typeSoin.ordre">Ordre</label>

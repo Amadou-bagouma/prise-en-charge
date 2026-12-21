@@ -12,8 +12,10 @@ import com.mycompany.myapp.service.mapper.PieceJustificativeMapper;
 import com.mycompany.myapp.web.rest.errors.BadRequestAlertException;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -153,10 +155,53 @@ public class PieceJustificativeServiceImpl implements PieceJustificativeService 
         }
     }
 
+    private String normaliserNaturePiece(String nature, DemandePriseEnCharge demande) {
+        nature = nature == null || nature.isBlank() ? null : nature.trim();
+
+        Set<String> piecesRequises =
+            demande.getTypeSoins() == null
+                ? Set.of()
+                : demande
+                      .getTypeSoins()
+                      .stream()
+                      .filter(typeSoin -> typeSoin.getPiecesRequises() != null)
+                      .flatMap(typeSoin -> typeSoin.getPiecesRequises().stream())
+                      .filter(pieceRequise -> pieceRequise != null && !pieceRequise.isBlank())
+                      .map(String::trim)
+                      .collect(Collectors.toSet());
+
+        if (!piecesRequises.isEmpty() && (nature == null || !piecesRequises.contains(nature))) {
+            throw new BadRequestAlertException(
+                nature == null
+                    ? "La piece doit etre classee dans une categorie requise : " + String.join(", ", piecesRequises)
+                    : "La categorie de piece « " +
+                          nature +
+                          " » n'est pas requise pour ce dossier. Categories admises : " +
+                          String.join(", ", piecesRequises),
+                ENTITY_NAME,
+                "piece.natureinvalide"
+            );
+        }
+        return nature;
+    }
+
+    private void exigerMemeDossier(Long demandeOrigineId, Long demandeCibleId) {
+        if (demandeCibleId != null && !Objects.equals(demandeOrigineId, demandeCibleId)) {
+            throw new BadRequestAlertException(
+                "Une piece ne peut pas etre deplacee vers un autre dossier",
+                ENTITY_NAME,
+                "demande.incompatible"
+            );
+        }
+    }
+
     @Override
     public PieceJustificativeDTO save(PieceJustificativeDTO pieceJustificativeDTO) {
         LOG.debug("Request to save PieceJustificative : {}", pieceJustificativeDTO);
-        exigerDossier(pieceJustificativeDTO.getDemande() == null ? null : pieceJustificativeDTO.getDemande().getId());
+        DemandePriseEnCharge demande = exigerDossier(
+            pieceJustificativeDTO.getDemande() == null ? null : pieceJustificativeDTO.getDemande().getId()
+        );
+        pieceJustificativeDTO.setNaturePiece(normaliserNaturePiece(pieceJustificativeDTO.getNaturePiece(), demande));
         exigerFichierRecevable(pieceJustificativeDTO);
         PieceJustificative pieceJustificative = pieceJustificativeMapper.toEntity(pieceJustificativeDTO);
         pieceJustificative = pieceJustificativeRepository.save(pieceJustificative);
@@ -168,10 +213,19 @@ public class PieceJustificativeServiceImpl implements PieceJustificativeService 
         LOG.debug("Request to update PieceJustificative : {}", pieceJustificativeDTO);
         // Le dossier d'origine est verifie, pas seulement celui que le client annonce : sinon il
         // suffirait de rattacher la piece a un autre dossier pour contourner le verrou.
-        pieceJustificativeRepository
-            .findById(pieceJustificativeDTO.getId())
-            .ifPresent(existante -> exigerDossierEnSaisie(existante.getDemande() == null ? null : existante.getDemande().getId()));
-        exigerDossierEnSaisie(pieceJustificativeDTO.getDemande() == null ? null : pieceJustificativeDTO.getDemande().getId());
+        Optional<PieceJustificative> existante = pieceJustificativeRepository.findById(pieceJustificativeDTO.getId());
+        existante.ifPresent(piece -> {
+            Long demandeOrigineId = piece.getDemande() == null ? null : piece.getDemande().getId();
+            exigerDossierEnSaisie(demandeOrigineId);
+            exigerMemeDossier(
+                demandeOrigineId,
+                pieceJustificativeDTO.getDemande() == null ? null : pieceJustificativeDTO.getDemande().getId()
+            );
+        });
+        DemandePriseEnCharge demande = exigerDossier(
+            pieceJustificativeDTO.getDemande() == null ? null : pieceJustificativeDTO.getDemande().getId()
+        );
+        pieceJustificativeDTO.setNaturePiece(normaliserNaturePiece(pieceJustificativeDTO.getNaturePiece(), demande));
         exigerFichierRecevable(pieceJustificativeDTO);
         PieceJustificative pieceJustificative = pieceJustificativeMapper.toEntity(pieceJustificativeDTO);
         pieceJustificative = pieceJustificativeRepository.save(pieceJustificative);
@@ -185,10 +239,17 @@ public class PieceJustificativeServiceImpl implements PieceJustificativeService 
         return pieceJustificativeRepository
             .findById(pieceJustificativeDTO.getId())
             .map(existingPieceJustificative -> {
-                exigerDossierEnSaisie(
-                    existingPieceJustificative.getDemande() == null ? null : existingPieceJustificative.getDemande().getId()
+                Long demandeOrigineId =
+                    existingPieceJustificative.getDemande() == null ? null : existingPieceJustificative.getDemande().getId();
+                exigerDossierEnSaisie(demandeOrigineId);
+                exigerMemeDossier(
+                    demandeOrigineId,
+                    pieceJustificativeDTO.getDemande() == null ? null : pieceJustificativeDTO.getDemande().getId()
                 );
                 pieceJustificativeMapper.partialUpdate(existingPieceJustificative, pieceJustificativeDTO);
+                existingPieceJustificative.setNaturePiece(
+                    normaliserNaturePiece(existingPieceJustificative.getNaturePiece(), existingPieceJustificative.getDemande())
+                );
 
                 return existingPieceJustificative;
             })

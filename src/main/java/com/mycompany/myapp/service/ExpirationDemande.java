@@ -1,10 +1,12 @@
 package com.mycompany.myapp.service;
 
 import com.mycompany.myapp.domain.DemandePriseEnCharge;
+import com.mycompany.myapp.domain.HistoriqueAction;
 import com.mycompany.myapp.domain.Tache;
 import com.mycompany.myapp.domain.enumeration.StatutDemande;
 import com.mycompany.myapp.domain.enumeration.StatutTache;
 import com.mycompany.myapp.repository.DemandePriseEnChargeRepository;
+import com.mycompany.myapp.repository.HistoriqueActionRepository;
 import com.mycompany.myapp.repository.TacheRepository;
 import java.time.Instant;
 import java.util.List;
@@ -38,9 +40,16 @@ public class ExpirationDemande {
 
     private final TacheRepository tacheRepository;
 
-    public ExpirationDemande(DemandePriseEnChargeRepository demandePriseEnChargeRepository, TacheRepository tacheRepository) {
+    private final HistoriqueActionRepository historiqueActionRepository;
+
+    public ExpirationDemande(
+        DemandePriseEnChargeRepository demandePriseEnChargeRepository,
+        TacheRepository tacheRepository,
+        HistoriqueActionRepository historiqueActionRepository
+    ) {
         this.demandePriseEnChargeRepository = demandePriseEnChargeRepository;
         this.tacheRepository = tacheRepository;
+        this.historiqueActionRepository = historiqueActionRepository;
     }
 
     /**
@@ -54,10 +63,23 @@ public class ExpirationDemande {
         if (demande == null) {
             return;
         }
+        if (demande.getStatut() == StatutDemande.EXPIREE) {
+            return;
+        }
         Instant maintenant = Instant.now();
+        StatutDemande statutPrecedent = demande.getStatut();
         demande.setStatut(StatutDemande.EXPIREE);
         demande.setDateModification(maintenant);
         demandePriseEnChargeRepository.save(demande);
+
+        HistoriqueAction historique = new HistoriqueAction();
+        historique.setAction("EXPIRATION");
+        historique.setDescription("Delai de validite depasse");
+        historique.setDateAction(maintenant);
+        historique.setStatutPrecedent(statutPrecedent == null ? null : statutPrecedent.name());
+        historique.setStatutNouveau(StatutDemande.EXPIREE.name());
+        historique.setDemande(demande);
+        historiqueActionRepository.save(historique);
 
         // Ce qui attendait n'attend plus : laisser les taches ouvertes ferait revenir le dossier
         // dans les boites de reception alors qu'il ne peut plus avancer.

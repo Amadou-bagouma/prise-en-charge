@@ -270,7 +270,7 @@ export class DemandePriseEnChargeDetail {
       return;
     }
     const modalRef = this.modalService.open(PieceJustificativeDialog, { size: 'lg', backdrop: 'static', scrollable: true });
-    modalRef.componentInstance.demande = { id: demande.id, reference: demande.reference };
+    modalRef.componentInstance.demande = { id: demande.id, reference: demande.reference, typeSoins: demande.typeSoins };
     // `closed` seulement : un abandon ne doit rien changer à l'écran.
     modalRef.closed.subscribe((creee: IPieceJustificative) => {
       if (!creee) {

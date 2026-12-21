@@ -7,6 +7,7 @@ export interface IPieceJustificative {
   nomFichier?: string | null;
   /** Référence de classement du dossier papier, si celui-ci existe encore. Facultative. */
   cheminFichier?: string | null;
+  naturePiece?: string | null;
   /** Le fichier déposé, encodé. Absent des listes : seule la consultation d'une pièce le rapatrie. */
   contenu?: string | null;
   contenuContentType?: string | null;

@@ -2,6 +2,8 @@ package com.mycompany.myapp.repository;
 
 import com.mycompany.myapp.domain.DemandePriseEnCharge;
 import com.mycompany.myapp.domain.enumeration.StatutDemande;
+import com.mycompany.myapp.service.dto.StatutDemandeCountDTO;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -28,6 +30,28 @@ public interface DemandePriseEnChargeRepository
     List<DemandePriseEnCharge> findByAssigneAIsCurrentUser();
 
     List<DemandePriseEnCharge> findByStatut(StatutDemande statut);
+
+    @Query(
+        "select new com.mycompany.myapp.service.dto.StatutDemandeCountDTO(demande.statut, count(demande.id)) " +
+            "from DemandePriseEnCharge demande " +
+            "left join demande.gestionnaireCreateur createur " +
+            "left join demande.assigneA assigne " +
+            "left join demande.agent agent " +
+            "left join agent.direction direction " +
+            "left join direction.region region " +
+            "where demande.dateCreation >= :dateDebut and demande.dateCreation <= :dateFin " +
+            "and (:utilisateurId is null or createur.id = :utilisateurId or assigne.id = :utilisateurId) " +
+            "and (:agentId is null or agent.id = :agentId) " +
+            "and (:regionId is null or region.id = :regionId) " +
+            "group by demande.statut"
+    )
+    List<StatutDemandeCountDTO> compterParStatutEtPerimetre(
+        @Param("dateDebut") Instant dateDebut,
+        @Param("dateFin") Instant dateFin,
+        @Param("utilisateurId") Long utilisateurId,
+        @Param("agentId") Long agentId,
+        @Param("regionId") Long regionId
+    );
 
     @Query(value = "select nextval('demande_prise_en_charge_reference_seq')", nativeQuery = true)
     long nextReferenceSequenceValue();

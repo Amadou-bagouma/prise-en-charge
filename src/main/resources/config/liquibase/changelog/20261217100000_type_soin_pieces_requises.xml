@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="20261217100000-1" author="manual">
+        <createTable tableName="rel_type_soin__piece_requise">
+            <column name="type_soin_id" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ordre" type="integer">
+                <constraints nullable="false"/>
+            </column>
+            <column name="piece_requise" type="varchar(100)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <addPrimaryKey columnNames="type_soin_id, ordre" tableName="rel_type_soin__piece_requise"/>
+        <addForeignKeyConstraint baseColumnNames="type_soin_id"
+                                 baseTableName="rel_type_soin__piece_requise"
+                                 constraintName="fk_rel_type_soin_piece_requise__type_soin_id"
+                                 referencedColumnNames="id"
+                                 referencedTableName="type_soin"/>
+        <addColumn tableName="piece_justificative">
+            <column name="nature_piece" type="varchar(100)"/>
+        </addColumn>
+    </changeSet>
+</databaseChangeLog>

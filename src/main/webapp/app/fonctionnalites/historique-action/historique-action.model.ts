@@ -8,6 +8,10 @@ export interface IHistoriqueAction {
   action?: string | null;
   description?: string | null;
   dateAction?: dayjs.Dayjs | null;
+  cibleType?: string | null;
+  cibleId?: number | null;
+  statutPrecedent?: string | null;
+  statutNouveau?: string | null;
   demande?: Pick<IDemandePriseEnCharge, 'id' | 'reference'> | null;
   utilisateur?: Pick<IUser, 'id' | 'login'> | null;
 }

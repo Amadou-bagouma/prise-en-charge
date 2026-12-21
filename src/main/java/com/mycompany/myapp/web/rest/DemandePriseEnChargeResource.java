@@ -13,12 +13,14 @@ import com.mycompany.myapp.service.PerimetreAgent;
 import com.mycompany.myapp.service.RapportDemandeService;
 import com.mycompany.myapp.service.criteria.DemandePriseEnChargeCriteria;
 import com.mycompany.myapp.service.dto.DemandePriseEnChargeDTO;
+import com.mycompany.myapp.service.dto.StatutDemandeCountDTO;
 import com.mycompany.myapp.web.rest.errors.BadRequestAlertException;
 import com.mycompany.myapp.web.rest.vm.DemandeWorkflowActionVM;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -311,6 +313,23 @@ public class DemandePriseEnChargeResource {
         perimetreAgent.filtreRegion().ifPresent(criteria::setRegionId);
         return ResponseEntity.ok().body(
             demandePriseEnChargeQueryService.countByCriteria(criteria, restrictToUserIdUnlessAdminOrValidateur())
+        );
+    }
+
+    @GetMapping("/pilotage")
+    @PreAuthorize("hasAnyAuthority('" + ActionsConstants.DEMANDE_CONSULTER + "', '" + AuthoritiesConstants.ADMIN + "')")
+    public ResponseEntity<List<StatutDemandeCountDTO>> getPilotageDemandes(@RequestParam Instant dateDebut, @RequestParam Instant dateFin) {
+        if (dateDebut.isAfter(dateFin)) {
+            throw new BadRequestAlertException("La date de début doit précéder la date de fin", ENTITY_NAME, "dateperiode.invalide");
+        }
+        return ResponseEntity.ok(
+            demandePriseEnChargeQueryService.compterParStatutEtPerimetre(
+                dateDebut,
+                dateFin,
+                restrictToUserIdUnlessAdminOrValidateur(),
+                perimetreAgent.agentDuCompteCourant().orElse(null),
+                perimetreAgent.regionDuCompteCourant().orElse(null)
+            )
         );
     }
 

@@ -5,8 +5,11 @@ import com.mycompany.myapp.domain.DemandePriseEnCharge;
 import com.mycompany.myapp.repository.DemandePriseEnChargeRepository;
 import com.mycompany.myapp.service.criteria.DemandePriseEnChargeCriteria;
 import com.mycompany.myapp.service.dto.DemandePriseEnChargeDTO;
+import com.mycompany.myapp.service.dto.StatutDemandeCountDTO;
 import com.mycompany.myapp.service.mapper.DemandePriseEnChargeMapper;
 import jakarta.persistence.criteria.JoinType;
+import java.time.Instant;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -67,6 +70,17 @@ public class DemandePriseEnChargeQueryService extends QueryService<DemandePriseE
         LOG.debug("count by criteria : {}", criteria);
         final Specification<DemandePriseEnCharge> specification = restrict(createSpecification(criteria), restrictToUserId);
         return demandePriseEnChargeRepository.count(specification);
+    }
+
+    @Transactional(readOnly = true)
+    public List<StatutDemandeCountDTO> compterParStatutEtPerimetre(
+        Instant dateDebut,
+        Instant dateFin,
+        Long utilisateurId,
+        Long agentId,
+        Long regionId
+    ) {
+        return demandePriseEnChargeRepository.compterParStatutEtPerimetre(dateDebut, dateFin, utilisateurId, agentId, regionId);
     }
 
     /**

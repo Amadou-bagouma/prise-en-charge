@@ -521,6 +521,23 @@
               <span jhiTranslate="global.menu.entities.adminAuthority">Authority</span>
             </a>
           </li>
+          <li
+            class="sidebar-nav-item"
+            *jhiHasAnyAuthority="'ROLE_ADMIN'"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }"
+          >
+            <a
+              class="sidebar-link"
+              title="Journaux d’audit"
+              routerLink="/journal-audit"
+              (click)="collapseNavbar()"
+              data-cy="menuJournalAudit"
+            >
+              <fa-icon icon="clipboard-list" [fixedWidth]="true" />
+              <span>Journaux d’audit</span>
+            </a>
+          </li>
           <!-- jhipster-needle-add-element-to-admin-menu - JHipster will add entities to the admin menu here -->
           <li class="sidebar-nav-item" routerLinkActive="active">
             <a

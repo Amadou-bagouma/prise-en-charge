@@ -47,7 +47,60 @@
           <fa-icon class="accueil-stat__fleche" icon="chevron-right" aria-hidden="true" />
         </a>
       }
+      @if (peutVoirDemandes()) {
+        <a class="accueil-stat" routerLink="/demande-prise-en-charge" [queryParams]="filtresEcheanceDepassee()">
+          <span class="accueil-stat__icone accueil-stat__icone--danger" aria-hidden="true"><fa-icon icon="bell" /></span>
+          <span class="accueil-stat__libelle">Échéances dépassées</span>
+          <strong class="accueil-stat__valeur">{{ chargeTravail.demandesEcheanceDepassee() ?? '—' }}</strong>
+          <span class="accueil-stat__detail">Dossiers ouverts dont le délai est dépassé</span>
+          <fa-icon class="accueil-stat__fleche" icon="chevron-right" aria-hidden="true" />
+        </a>
+        <a class="accueil-stat" routerLink="/demande-prise-en-charge" [queryParams]="filtresEcheanceProche()">
+          <span class="accueil-stat__icone accueil-stat__icone--ambre" aria-hidden="true"><fa-icon icon="clock-rotate-left" /></span>
+          <span class="accueil-stat__libelle">Échéance sous 3 jours</span>
+          <strong class="accueil-stat__valeur">{{ chargeTravail.demandesEcheanceProche() ?? '—' }}</strong>
+          <span class="accueil-stat__detail">Dossiers ouverts à traiter rapidement</span>
+          <fa-icon class="accueil-stat__fleche" icon="chevron-right" aria-hidden="true" />
+        </a>
+      }
     </section>
+
+    @if (peutVoirDemandes()) {
+      <section class="accueil-pilotage" aria-labelledby="pilotage-titre">
+        <div class="accueil-section-entete">
+          <div>
+            <p class="accueil-surtitre accueil-surtitre--bleu">Suivi d’activité</p>
+            <h2 id="pilotage-titre">Demandes par statut</h2>
+          </div>
+          <label class="accueil-pilotage__periode" for="periode-pilotage">
+            <span>Période</span>
+            <select id="periode-pilotage" [value]="periodePilotage()" (change)="changerPeriodePilotage($event)">
+              <option value="30">30 derniers jours</option>
+              <option value="90">90 derniers jours</option>
+              <option value="365">12 derniers mois</option>
+            </select>
+          </label>
+        </div>
+        <p class="accueil-pilotage__resume">Demandes créées sur la période sélectionnée : {{ pilotageDemandes.total() }}.</p>
+        @if (pilotageDemandes.enChargement()) {
+          <p class="accueil-pilotage__etat" role="status">Chargement des indicateurs…</p>
+        } @else if (pilotageDemandes.erreur()) {
+          <p class="accueil-pilotage__etat" role="status">Les indicateurs sont momentanément indisponibles.</p>
+        } @else if (pilotageDemandes.statuts().length) {
+          <div class="accueil-pilotage__liste">
+            @for (statut of pilotageDemandes.statuts(); track statut.statut) {
+              <div class="accueil-pilotage__ligne">
+                <span class="accueil-pilotage__libelle">{{ libellesStatut[statut.statut] }}</span>
+                <span class="accueil-pilotage__barre" aria-hidden="true"><span [style.width.%]="largeurStatut(statut.nombre)"></span></span>
+                <strong class="accueil-pilotage__nombre">{{ statut.nombre }}</strong>
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="accueil-pilotage__etat">Aucune demande créée sur cette période.</p>
+        }
+      </section>
+    }
 
     <section class="accueil-raccourcis" aria-labelledby="raccourcis-titre">
       <div class="accueil-section-entete">

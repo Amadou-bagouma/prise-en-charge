@@ -44,13 +44,12 @@ import { TableauExportService } from 'app/shared/export/tableau-export.service';
   ],
 })
 export class DemandePriseEnCharge {
+  protected readonly accountService = inject(AccountService);
   readonly peutExporter = computed(() => this.accountService.hasAnyAuthority([Action.DEMANDE_EXPORTER, Authority.ADMIN]));
   protected readonly Authority = Authority;
 
   /** Sans accès au module Bénéficiaires, l'assuré se lit sans mener à sa fiche. */
   readonly voitBeneficiaires = computed(() => voitBeneficiaires(this.accountService));
-  private readonly accountService = inject(AccountService);
-
   readonly demandePriseEnCharges = signal<IDemandePriseEnCharge[]>([]);
 
   sortState = sortStateSignal({});
@@ -92,7 +91,6 @@ export class DemandePriseEnCharge {
   protected readonly filterOptions = toSignal(this.filters.filterChanges);
   protected modalService = inject(NgbModal);
   protected readonly translateService = inject(TranslateService);
-  protected readonly accountService = inject(AccountService);
   protected readonly tableauExport = inject(TableauExportService);
 
   constructor() {

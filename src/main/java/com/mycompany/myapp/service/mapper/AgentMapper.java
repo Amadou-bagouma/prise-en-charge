@@ -20,6 +20,11 @@ public interface AgentMapper extends EntityMapper<AgentDTO, Agent> {
     @Mapping(target = "fonction", source = "fonction", qualifiedByName = "fonctionLibelle")
     AgentDTO toDto(Agent s);
 
+    @Named("toDtoSansPhoto")
+    @InheritConfiguration(name = "toDto")
+    @Mapping(target = "photo", ignore = true)
+    AgentDTO toDtoSansPhoto(Agent s);
+
     @Named("directionNom")
     @BeanMapping(ignoreByDefault = true)
     @Mapping(target = "id", source = "id")

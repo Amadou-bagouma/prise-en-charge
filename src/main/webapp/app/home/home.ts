@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
@@ -9,6 +9,8 @@ import { ChargeTravailService } from 'app/layouts/charge-travail.service';
 import { voitBeneficiaires, voitReferentiel } from 'app/shared/auth';
 import { Action } from 'app/shared/jhipster/actions.constants';
 import { Authority } from 'app/shared/jhipster/constants';
+import { StatutDemande } from 'app/fonctionnalites/enumerations/statut-demande.model';
+import { PilotageDemandesService } from './pilotage-demandes.service';
 
 interface RaccourciAccueil {
   route: string;
@@ -27,6 +29,26 @@ interface RaccourciAccueil {
 export default class Home {
   private readonly accountService = inject(AccountService);
   readonly chargeTravail = inject(ChargeTravailService);
+  readonly pilotageDemandes = inject(PilotageDemandesService);
+  readonly periodePilotage = signal(30);
+  readonly libellesStatut: Partial<Record<StatutDemande, string>> = {
+    [StatutDemande.EN_SAISIE]: 'En saisie',
+    [StatutDemande.EN_VERIFICATION_RH]: 'Vérification RH',
+    [StatutDemande.NOUVELLE]: 'Nouvelle',
+    [StatutDemande.EN_ATTENTE_PIECES]: 'En attente de pièces',
+    [StatutDemande.A_TRAITER]: 'À traiter',
+    [StatutDemande.EN_COURS_TRAITEMENT]: 'En cours de traitement',
+    [StatutDemande.EN_ATTENTE_AVIS_MEDICAL]: 'En attente d’avis médical',
+    [StatutDemande.EN_ATTENTE_DECISION]: 'En attente de décision',
+    [StatutDemande.EN_ATTENTE_VALIDATION_DRH]: 'Validation DRH',
+    [StatutDemande.EN_ATTENTE_VALIDATION_INFIRMERIE]: 'Validation infirmerie',
+    [StatutDemande.RETOURNEE]: 'Retournée',
+    [StatutDemande.VALIDEE]: 'Validée',
+    [StatutDemande.REJETEE]: 'Rejetée',
+    [StatutDemande.EXPIREE]: 'Expirée',
+    [StatutDemande.ANNULEE]: 'Annulée',
+    [StatutDemande.CLOTUREE]: 'Clôturée',
+  };
   // eslint-disable-next-line @typescript-eslint/member-ordering
   public readonly account = this.accountService.account;
   readonly peutVoirDemandes = computed(() => this.a(Action.DEMANDE_CONSULTER));
@@ -108,13 +130,58 @@ export default class Home {
     return raccourcis;
   });
 
+  constructor() {
+    if (this.account()) {
+      this.pilotageDemandes.charger(this.periodePilotage());
+    }
+  }
+
   private readonly router = inject(Router);
 
   login(): void {
     this.router.navigate(['/login']);
   }
 
+  changerPeriodePilotage(event: Event): void {
+    const jours = Number((event.target as HTMLSelectElement).value);
+    if (![30, 90, 365].includes(jours)) {
+      return;
+    }
+    this.periodePilotage.set(jours);
+    this.pilotageDemandes.charger(jours);
+  }
+
+  largeurStatut(nombre: number): number {
+    const total = this.pilotageDemandes.total();
+    return total === 0 ? 0 : (nombre / total) * 100;
+  }
+
+  filtresEcheanceDepassee(): Record<string, string | string[]> {
+    return {
+      'dateEcheance.lessThan': new Date().toISOString(),
+      'statut.in': STATUTS_OUVERTS,
+    };
+  }
+
+  filtresEcheanceProche(): Record<string, string | string[]> {
+    const maintenant = new Date();
+    return {
+      'dateEcheance.greaterThanOrEqual': maintenant.toISOString(),
+      'dateEcheance.lessThanOrEqual': new Date(maintenant.getTime() + 3 * 24 * 60 * 60 * 1000).toISOString(),
+      'statut.in': STATUTS_OUVERTS,
+    };
+  }
+
   private a(...droits: string[]): boolean {
     return this.accountService.hasAnyAuthority([...droits, Authority.ADMIN]);
   }
 }
+
+const STATUTS_TERMINAUX = [
+  StatutDemande.VALIDEE,
+  StatutDemande.REJETEE,
+  StatutDemande.EXPIREE,
+  StatutDemande.ANNULEE,
+  StatutDemande.CLOTUREE,
+];
+const STATUTS_OUVERTS = Object.values(StatutDemande).filter(statut => !STATUTS_TERMINAUX.includes(statut));

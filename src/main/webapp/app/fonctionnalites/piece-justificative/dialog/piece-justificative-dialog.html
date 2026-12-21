@@ -50,6 +50,25 @@
       <small class="form-text text-muted">Sous quel nom la pièce sera retrouvée dans le dossier.</small>
     </div>
 
+    @if (naturesRequises().length > 0) {
+      <div class="jhi-field">
+        <label class="form-label" for="piece_nature">Catégorie de pièce requise</label>
+        <select
+          class="form-select"
+          id="piece_nature"
+          name="naturePiece"
+          data-cy="naturePiece"
+          [value]="naturePiece() ?? ''"
+          (change)="naturePiece.set($any($event.target).value || null)"
+        >
+          <option value="">Choisir une catégorie</option>
+          @for (nature of naturesRequises(); track nature) {
+            <option [value]="nature">{{ nature }}</option>
+          }
+        </select>
+      </div>
+    }
+
     <!--
       La date d'ajout est celle du jour et n'est pas saisissable : la rendre modifiable
       n'offrirait que l'occasion d'antidater une pièce.

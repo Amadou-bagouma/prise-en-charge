@@ -97,6 +97,11 @@ const routes: Routes = [
     loadChildren: () => import('./historique-action/historique-action.routes'),
   },
   {
+    path: 'journal-audit',
+    title: 'Journaux d’audit',
+    loadChildren: () => import('./journal-audit/journal-audit.routes'),
+  },
+  {
     path: 'carte-beneficiaire',
     canActivate: [beneficiairesVisibleGuard],
     title: 'peccnssApp.carteBeneficiaire.home.title',

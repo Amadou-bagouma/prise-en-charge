@@ -5,7 +5,9 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
@@ -75,6 +77,12 @@ public class TypeSoin extends AbstractAuditingEntity<Long> implements Serializab
     @NotNull
     @Column(name = "actif", nullable = false)
     private Boolean actif = true;
+
+    @ElementCollection
+    @CollectionTable(name = "rel_type_soin__piece_requise", joinColumns = @JoinColumn(name = "type_soin_id"))
+    @OrderColumn(name = "ordre")
+    @Column(name = "piece_requise", length = 100, nullable = false)
+    private List<String> piecesRequises = new ArrayList<>();
 
     @ManyToMany(mappedBy = "typeSoins")
     @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
@@ -157,6 +165,19 @@ public class TypeSoin extends AbstractAuditingEntity<Long> implements Serializab
 
     public void setActif(Boolean actif) {
         this.actif = actif;
+    }
+
+    public List<String> getPiecesRequises() {
+        return this.piecesRequises;
+    }
+
+    public TypeSoin piecesRequises(List<String> piecesRequises) {
+        this.setPiecesRequises(piecesRequises);
+        return this;
+    }
+
+    public void setPiecesRequises(List<String> piecesRequises) {
+        this.piecesRequises = piecesRequises == null ? new ArrayList<>() : new ArrayList<>(piecesRequises);
     }
 
     public Set<DemandePriseEnCharge> getDemandes() {

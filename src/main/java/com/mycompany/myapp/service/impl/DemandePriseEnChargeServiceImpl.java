@@ -142,7 +142,7 @@ public class DemandePriseEnChargeServiceImpl implements DemandePriseEnChargeServ
         demandePriseEnCharge.setDateEcheance(now.plus(validiteJours(), ChronoUnit.DAYS));
         demandePriseEnCharge.setStatut(StatutDemande.EN_SAISIE);
         demandePriseEnCharge = demandePriseEnChargeRepository.save(demandePriseEnCharge);
-        logHistorique(demandePriseEnCharge, currentUser, "CREATION", "Dossier ouvert, en cours de saisie");
+        logHistorique(demandePriseEnCharge, currentUser, "CREATION", "Dossier ouvert, en cours de saisie", null);
         return demandePriseEnChargeMapper.toDto(demandePriseEnCharge);
     }
 
@@ -470,10 +470,11 @@ public class DemandePriseEnChargeServiceImpl implements DemandePriseEnChargeServ
         }
         exigerBeneficiaireCouvert(demande);
 
+        StatutDemande statutPrecedent = demande.getStatut();
         demande.setStatut(StatutDemande.EN_ATTENTE_VALIDATION_INFIRMERIE);
         demande.setDateModification(Instant.now());
         demande = demandePriseEnChargeRepository.save(demande);
-        logHistorique(demande, currentUser, "SOUMISSION", "Dossier soumis a l'avis de l'infirmerie du personnel");
+        logHistorique(demande, currentUser, "SOUMISSION", "Dossier soumis a l'avis de l'infirmerie du personnel", statutPrecedent);
         creerTachesValidation(demande, AuthoritiesConstants.VALIDATEUR_INFIRMERIE, "Validation infirmerie");
         return demandePriseEnChargeMapper.toDto(demande);
     }
@@ -491,6 +492,7 @@ public class DemandePriseEnChargeServiceImpl implements DemandePriseEnChargeServ
         // Le controleur ne valide pas son propre dossier : c'est le principe du double regard.
         requireNotAuteur(demande, currentUser);
 
+        StatutDemande statutPrecedent = demande.getStatut();
         demande.setStatut(StatutDemande.EN_ATTENTE_VALIDATION_DRH);
         demande.setDateModification(Instant.now());
         demande = demandePriseEnChargeRepository.save(demande);
@@ -498,7 +500,8 @@ public class DemandePriseEnChargeServiceImpl implements DemandePriseEnChargeServ
             demande,
             currentUser,
             "VERIFICATION_RH",
-            commentaire == null || commentaire.isBlank() ? "Dossier controle, conforme" : commentaire
+            commentaire == null || commentaire.isBlank() ? "Dossier controle, conforme" : commentaire,
+            statutPrecedent
         );
         cloturerTachesValidation(demande.getId());
         creerTachesValidation(demande, AuthoritiesConstants.VALIDATEUR_DRH, "Validation DRH");
@@ -535,10 +538,11 @@ public class DemandePriseEnChargeServiceImpl implements DemandePriseEnChargeServ
                 "workflow.invalidstatus"
             );
         }
+        StatutDemande statutPrecedent = demande.getStatut();
         demande.setStatut(statutSuivant);
         demande.setDateModification(Instant.now());
         demande = demandePriseEnChargeRepository.save(demande);
-        logHistorique(demande, currentUser, action, commentaire);
+        logHistorique(demande, currentUser, action, commentaire, statutPrecedent);
         cloturerTachesValidation(demande.getId());
         if (statutSuivant == StatutDemande.EN_VERIFICATION_RH) {
             creerTachesValidation(demande, AuthoritiesConstants.VERIFICATEUR_RH, "Verification RH");
@@ -575,11 +579,12 @@ public class DemandePriseEnChargeServiceImpl implements DemandePriseEnChargeServ
                 "workflow.invalidstatus"
             );
         }
+        StatutDemande statutPrecedent = demande.getStatut();
         demande.setStatut(StatutDemande.RETOURNEE);
         demande.setMotifRejet(motif);
         demande.setDateModification(Instant.now());
         demande = demandePriseEnChargeRepository.save(demande);
-        logHistorique(demande, currentUser, "RETOUR", motif);
+        logHistorique(demande, currentUser, "RETOUR", motif, statutPrecedent);
         cloturerTachesValidation(demande.getId());
         if (demande.getGestionnaireCreateur() != null) {
             creerNotification(
@@ -615,11 +620,12 @@ public class DemandePriseEnChargeServiceImpl implements DemandePriseEnChargeServ
             );
         }
 
+        StatutDemande statutPrecedent = demande.getStatut();
         demande.setStatut(StatutDemande.REJETEE);
         demande.setMotifRejet(motif.trim());
         demande.setDateModification(Instant.now());
         demande = demandePriseEnChargeRepository.save(demande);
-        logHistorique(demande, currentUser, "REJET", motif.trim());
+        logHistorique(demande, currentUser, "REJET", motif.trim(), statutPrecedent);
         cloturerTachesValidation(demande.getId());
         if (demande.getGestionnaireCreateur() != null) {
             creerNotification(
@@ -657,11 +663,12 @@ public class DemandePriseEnChargeServiceImpl implements DemandePriseEnChargeServ
         // Le dossier corrige repart au debut du circuit : une correction peut porter sur le soin
         // lui-meme, et sauter l'avis medical reviendrait a valider administrativement quelque
         // chose que l'infirmerie n'a pas revu.
+        StatutDemande statutPrecedent = demande.getStatut();
         demande.setStatut(StatutDemande.EN_ATTENTE_VALIDATION_INFIRMERIE);
         demande.setMotifRejet(null);
         demande.setDateModification(Instant.now());
         demande = demandePriseEnChargeRepository.save(demande);
-        logHistorique(demande, currentUser, "RESOUMISSION", "Dossier corrige et resoumis a l'avis de l'infirmerie");
+        logHistorique(demande, currentUser, "RESOUMISSION", "Dossier corrige et resoumis a l'avis de l'infirmerie", statutPrecedent);
         creerTachesValidation(demande, AuthoritiesConstants.VALIDATEUR_INFIRMERIE, "Validation infirmerie");
         return demandePriseEnChargeMapper.toDto(demande);
     }
@@ -792,11 +799,19 @@ public class DemandePriseEnChargeServiceImpl implements DemandePriseEnChargeServ
         avisTempsReel.diffuser(notification);
     }
 
-    private void logHistorique(DemandePriseEnCharge demande, User utilisateur, String action, String description) {
+    private void logHistorique(
+        DemandePriseEnCharge demande,
+        User utilisateur,
+        String action,
+        String description,
+        StatutDemande statutPrecedent
+    ) {
         HistoriqueAction historique = new HistoriqueAction();
         historique.setAction(action);
         historique.setDescription(description);
         historique.setDateAction(Instant.now());
+        historique.setStatutPrecedent(statutPrecedent == null ? null : statutPrecedent.name());
+        historique.setStatutNouveau(demande.getStatut() == null ? null : demande.getStatut().name());
         historique.setDemande(demande);
         historique.setUtilisateur(utilisateur);
         historiqueActionRepository.save(historique);

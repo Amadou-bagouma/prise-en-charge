@@ -29,6 +29,19 @@
 
           <dt jhiTranslate="peccnssApp.typeSoin.ordre">Ordre</dt>
           <dd class="pec-defs--mono">{{ typeSoinRef.ordre }}</dd>
+
+          <dt>Pièces justificatives requises</dt>
+          <dd>
+            @if (typeSoinRef.piecesRequises?.length) {
+              <ul class="mb-0">
+                @for (piece of typeSoinRef.piecesRequises; track piece) {
+                  <li>{{ piece }}</li>
+                }
+              </ul>
+            } @else {
+              Aucune catégorie configurée
+            }
+          </dd>
         </dl>
       </div>
     </section>

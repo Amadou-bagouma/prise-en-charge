@@ -94,7 +94,7 @@ public class TypeSoinResource {
     @PreAuthorize("hasAuthority('" + AuthoritiesConstants.ADMIN + "')")
     public ResponseEntity<TypeSoinDTO> partialUpdateTypeSoin(
         @PathVariable(value = "id", required = false) final Long id,
-        @NotNull @RequestBody TypeSoinDTO typeSoinDTO
+        @NotNull @Valid @RequestBody TypeSoinDTO typeSoinDTO
     ) throws URISyntaxException {
         LOG.debug("REST request to partial update TypeSoin partially : {}, {}", id, typeSoinDTO);
         verifierId(id, typeSoinDTO);

@@ -8,7 +8,6 @@ import com.mycompany.myapp.service.AgentService;
 import com.mycompany.myapp.service.PerimetreAgent;
 import com.mycompany.myapp.service.criteria.AgentCriteria;
 import com.mycompany.myapp.service.dto.AgentDTO;
-import com.mycompany.myapp.service.dto.ChangementStatutDTO;
 import com.mycompany.myapp.web.rest.errors.BadRequestAlertException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -135,29 +134,22 @@ public class AgentResource {
     }
 
     /**
-     * {@code PUT  /agents/:id/statut} : change la situation d'un agent.
+     * {@code PUT  /agents/:id/statut} : refuse les changements directs de situation.
      *
-     * <p>Seul point d'entree pour cela : les formulaires de modification ne touchent pas a la
-     * situation, faute de quoi on pourrait retirer un droit sans motif et sans que les ayants droit suivent.
+     * <p>La situation ne peut changer que par le workflow de fin de droit, qui conserve les motifs,
+     * les repercutions sur les ayants droit et les cartes beneficiaires.
      *
      * @param id l'agent concerne.
-     * @param changement le nouveau statut et sa raison.
-     * @return {@link ResponseEntity} avec le statut {@code 200 (OK)} et l'entite mise a jour.
+     * @return cette operation est refusee afin d'imposer le workflow de fin de droit.
      */
     @PutMapping("/{id}/statut")
     @PreAuthorize("hasAnyAuthority('" + ActionsConstants.AGENT_CHANGER_STATUT + "', '" + AuthoritiesConstants.ADMIN + "')")
-    public ResponseEntity<AgentDTO> changerStatut(@PathVariable("id") Long id, @Valid @RequestBody ChangementStatutDTO changement) {
+    public ResponseEntity<AgentDTO> changerStatut(@PathVariable("id") Long id) {
         throw new BadRequestAlertException(
             "Utilisez le workflow de fin de droit pour modifier la situation d'un agent",
             ENTITY_NAME,
             "findroit.workflow.requis"
         );
-        LOG.debug("REST request to change the status of Agent {} to {}", id, changement.statut());
-        perimetreAgent.exigerDansLaRegion(id);
-        AgentDTO misAJour = agentService.changerStatut(id, changement.statut(), changement.motif());
-        return ResponseEntity.ok()
-            .headers(HeaderUtil.createEntityUpdateAlert(applicationName, true, ENTITY_NAME, id.toString()))
-            .body(misAJour);
     }
 
     /**
