@@ -38,6 +38,8 @@ public class TypeSoin extends AbstractAuditingEntity<Long> implements Serializab
     public static final String CODE_EXAMENS_MEDICAUX = "EXAMENS_MEDICAUX";
     public static final String CODE_INTERVENTION_CHIRURGICALE = "INTERVENTION_CHIRURGICALE";
     public static final String CODE_HOSPITALISATION = "HOSPITALISATION";
+    public static final String CODE_SOINS = "SOINS";
+    public static final String CODE_AUTRES = "AUTRES";
 
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "sequenceGenerator")

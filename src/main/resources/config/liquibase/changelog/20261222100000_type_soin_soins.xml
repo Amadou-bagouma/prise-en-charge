@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        Le nouveau modele du bon de prise en charge a une case « SOINS » : le type correspondant
+        rejoint les 4 categories livrees (ids 1 a 4, la sequence partant de 1050). Si
+        l'administration l'a deja cree a la main, il est laisse tel quel.
+    -->
+    <changeSet id="20261222100000-1" author="manual">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM type_soin WHERE id = 5 OR UPPER(code) = 'SOINS' OR UPPER(libelle) = 'SOINS'</sqlCheck>
+        </preConditions>
+        <insert tableName="type_soin">
+            <column name="id" valueNumeric="5"/>
+            <column name="code" value="SOINS"/>
+            <column name="libelle" value="Soins"/>
+            <column name="description" value="Soins infirmiers et actes de soins courants."/>
+            <column name="ordre" valueNumeric="5"/>
+            <column name="actif" valueBoolean="true"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueDate="${now}"/>
+        </insert>
+    </changeSet>
+</databaseChangeLog>
