@@ -1,0 +1,57 @@
+<div class="no-print">
+  <jhi-alert-error />
+  <h1 data-cy="cartesRegionHeading">Imprimer les cartes d'une région</h1>
+</div>
+
+<div class="print-toolbar no-print">
+  <button type="button" (click)="previousState()" class="pec-btn pec-btn--discret">
+    <fa-icon class="pec-btn__ico" icon="arrow-left" />
+    <span jhiTranslate="entity.action.back">Retour</span>
+  </button>
+
+  @if (choisitRegion()) {
+    <select
+      class="pec-champ__ctrl"
+      aria-label="Région"
+      data-cy="regionCartes"
+      [ngModel]="regionId()"
+      (ngModelChange)="choisirRegion($event)"
+    >
+      <option [ngValue]="null">— choisir une région —</option>
+      @for (region of regions(); track region.id) {
+        <option [ngValue]="region.id">{{ region.nom }}</option>
+      }
+    </select>
+  } @else {
+    <strong class="align-self-center">{{ nomRegion() || 'Aucune région sur ce compte' }}</strong>
+  }
+
+  <button type="button" (click)="print()" class="pec-btn pec-btn--primaire" [disabled]="!peutImprimer()" data-cy="imprimerCartesRegion">
+    <fa-icon class="pec-btn__ico" icon="print" />
+    <span>Imprimer</span>
+  </button>
+</div>
+
+<p class="print-aide no-print" role="status" data-cy="etatCartesRegion">
+  @if (chargement()) {
+    Chargement des cartes : {{ cartes().length }} / {{ total() }}…
+  } @else if (complet() && cartes().length === 0) {
+    Aucune carte à imprimer dans cette région.
+  } @else if (complet()) {
+    <strong>{{ cartes().length }} carte{{ cartes().length > 1 ? 's' : '' }}</strong> : {{ nombreAgents() }} d'agents,
+    {{ cartes().length - nombreAgents() }} d'ayants droit.
+  }
+</p>
+
+<p class="print-aide no-print">
+  Seules les cartes validées par les deux visas DRH, en cours de validité et d'un titulaire actif sont imprimées. Chaque carte occupe deux
+  pages, le recto puis le verso. Dans la fenêtre d'impression, choisissez l'<strong>imprimante à cartes</strong>, le format
+  <strong>CR80</strong>, des marges <strong>nulles</strong>, l'échelle <strong>100 %</strong>, cochez
+  <strong>graphiques d'arrière-plan</strong> et activez le <strong>recto-verso</strong>.
+</p>
+
+<div class="cartes">
+  @for (carte of cartes(); track carte.id) {
+    <jhi-carte-faces [carte]="carte" [mentions]="mentions()" />
+  }
+</div>

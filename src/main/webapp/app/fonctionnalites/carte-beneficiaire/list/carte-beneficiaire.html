@@ -70,6 +70,18 @@
         <span>Actualiser</span>
       </button>
 
+      @if (peutImprimerRegion()) {
+        <a
+          class="pec-btn pec-btn--discret pec-btn--sm"
+          [routerLink]="['/carte-beneficiaire/impression-region']"
+          title="Imprimer les cartes de tous les agents et ayants droit d'une région"
+          data-cy="imprimerRegionButton"
+        >
+          <fa-icon class="pec-btn__ico" icon="print" />
+          <span>Imprimer par région</span>
+        </a>
+      }
+
       <button
         type="button"
         id="jh-create-entity"

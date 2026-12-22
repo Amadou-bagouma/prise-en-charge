@@ -18,6 +18,14 @@ const carteBeneficiaireRoute: Routes = [
     canActivate: [userRouteAccessService],
   },
   {
+    path: 'impression-region',
+    loadComponent: () => import('./print/cartes-region-print').then(m => m.CartesRegionPrint),
+    data: {
+      authorities: [Action.CARTE_IMPRIMER, Authority.ADMIN],
+    },
+    canActivate: [userRouteAccessService],
+  },
+  {
     path: ':id/view',
     loadComponent: () => import('./detail/carte-beneficiaire-detail').then(m => m.CarteBeneficiaireDetail),
     resolve: {

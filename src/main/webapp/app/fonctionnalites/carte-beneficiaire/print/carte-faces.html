@@ -1,0 +1,72 @@
+<div class="carte carte__face" data-cy="carteRecto">
+  <div class="carte__bandeau">
+    <span class="carte__logo"><img src="content/images/logo-cnss.png" alt="" /></span>
+    <div class="carte__institution">
+      <b>Caisse Nationale de Sécurité Sociale</b>
+      <span class="carte__titre">Carte de santé</span>
+      <span class="carte__numero">N° {{ carte().numeroCarte }}</span>
+    </div>
+  </div>
+
+  <div class="carte__corps">
+    <div class="carte__identite">
+      <div class="carte__nom" data-cy="carteNom">
+        <span class="carte__nom-ligne"><span class="carte__nom-libelle">Nom :</span> {{ carte().nom }}</span>
+        <span class="carte__nom-ligne"><span class="carte__nom-libelle">Prénom :</span> {{ carte().prenom }}</span>
+      </div>
+
+      <dl class="carte__infos">
+        @if (carte().typeBeneficiaire === 'AGENT') {
+          <div>
+            <dt>Fonction :</dt>
+            <dd>{{ carte().fonction }}</dd>
+          </div>
+        }
+        <div>
+          <dt>Né(e) le :</dt>
+          <dd>{{ jour(carte().dateNaissance) }}</dd>
+        </div>
+        <div>
+          <dt>Téléphone :</dt>
+          <dd>{{ carte().telephone }}</dd>
+        </div>
+        <div>
+          <dt>Validité :</dt>
+          <dd data-cy="carteValidite">du {{ jour(carte().dateDebutValidite) }} au {{ jour(carte().dateFinValidite) }}</dd>
+        </div>
+      </dl>
+    </div>
+
+    @if (carte().photo; as photoValue) {
+      <img class="carte__photo" [src]="'data:' + carte().photoContentType + ';base64,' + photoValue" alt="" />
+    } @else {
+      <div class="carte__photo"></div>
+    }
+  </div>
+</div>
+
+<div class="carte carte__face carte--verso" data-cy="carteVerso">
+  <p class="carte__appel">
+    En cas de perte ou de découverte,<br />
+    prière de la retourner à l'adresse suivante :
+  </p>
+  <p class="carte__adresse">
+    CNSS - Direction générale<br />
+    @if (mentions().telephoneDirection; as tel) {
+      Tél : {{ tel }}<br />
+    }
+    @if (mentions().telephoneInfirmerie; as tel) {
+      Flotte infirmerie du personnel : {{ tel }}
+    }
+  </p>
+
+  <div class="carte__directeur">
+    <span class="carte__qualite">Le Directeur général</span>
+    @if (mentions().signature; as image) {
+      <img [src]="image" alt="" />
+    }
+    @if (mentions().nomDirecteur; as nom) {
+      <span class="carte__signataire">{{ nom }}</span>
+    }
+  </div>
+</div>

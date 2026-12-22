@@ -16,4 +16,18 @@ export interface ICarteBeneficiaire {
   ayantDroit?: Pick<IAyantDroit, 'id' | 'nom'> | null;
 }
 
+/** Une carte avec tout ce qui s'imprime dessus : l'identité du titulaire et sa photo. */
+export interface ICarteImprimable extends Pick<
+  ICarteBeneficiaire,
+  'id' | 'numeroCarte' | 'typeBeneficiaire' | 'dateDebutValidite' | 'dateFinValidite'
+> {
+  nom?: string | null;
+  prenom?: string | null;
+  fonction?: string | null;
+  dateNaissance?: dayjs.Dayjs | null;
+  telephone?: string | null;
+  photo?: string | null;
+  photoContentType?: string | null;
+}
+
 export type NewCarteBeneficiaire = Omit<ICarteBeneficiaire, 'id'> & { id: null };

@@ -2,11 +2,11 @@ import { HttpClient, HttpResponse, httpResource } from '@angular/common/http';
 import { Service, computed, inject, signal } from '@angular/core';
 
 import dayjs from 'dayjs/esm';
-import { Observable, map } from 'rxjs';
+import { EMPTY, Observable, expand, map } from 'rxjs';
 
-import { DATE_FORMAT, serverApiUrl } from 'app/config';
+import { DATE_FORMAT, TOTAL_COUNT_RESPONSE_HEADER, serverApiUrl } from 'app/config';
 import { createRequestOption } from 'app/core/request';
-import { ICarteBeneficiaire, NewCarteBeneficiaire } from '../carte-beneficiaire.model';
+import { ICarteBeneficiaire, ICarteImprimable, NewCarteBeneficiaire } from '../carte-beneficiaire.model';
 
 export type PartialUpdateCarteBeneficiaire = Partial<ICarteBeneficiaire> & Pick<ICarteBeneficiaire, 'id'>;
 
@@ -17,6 +17,22 @@ type RestOf<T extends ICarteBeneficiaire | NewCarteBeneficiaire> = Omit<T, 'date
 };
 
 export type RestCarteBeneficiaire = RestOf<ICarteBeneficiaire>;
+
+type RestCarteImprimable = Omit<ICarteImprimable, 'dateDebutValidite' | 'dateFinValidite' | 'dateNaissance'> & {
+  dateDebutValidite?: string | null;
+  dateFinValidite?: string | null;
+  dateNaissance?: string | null;
+};
+
+/** Un lot de cartes à imprimer, et le nombre total de cartes de la région. */
+export interface LotCartes {
+  cartes: ICarteImprimable[];
+  page: number;
+  total: number;
+}
+
+/** Les photos voyagent avec les cartes : le serveur refuse les lots plus grands. */
+const TAILLE_LOT = 50;
 
 export type NewRestCarteBeneficiaire = RestOf<NewCarteBeneficiaire>;
 
@@ -113,6 +129,17 @@ export class CarteBeneficiaireService extends CarteBeneficiairesService {
       .pipe(map(res => res.clone({ body: this.convertResponseArrayFromServer(res.body!) })));
   }
 
+  /**
+   * Les cartes imprimables d'une région, lot après lot jusqu'à la dernière.
+   *
+   * @param regionId la région, ou `null` pour celle du compte connecté.
+   */
+  cartesDeLaRegion(regionId: number | null): Observable<LotCartes> {
+    return this.lotDeLaRegion(regionId, 0).pipe(
+      expand(lot => ((lot.page + 1) * TAILLE_LOT < lot.total ? this.lotDeLaRegion(regionId, lot.page + 1) : EMPTY)),
+    );
+  }
+
   delete(id: number): Observable<undefined> {
     return this.http.delete<undefined>(`${this.resourceUrl}/${encodeURIComponent(id)}`);
   }
@@ -166,5 +193,21 @@ export class CarteBeneficiaireService extends CarteBeneficiairesService {
 
   protected convertResponseArrayFromServer(res: RestCarteBeneficiaire[]): ICarteBeneficiaire[] {
     return res.map(item => this.convertValueFromServer(item));
+  }
+
+  private lotDeLaRegion(regionId: number | null, page: number): Observable<LotCartes> {
+    const params = createRequestOption({ page, size: TAILLE_LOT, ...(regionId === null ? {} : { regionId }) });
+    return this.http.get<RestCarteImprimable[]>(`${this.resourceUrl}/impression-region`, { params, observe: 'response' }).pipe(
+      map(res => ({
+        page,
+        total: Number(res.headers.get(TOTAL_COUNT_RESPONSE_HEADER) ?? 0),
+        cartes: (res.body ?? []).map(carte => ({
+          ...carte,
+          dateDebutValidite: carte.dateDebutValidite ? dayjs(carte.dateDebutValidite) : null,
+          dateFinValidite: carte.dateFinValidite ? dayjs(carte.dateFinValidite) : null,
+          dateNaissance: carte.dateNaissance ? dayjs(carte.dateNaissance) : null,
+        })),
+      })),
+    );
   }
 }

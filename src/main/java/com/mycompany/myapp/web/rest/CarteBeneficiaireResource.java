@@ -6,9 +6,11 @@ import com.mycompany.myapp.security.ActionsConstants;
 import com.mycompany.myapp.security.AuthoritiesConstants;
 import com.mycompany.myapp.service.CarteBeneficiaireQueryService;
 import com.mycompany.myapp.service.CarteBeneficiaireService;
+import com.mycompany.myapp.service.ImpressionCartesService;
 import com.mycompany.myapp.service.PerimetreAgent;
 import com.mycompany.myapp.service.criteria.CarteBeneficiaireCriteria;
 import com.mycompany.myapp.service.dto.CarteBeneficiaireDTO;
+import com.mycompany.myapp.service.dto.CarteImpressionDTO;
 import com.mycompany.myapp.web.rest.errors.BadRequestAlertException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -54,12 +56,16 @@ public class CarteBeneficiaireResource {
 
     private final CarteBeneficiaireQueryService carteBeneficiaireQueryService;
 
+    private final ImpressionCartesService impressionCartesService;
+
     public CarteBeneficiaireResource(
         CarteBeneficiaireService carteBeneficiaireService,
         CarteBeneficiaireRepository carteBeneficiaireRepository,
         CarteBeneficiaireQueryService carteBeneficiaireQueryService,
-        PerimetreAgent perimetreAgent
+        PerimetreAgent perimetreAgent,
+        ImpressionCartesService impressionCartesService
     ) {
+        this.impressionCartesService = impressionCartesService;
         this.perimetreAgent = perimetreAgent;
         this.carteBeneficiaireService = carteBeneficiaireService;
         this.carteBeneficiaireRepository = carteBeneficiaireRepository;
@@ -317,6 +323,24 @@ public class CarteBeneficiaireResource {
         // Hors administration, un compte ne voit que sa region : meme regle, meme moment.
         perimetreAgent.filtreRegion().ifPresent(criteria::setRegionId);
         return ResponseEntity.ok().body(carteBeneficiaireQueryService.countByCriteria(criteria, validite, statutValidation));
+    }
+
+    /**
+     * {@code GET /carte-beneficiaires/impression-region} : un lot des cartes a imprimer d'une region.
+     *
+     * @param regionId la region ; facultative pour un compte regional, qui n'a que la sienne.
+     */
+    @GetMapping("/impression-region")
+    @PreAuthorize("hasAnyAuthority('" + ActionsConstants.CARTE_IMPRIMER + "', '" + AuthoritiesConstants.ADMIN + "')")
+    public ResponseEntity<List<CarteImpressionDTO>> getCartesImprimablesDeLaRegion(
+        @RequestParam(name = "regionId", required = false) Long regionId,
+        @RequestParam(name = "page", defaultValue = "0") int page,
+        @RequestParam(name = "size", defaultValue = "50") int size
+    ) {
+        LOG.debug("REST request to get printable CarteBeneficiaires of region {}", regionId);
+        Page<CarteImpressionDTO> lot = impressionCartesService.cartesDeLaRegion(regionId, page, size);
+        HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), lot);
+        return ResponseEntity.ok().headers(headers).body(lot.getContent());
     }
 
     /**

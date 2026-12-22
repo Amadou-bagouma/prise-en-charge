@@ -33,78 +33,7 @@
     </p>
 
     <div class="cartes">
-      <div class="carte carte__face" data-cy="carteRecto">
-        <div class="carte__bandeau">
-          <span class="carte__logo"><img src="content/images/logo-cnss.png" alt="" /></span>
-          <div class="carte__institution">
-            <b>Caisse Nationale de Sécurité Sociale</b>
-            <span class="carte__titre">Carte de santé</span>
-            <span class="carte__numero">N° {{ carte.numeroCarte }}</span>
-          </div>
-        </div>
-
-        <div class="carte__corps">
-          <div class="carte__identite">
-            <div class="carte__nom" data-cy="carteNom">
-              <span class="carte__nom-ligne"><span class="carte__nom-libelle">Nom :</span> {{ titulaireNom() }}</span>
-              <span class="carte__nom-ligne"><span class="carte__nom-libelle">Prénom :</span> {{ titulairePrenom() }}</span>
-            </div>
-
-            <dl class="carte__infos">
-              @if (carte.typeBeneficiaire === 'AGENT') {
-                <div>
-                  <dt>Fonction :</dt>
-                  <dd>{{ agent()?.fonction?.libelle }}</dd>
-                </div>
-              }
-              <div>
-                <dt>Né(e) le :</dt>
-                <dd>{{ dateNaissance() }}</dd>
-              </div>
-              <div>
-                <dt>Téléphone :</dt>
-                <dd>{{ telephone() }}</dd>
-              </div>
-              <div>
-                <dt>Validité :</dt>
-                <dd data-cy="carteValidite">du {{ jour(carte.dateDebutValidite) }} au {{ jour(carte.dateFinValidite) }}</dd>
-              </div>
-            </dl>
-          </div>
-
-          @if (photo(); as photoValue) {
-            <img class="carte__photo" [src]="'data:' + photoContentType() + ';base64,' + photoValue" alt="" />
-          } @else {
-            <div class="carte__photo"></div>
-          }
-        </div>
-      </div>
-
-      <div class="carte carte__face carte--verso" data-cy="carteVerso">
-        <p class="carte__appel">
-          En cas de perte ou de découverte,<br />
-          prière de la retourner à l'adresse suivante :
-        </p>
-        <p class="carte__adresse">
-          CNSS - Direction générale<br />
-          @if (telephoneDirection(); as tel) {
-            Tél : {{ tel }}<br />
-          }
-          @if (telephoneInfirmerie(); as tel) {
-            Flotte infirmerie du personnel : {{ tel }}
-          }
-        </p>
-
-        <div class="carte__directeur">
-          <span class="carte__qualite">Le Directeur général</span>
-          @if (signature(); as image) {
-            <img [src]="image" alt="" />
-          }
-          @if (nomDirecteur(); as nom) {
-            <span class="carte__signataire">{{ nom }}</span>
-          }
-        </div>
-      </div>
+      <jhi-carte-faces [carte]="carteImprimee()" [mentions]="mentions()" />
     </div>
   }
 }

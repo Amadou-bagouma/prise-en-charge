@@ -1,0 +1,263 @@
+/* Les deux faces d'une carte, a l'unite comme dans l'impression d'une region. */
+:host {
+  display: contents;
+}
+
+.carte {
+  /* CR80 exact. Le fond perdu est ajouté par la règle d'impression plus bas. */
+  width: 85.6mm;
+  height: 54mm;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 3mm; /* rayon normalisé d'une carte CR80 */
+  background: #fff;
+  color: #10233a;
+  font-family: Arial, Helvetica, sans-serif;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 18%);
+
+  /* Sans cela le navigateur retire les aplats à l'impression pour économiser l'encre, et la
+     carte sort en blanc sur blanc. */
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.carte__face {
+  font-size: 2.6mm;
+  line-height: 1.35;
+}
+
+/* ------------------------------------------------------------------- recto */
+.carte__bandeau {
+  display: flex;
+  align-items: center;
+  gap: 2mm;
+  padding: 1.5mm 3mm;
+  background: #0b3a63;
+  color: #fff;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.carte__logo {
+  flex: 0 0 auto;
+  width: 11mm;
+  height: 11mm;
+  padding: 0.6mm;
+  box-sizing: border-box;
+  background: #fff;
+  border-radius: 0.8mm;
+}
+
+.carte__logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.carte__institution {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  line-height: 1.2;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.carte__institution b {
+  font-size: 2.6mm;
+  white-space: nowrap;
+}
+
+.carte__titre {
+  color: #f0b323;
+  font-size: 2.2mm;
+  font-weight: 700;
+}
+
+.carte__institution .carte__numero {
+  font-size: 2.3mm;
+  font-weight: 700;
+}
+
+.carte__corps {
+  flex: 1 1 auto;
+  display: flex;
+  gap: 2.5mm;
+  padding: 2.5mm 3mm 2mm;
+  min-height: 0;
+}
+
+.carte__identite {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.carte__nom {
+  color: #0b3a63;
+  font-size: 3.4mm;
+  font-weight: 700;
+  line-height: 1.15;
+  text-transform: uppercase;
+  margin-bottom: 1.2mm;
+}
+
+.carte__nom-ligne {
+  display: block;
+}
+
+/* Le libelle s'efface devant la valeur : c'est le nom qu'on doit lire en premier. */
+.carte__nom-libelle {
+  font-size: 2.6mm;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+/* Le bloc gris des informations, comme sur le modele imprime. */
+.carte__infos {
+  margin: 0;
+  padding: 0.8mm 1.5mm;
+  background: #d4d7db;
+  font-size: 2.7mm;
+  line-height: 1.45;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.carte__infos div {
+  display: flex;
+  gap: 1mm;
+}
+
+.carte__infos dt,
+.carte__infos dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.carte__photo {
+  width: 22mm;
+  height: 27mm;
+  flex: 0 0 auto;
+  object-fit: cover;
+  border: 0.3mm solid #c7d0da;
+  background: #eef1f4;
+}
+
+.carte__qualite {
+  font-size: 1.9mm;
+  color: #5a6b7d;
+}
+
+.carte__signataire {
+  font-size: 2.1mm;
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------------- verso */
+.carte--verso {
+  position: relative;
+  justify-content: center;
+  gap: 2.5mm;
+  padding: 3mm;
+  text-align: center;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+/*
+  Le cadre est rentré de 1,5 mm au lieu d'être posé sur le bord : une imprimante PVC place
+  l'image à ±0,5 mm près, et un filet sur le bord sortirait à moitié imprimé, d'épaisseur
+  inégale d'un côté à l'autre.
+*/
+.carte--verso::after {
+  content: '';
+  position: absolute;
+  inset: 1.5mm;
+  border: 0.3mm solid #0b3a63;
+  border-radius: 1.5mm;
+  pointer-events: none;
+}
+
+.carte__appel,
+.carte__adresse {
+  margin: 0;
+}
+
+/* La signature et le nom du directeur general, sous l'adresse. */
+.carte__directeur {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.2;
+  text-transform: none;
+}
+
+.carte__directeur img {
+  max-width: 22mm;
+  max-height: 7mm;
+  object-fit: contain;
+}
+
+.carte__appel {
+  color: #1f5f99;
+  font-size: 2.5mm;
+  line-height: 1.7;
+}
+
+.carte__adresse {
+  color: #10233a;
+  font-size: 2.6mm;
+  line-height: 1.4;
+}
+
+/* --------------------------------------------------------------- impression */
+@media print {
+  /*
+    Une page de la taille exacte d'une carte CR80, sans marge : le pilote de l'imprimante PVC
+    reçoit une page par face — page 1 le recto, page 2 le verso — et l'imprime bord à bord.
+    Il n'y a pas de fond perdu à prévoir : la carte vierge est déjà découpée, et c'est le
+    pilote qui fait déborder l'image de quelques dixièmes pour couvrir le bord.
+  */
+  @page {
+    size: 85.6mm 54mm;
+    margin: 0;
+  }
+
+  :host {
+    display: block;
+  }
+
+  .carte {
+    width: 85.6mm;
+    /* Un dixième de moins que la page : à hauteur exacte, l'arrondi du navigateur fait parfois
+       déborder la carte et glisse une page blanche entre le recto et le verso — une carte PVC
+       gâchée. Le dixième manquant tombe sous le bord, invisible. */
+    height: 53.9mm;
+    margin: 0;
+    /* La carte vierge a déjà ses coins arrondis : en dessiner d'autres laisserait un croissant
+       blanc dans chaque coin du bandeau. */
+    border-radius: 0;
+    box-shadow: none;
+    page-break-after: always;
+    break-after: page;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .carte:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+
+  /* D'une carte a la suivante, il faut changer de page. */
+  :host(:not(:last-child)) .carte:last-child {
+    page-break-after: always;
+    break-after: page;
+  }
+}

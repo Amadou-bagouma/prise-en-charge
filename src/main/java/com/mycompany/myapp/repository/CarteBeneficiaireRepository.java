@@ -1,6 +1,7 @@
 package com.mycompany.myapp.repository;
 
 import com.mycompany.myapp.domain.CarteBeneficiaire;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -45,6 +46,47 @@ public interface CarteBeneficiaireRepository extends JpaRepository<CarteBenefici
     /** Les numeros deja portes par les cartes commencant ainsi (ceux des ayants droit d'un agent). */
     @Query("select distinct c.numeroCarte from CarteBeneficiaire c where c.numeroCarte like concat(:prefixe, '%')")
     List<String> findNumerosCommencantPar(@Param("prefixe") String prefixe);
+
+    /**
+     * Les cartes imprimables d'une region : validees, en cours, d'un titulaire actif. Chaque agent
+     * est suivi de ses ayants droit. Un duplicata porte le numero de la carte perdue, qui reste
+     * valide : seul le plus recent des deux sort.
+     */
+    @Query(
+        value = """
+        select c from CarteBeneficiaire c
+          join fetch c.agent a join a.direction dir join dir.region r
+          left join fetch a.fonction left join fetch c.ayantDroit ad
+        where r.id = :regionId
+          and c.statutValidation = com.mycompany.myapp.domain.enumeration.StatutValidationCarte.VALIDEE
+          and c.dateDebutValidite <= :jour and c.dateFinValidite >= :jour
+          and a.statut = com.mycompany.myapp.domain.enumeration.StatutAgent.ACTIF
+          and (ad.id is null or ad.statut = com.mycompany.myapp.domain.enumeration.StatutAyantDroit.ACTIF)
+          and not exists (
+            select 1 from CarteBeneficiaire d
+            where d.numeroCarte = c.numeroCarte and d.id > c.id
+              and d.statutValidation = com.mycompany.myapp.domain.enumeration.StatutValidationCarte.VALIDEE
+              and d.dateDebutValidite <= :jour and d.dateFinValidite >= :jour
+          )
+        order by a.nom, a.prenom, a.id, case when ad.id is null then 0 else 1 end, ad.nom, ad.prenom, c.id
+        """,
+        countQuery = """
+        select count(c) from CarteBeneficiaire c
+          join c.agent a join a.direction dir join dir.region r left join c.ayantDroit ad
+        where r.id = :regionId
+          and c.statutValidation = com.mycompany.myapp.domain.enumeration.StatutValidationCarte.VALIDEE
+          and c.dateDebutValidite <= :jour and c.dateFinValidite >= :jour
+          and a.statut = com.mycompany.myapp.domain.enumeration.StatutAgent.ACTIF
+          and (ad.id is null or ad.statut = com.mycompany.myapp.domain.enumeration.StatutAyantDroit.ACTIF)
+          and not exists (
+            select 1 from CarteBeneficiaire d
+            where d.numeroCarte = c.numeroCarte and d.id > c.id
+              and d.statutValidation = com.mycompany.myapp.domain.enumeration.StatutValidationCarte.VALIDEE
+              and d.dateDebutValidite <= :jour and d.dateFinValidite >= :jour
+          )
+        """
+    )
+    Page<CarteBeneficiaire> findImprimablesDeLaRegion(@Param("regionId") Long regionId, @Param("jour") LocalDate jour, Pageable pageable);
 
     /** Les cartes deja etablies pour cet agent, de la plus recente a la plus ancienne. */
     List<CarteBeneficiaire> findByAgentIdOrderByDateFinValiditeDesc(Long agentId);

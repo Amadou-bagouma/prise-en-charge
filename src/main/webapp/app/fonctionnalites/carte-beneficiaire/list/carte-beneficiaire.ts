@@ -53,6 +53,14 @@ import { ExportTableau } from 'app/shared/export/export-tableau';
 })
 export class CarteBeneficiaire {
   readonly peutExporter = computed(() => this.accountService.hasAnyAuthority([Action.CARTE_CONSULTER, Authority.ADMIN]));
+  /** Un compte borné à son espace personnel imprime sa carte, pas celles de sa région. */
+  readonly peutImprimerRegion = computed(
+    () =>
+      this.accountService.hasAnyAuthority(Authority.ADMIN) ||
+      (this.accountService.hasAnyAuthority(Action.CARTE_IMPRIMER) &&
+        (!this.accountService.hasAnyAuthority(Action.ESPACE_AGENT) ||
+          this.accountService.hasAnyAuthority([Authority.VERIFICATEUR_RH, Authority.VALIDATEUR_DRH, Authority.VALIDATEUR_INFIRMERIE]))),
+  );
   readonly carteBeneficiaires = signal<ICarteBeneficiaire[]>([]);
 
   sortState = sortStateSignal({});
