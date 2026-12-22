@@ -22,7 +22,6 @@ import { SortByDirective, SortDirective, SortService, type SortState, sortStateS
 import { DemandePriseEnChargeDeleteDialog } from '../delete/demande-prise-en-charge-delete-dialog';
 import { IDemandePriseEnCharge } from '../demande-prise-en-charge.model';
 import { DemandePriseEnChargeService } from '../service/demande-prise-en-charge.service';
-import { AccountService } from 'app/core/auth/account.service';
 import { Action } from 'app/shared/jhipster/actions.constants';
 import { TableauExportService } from 'app/shared/export/tableau-export.service';
 

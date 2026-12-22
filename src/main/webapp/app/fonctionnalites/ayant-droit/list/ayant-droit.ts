@@ -26,7 +26,6 @@ import { IAyantDroit } from '../ayant-droit.model';
 import { enSaisie, libelleValidation, tonValidation } from '../validation-rattachement';
 import { AyantDroitDeleteDialog } from '../delete/ayant-droit-delete-dialog';
 import { AyantDroitService } from '../service/ayant-droit.service';
-import { Action } from 'app/shared/jhipster/actions.constants';
 import { TableauExportService } from 'app/shared/export/tableau-export.service';
 
 @Component({
