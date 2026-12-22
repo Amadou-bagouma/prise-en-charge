@@ -43,7 +43,8 @@ import org.springframework.transaction.annotation.Transactional;
  * {@link AgentService#changerStatut} pour un agent, qui repercute sur ses ayants droit - et
  * abreger les cartes qui couraient au-dela.
  *
- * <p>Les enfants qui atteignent l'age limite recoivent leur fin de droit automatiquement.
+ * <p>Les enfants qui atteignent l'age limite, et les agents qui atteignent l'age de la retraite,
+ * recoivent leur fin de droit automatiquement.
  */
 @Service
 @Transactional
@@ -61,6 +62,9 @@ public class FinDroitService {
     static final int ALERTE_JOURS_PAR_DEFAUT = 90;
 
     private static final Set<LienParente> LIENS_ENFANT = Set.of(LienParente.ENFANT, LienParente.ADOPTE);
+
+    /** Un agent suspendu (disponibilite, detachement) part aussi a la retraite. */
+    private static final Set<StatutAgent> STATUTS_AVANT_RETRAITE = Set.of(StatutAgent.ACTIF, StatutAgent.SUSPENDU);
 
     private static final DateTimeFormatter JOUR = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -114,10 +118,10 @@ public class FinDroitService {
         }
         StatutAgent statut = agent.getStatut();
         boolean couvert = statut == StatutAgent.ACTIF;
-        // Un agent en disponibilite peut encore etre licencie, partir a la retraite ou deceder :
+        // Un agent en disponibilite ou en detachement peut encore etre licencie, partir a la retraite ou deceder :
         // c'est la seule sortie qui ne ferme pas le dossier.
-        boolean enDisponibilite = statut == StatutAgent.SUSPENDU && type != TypeFinDroit.DISPONIBILITE;
-        if (!couvert && !enDisponibilite) {
+        boolean sortieDepuisSuspension = statut == StatutAgent.SUSPENDU && !type.temporaire();
+        if (!couvert && !sortieDepuisSuspension) {
             throw new BadRequestAlertException(
                 "Cet agent n'est plus couvert (" + statut + ") : reintegrez-le avant de decider une nouvelle fin de droit",
                 ENTITY_NAME,
@@ -195,7 +199,7 @@ public class FinDroitService {
     // ================================================================== reintegrer
 
     /**
-     * Rend son droit a un agent : fin de disponibilite, annulation d'une decision.
+     * Rend son droit a un agent : fin de disponibilite ou de detachement, annulation d'une decision.
      *
      * <p>Ses ayants droit retrouvent la situation qui etait la leur (voir
      * {@link RepercussionStatutAyantDroit}). Les cartes abregees ne sont pas prolongees : une
@@ -211,25 +215,36 @@ public class FinDroitService {
         if (agent.getStatut() == StatutAgent.DECEDE) {
             throw new BadRequestAlertException("Un agent decede ne se reintegre pas", ENTITY_NAME, "decede");
         }
-        FinDroit disponibilite = finDroitRepository
+        if (agent.getDateNaissance() != null && !agent.getDateNaissance().plusYears(ageRetraite()).isAfter(aujourdhui())) {
+            throw new BadRequestAlertException(
+                "Un agent qui a atteint l'age de la retraite ne peut pas etre reintegre",
+                ENTITY_NAME,
+                "reintegration.age.retraite"
+            );
+        }
+        FinDroit suspension = finDroitRepository
             .findDeLAgent(agentId, EtatFinDroit.APPLIQUEE)
             .stream()
-            .filter(f -> f.getType() == TypeFinDroit.DISPONIBILITE)
+            .filter(f -> f.getType().temporaire())
             .findFirst()
             .orElseThrow(() ->
                 new BadRequestAlertException(
-                    "Seule une disponibilite en cours permet la reintegration d'un agent",
+                    "Seul un detachement ou une disponibilite en cours permet la reintegration d'un agent",
                     ENTITY_NAME,
                     "reintegration.disponibilite"
                 )
             );
         if (agent.getStatut() != StatutAgent.SUSPENDU) {
-            throw new BadRequestAlertException("L'agent n'est pas en disponibilite", ENTITY_NAME, "reintegration.disponibilite");
+            throw new BadRequestAlertException(
+                "L'agent n'est ni en disponibilite ni en detachement",
+                ENTITY_NAME,
+                "reintegration.disponibilite"
+            );
         }
         String motif = "Réintégration" + suffixe(observation);
         agentService.changerStatut(agentId, StatutAgent.ACTIF.name(), motif);
-        cloturer(disponibilite, EtatFinDroit.LEVEE, motif);
-        return versDto(disponibilite);
+        cloturer(suspension, EtatFinDroit.LEVEE, motif);
+        return versDto(suspension);
     }
 
     /** Rend son droit a un ayant droit. Refuse si son agent n'est pas lui-meme couvert. */
@@ -271,8 +286,8 @@ public class FinDroitService {
     // ================================================================== echeances
 
     /**
-     * Applique les fins de droit dont la date est atteinte, et pose celles des enfants qui ont
-     * atteint l'age limite.
+     * Applique les fins de droit dont la date est atteinte, et pose celles des agents qui ont
+     * atteint l'age de la retraite et des enfants qui ont atteint l'age limite.
      *
      * <p>Rejouable sans effet de bord : une fin de droit deja appliquee ne l'est pas deux fois, un
      * enfant deja radie n'est plus selectionne.
@@ -289,6 +304,8 @@ public class FinDroitService {
             appliquer(finDroit);
             appliquees++;
         }
+
+        appliquees += mettreALaRetraite(aujourdhui);
 
         int age = ageLimite();
         // Nes il y a au moins « age » ans : la limite est atteinte, aujourd'hui ou avant.
@@ -316,6 +333,30 @@ public class FinDroitService {
         }
         if (appliquees > 0) {
             LOG.info("{} fin(s) de droit appliquee(s) par le traitement des echeances", appliquees);
+        }
+        return appliquees;
+    }
+
+    /** Pose et applique le depart a la retraite des agents qui en ont atteint l'age. */
+    private int mettreALaRetraite(LocalDate aujourdhui) {
+        int age = ageRetraite();
+        int appliquees = 0;
+        for (Agent agent : agentRepository.findNesEntre(LocalDate.of(1900, 1, 1), aujourdhui.minusYears(age), STATUTS_AVANT_RETRAITE)) {
+            // Une fin de droit encore programmee n'a plus d'objet, et changerait plus tard le statut d'un retraite.
+            finDroitRepository
+                .findDeLAgent(agent.getId(), EtatFinDroit.PROGRAMMEE)
+                .forEach(f -> cloturer(f, EtatFinDroit.ANNULEE, "Remplacée par le départ à la retraite à " + age + " ans"));
+            FinDroit finDroit = new FinDroit();
+            finDroit.setType(TypeFinDroit.DEPART_RETRAITE);
+            finDroit.setEtat(EtatFinDroit.PROGRAMMEE);
+            finDroit.setDateEffet(agent.getDateNaissance().plusYears(age));
+            finDroit.setObservation("Posée automatiquement : " + age + " ans atteints le " + JOUR.format(finDroit.getDateEffet()) + ".");
+            finDroit.setAgent(agent);
+            finDroit.setCreePar(AUTEUR_SYSTEME);
+            finDroit.setCreeLe(Instant.now());
+            finDroit = finDroitRepository.save(finDroit);
+            appliquer(finDroit);
+            appliquees++;
         }
         return appliquees;
     }
@@ -368,8 +409,8 @@ public class FinDroitService {
     }
 
     /**
-     * Ce qui arrive dans les prochains jours : les fins de droit programmees, et les enfants qui
-     * vont atteindre l'age limite (pas encore en base, ils seront poses le jour venu).
+     * Ce qui arrive dans les prochains jours : les fins de droit programmees, les agents qui
+     * vont atteindre l'age de la retraite et les enfants l'age limite (pas encore en base, ils seront poses le jour venu).
      */
     @Transactional(readOnly = true)
     public List<FinDroitDTO> aVenir(Integer jours, Long regionId, Long agentId) {
@@ -383,6 +424,22 @@ public class FinDroitService {
             .filter(f -> dansLePerimetre(f.getAgent(), regionId, agentId))
             .forEach(f -> resultat.add(versDto(f)));
 
+        int ageRetraite = ageRetraite();
+        for (Agent agent : agentRepository.findNesEntre(
+            aujourdhui.minusYears(ageRetraite),
+            horizon.minusYears(ageRetraite),
+            STATUTS_AVANT_RETRAITE
+        )) {
+            boolean dejaProgrammee = resultat
+                .stream()
+                .anyMatch(f -> f.ayantDroitId() == null && agent.getId().equals(f.agentId()) && !f.type().temporaire());
+            if (!dejaProgrammee && dansLePerimetre(agent, regionId, agentId)) {
+                resultat.add(
+                    prevision(TypeFinDroit.DEPART_RETRAITE, agent, null, agent.getDateNaissance().plusYears(ageRetraite), ageRetraite)
+                );
+            }
+        }
+
         int age = ageLimite();
         for (AyantDroit enfant : ayantDroitRepository.findEnfantsCouvertsNesEntre(
             LIENS_ENFANT,
@@ -395,7 +452,7 @@ public class FinDroitService {
             }
             boolean dejaProgrammee = resultat.stream().anyMatch(f -> enfant.getId().equals(f.ayantDroitId()));
             if (!dejaProgrammee) {
-                resultat.add(prevision(enfant, enfant.getDateNaissance().plusYears(age), age));
+                resultat.add(prevision(TypeFinDroit.LIMITE_AGE, enfant.getAgent(), enfant, enfant.getDateNaissance().plusYears(age), age));
             }
         }
         resultat.sort(Comparator.comparing(FinDroitDTO::dateEffet));
@@ -404,8 +461,8 @@ public class FinDroitService {
 
     /**
      * La date au-dela de laquelle une carte ne peut pas etre valable : la fin de droit
-     * programmee du titulaire (et, pour un ayant droit, celle de son agent), ou l'age limite d'un
-     * enfant. Vide si rien ne borne le droit.
+     * programmee du titulaire (et, pour un ayant droit, celle de son agent), l'age de la
+     * retraite de l'agent, ou l'age limite d'un enfant. Vide si rien ne borne le droit.
      */
     @Transactional(readOnly = true)
     public Optional<LocalDate> plafondDeValidite(Agent agent, AyantDroit ayantDroit) {
@@ -416,6 +473,9 @@ public class FinDroitService {
                 .stream()
                 .filter(f -> !f.getType().temporaire())
                 .forEach(f -> bornes.add(f.getDateEffet()));
+            if (agent.getDateNaissance() != null) {
+                bornes.add(agent.getDateNaissance().plusYears(ageRetraite()));
+            }
         }
         if (ayantDroit != null) {
             finDroitRepository.findDeLAyantDroit(ayantDroit.getId(), EtatFinDroit.PROGRAMMEE).forEach(f -> bornes.add(f.getDateEffet()));
@@ -482,7 +542,7 @@ public class FinDroitService {
                 appliquerAyantDroit(ayantDroit, finDroit, motif);
             }
         } else {
-            // Une disponibilite en cours est remplacee par la nouvelle decision (licenciement,
+            // Une disponibilite ou un detachement en cours est remplace par la nouvelle decision (licenciement,
             // retraite...) : sans cela, la reintegration suivante leverait la mauvaise.
             finDroitRepository
                 .findDeLAgent(finDroit.getAgent().getId(), EtatFinDroit.APPLIQUEE)
@@ -590,12 +650,11 @@ public class FinDroitService {
         }
     }
 
-    private FinDroitDTO prevision(AyantDroit enfant, LocalDate date, int age) {
-        Agent agent = enfant.getAgent();
+    private FinDroitDTO prevision(TypeFinDroit type, Agent agent, AyantDroit enfant, LocalDate date, int age) {
         return new FinDroitDTO(
             null,
-            TypeFinDroit.LIMITE_AGE,
-            TypeFinDroit.LIMITE_AGE.getLibelle(),
+            type,
+            type.getLibelle(),
             null,
             date,
             null,
@@ -604,10 +663,10 @@ public class FinDroitService {
             agent == null ? null : agent.getMatricule(),
             agent == null ? null : agent.getNom(),
             agent == null ? null : agent.getPrenom(),
-            enfant.getId(),
-            enfant.getNom(),
-            enfant.getPrenom(),
-            enfant.getLien() == null ? null : enfant.getLien().name(),
+            enfant == null ? null : enfant.getId(),
+            enfant == null ? null : enfant.getNom(),
+            enfant == null ? null : enfant.getPrenom(),
+            enfant == null || enfant.getLien() == null ? null : enfant.getLien().name(),
             null,
             null,
             null,
@@ -648,6 +707,10 @@ public class FinDroitService {
     @Transactional(readOnly = true)
     public int ageLimite() {
         return parametres.entier(Parametres.AGE_LIMITE_ENFANT, AGE_LIMITE_PAR_DEFAUT);
+    }
+
+    private int ageRetraite() {
+        return parametres.entier(Parametres.AGE_RETRAITE_AGENT, Parametres.AGE_RETRAITE_PAR_DEFAUT);
     }
 
     private int alerteJours() {

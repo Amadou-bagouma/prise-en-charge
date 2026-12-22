@@ -168,7 +168,9 @@ export class AgentDetail {
   readonly peutReintegrer = computed(
     () =>
       this.statutAffiche() === 'SUSPENDU' &&
-      this.finsDroit().some(f => !f.ayantDroitId && f.type === 'DISPONIBILITE' && f.etat === 'APPLIQUEE'),
+      this.finsDroit().some(
+        f => !f.ayantDroitId && f.etat === 'APPLIQUEE' && TYPES_FIN_DROIT_AGENT.some(t => t.temporaire && t.valeur === f.type),
+      ),
   );
 
   readonly peutDeciderFinDroit = computed(() => this.accountService.hasAnyAuthority([Action.AGENT_CHANGER_STATUT, Authority.ADMIN]));
@@ -241,14 +243,14 @@ export class AgentDetail {
     const modalRef = this.modalService.open(FinDroitDialog, { size: 'lg', backdrop: 'static' });
     modalRef.componentInstance.intitule = `${this.identite()} — matricule ${agent.matricule ?? ''}`;
     modalRef.componentInstance.types =
-      this.statutAffiche() === 'SUSPENDU' ? TYPES_FIN_DROIT_AGENT.filter(t => t.valeur !== 'DISPONIBILITE') : TYPES_FIN_DROIT_AGENT;
+      this.statutAffiche() === 'SUSPENDU' ? TYPES_FIN_DROIT_AGENT.filter(t => !t.temporaire) : TYPES_FIN_DROIT_AGENT;
     modalRef.componentInstance.repercute = true;
     modalRef.closed.subscribe((decision: DecisionFinDroit) => {
       this.finDroitService.deciderPourAgent(agent.id, decision).subscribe(() => this.rafraichirSituation(agent.id));
     });
   }
 
-  /** Rend son droit à l'agent : fin de disponibilité, décision annulée. */
+  /** Rend son droit à l'agent : fin de disponibilité ou de détachement, décision annulée. */
   reintegrer(): void {
     const agent = this.agent();
     if (!agent?.id) {

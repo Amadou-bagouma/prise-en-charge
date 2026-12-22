@@ -536,6 +536,13 @@ public class InitData {
             TypeParametre.ENTIER
         ),
         new ParametreSocle(
+            Parametres.AGE_RETRAITE_AGENT,
+            "Age de la retraite des agents (annees)",
+            "Age auquel un agent cesse d'etre couvert, ainsi que ses ayants droit. Le depart a la retraite est pose automatiquement le jour de son anniversaire.",
+            "60",
+            TypeParametre.ENTIER
+        ),
+        new ParametreSocle(
             Parametres.ALERTE_FIN_DROIT_JOURS,
             "Alerte fins de droit (jours)",
             "Horizon de la liste des fins de droit a venir : retraites programmees, enfants approchant l'age limite.",

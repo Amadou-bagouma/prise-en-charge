@@ -93,6 +93,7 @@ class FinDroitServiceTest {
         when(agentRepository.findById(1L)).thenReturn(Optional.of(agent));
         when(finDroitRepository.save(any(FinDroit.class))).thenAnswer(i -> i.getArgument(0));
         when(parametres.entier(eq(Parametres.AGE_LIMITE_ENFANT), anyInt())).thenReturn(21);
+        when(parametres.entier(eq(Parametres.AGE_RETRAITE_AGENT), anyInt())).thenReturn(60);
     }
 
     @Test
@@ -135,6 +136,35 @@ class FinDroitServiceTest {
 
         verify(agentService).changerStatut(eq(1L), eq("SUSPENDU"), anyString());
         verify(carteRepository, never()).findByAgentIdOrderByDateFinValiditeDesc(anyLong());
+    }
+
+    @Test
+    void leDetachementSuspendSansAbregerLesCartes() {
+        service.deciderPourAgent(1L, new DecisionFinDroitDTO(TypeFinDroit.DETACHEMENT, aujourdhui, "DET-1", null));
+
+        verify(agentService).changerStatut(eq(1L), eq("SUSPENDU"), anyString());
+        verify(carteRepository, never()).findByAgentIdOrderByDateFinValiditeDesc(anyLong());
+    }
+
+    @Test
+    void unAgentDejaSuspenduNePeutPasEtreDetache() {
+        agent.setStatut(StatutAgent.SUSPENDU);
+
+        assertThatThrownBy(() ->
+            service.deciderPourAgent(1L, new DecisionFinDroitDTO(TypeFinDroit.DETACHEMENT, aujourdhui, null, null))
+        ).isInstanceOf(BadRequestAlertException.class);
+    }
+
+    @Test
+    void laReintegrationMetFinAuDetachement() {
+        agent.setStatut(StatutAgent.SUSPENDU);
+        FinDroit detachement = finDroit(TypeFinDroit.DETACHEMENT, EtatFinDroit.APPLIQUEE);
+        when(finDroitRepository.findDeLAgent(1L, EtatFinDroit.APPLIQUEE)).thenReturn(List.of(detachement));
+
+        service.reintegrerAgent(1L, "Fin de détachement");
+
+        verify(agentService).changerStatut(eq(1L), eq("ACTIF"), anyString());
+        assertThat(detachement.getEtat()).isEqualTo(EtatFinDroit.LEVEE);
     }
 
     @Test
@@ -250,6 +280,57 @@ class FinDroitServiceTest {
         when(finDroitRepository.findDeLAgent(1L, EtatFinDroit.PROGRAMMEE)).thenReturn(List.of(retraite));
 
         assertThat(service.plafondDeValidite(agent, null)).contains(aujourdhui.plusMonths(8));
+    }
+
+    @Test
+    void lEcheanceMetALaRetraiteLAgentQuiEnAAtteintLAge() {
+        agent.setDateNaissance(aujourdhui.minusYears(60));
+        FinDroit detachement = finDroit(TypeFinDroit.DETACHEMENT, EtatFinDroit.PROGRAMMEE);
+        when(finDroitRepository.findDeLAgent(1L, EtatFinDroit.PROGRAMMEE)).thenReturn(List.of(detachement));
+        when(agentRepository.findNesEntre(any(), eq(aujourdhui.minusYears(60)), any())).thenReturn(List.of(agent));
+
+        assertThat(service.traiterEcheances()).isEqualTo(1);
+
+        verify(agentService).changerStatut(eq(1L), eq("RETRAITE"), anyString());
+        assertThat(detachement.getEtat()).isEqualTo(EtatFinDroit.ANNULEE);
+    }
+
+    @Test
+    void laRetraiteProchaineFigureDansLesFinsDeDroitAVenir() {
+        agent.setDateNaissance(aujourdhui.plusDays(10).minusYears(60));
+        when(agentRepository.findNesEntre(any(), any(), any())).thenReturn(List.of(agent));
+
+        List<FinDroitDTO> aVenir = service.aVenir(30, null, null);
+
+        assertThat(aVenir).hasSize(1);
+        assertThat(aVenir.get(0).type()).isEqualTo(TypeFinDroit.DEPART_RETRAITE);
+        assertThat(aVenir.get(0).ayantDroitId()).isNull();
+    }
+
+    @Test
+    void aucuneCarteAPartirDeLAgeDeLaRetraiteNiPourLAgentNiPourSesAyantsDroit() {
+        agent.setDateNaissance(aujourdhui.minusYears(60));
+        AyantDroit enfant = enfant(aujourdhui.minusYears(5));
+
+        assertThatThrownBy(() -> service.exigerDroitActifPourCarte(agent, null)).isInstanceOf(BadRequestAlertException.class);
+        assertThatThrownBy(() -> service.exigerDroitActifPourCarte(agent, enfant)).isInstanceOf(BadRequestAlertException.class);
+
+        agent.setDateNaissance(aujourdhui.minusYears(60).plusDays(1));
+        assertThat(service.plafondDeValidite(agent, enfant)).contains(agent.getDateNaissance().plusYears(60));
+        service.exigerDroitActifPourCarte(agent, null);
+    }
+
+    @Test
+    void unAgentDetacheNeSeReintegrePasApresLAgeDeLaRetraite() {
+        agent.setStatut(StatutAgent.SUSPENDU);
+        agent.setDateNaissance(aujourdhui.minusYears(61));
+        when(finDroitRepository.findDeLAgent(1L, EtatFinDroit.APPLIQUEE)).thenReturn(
+            List.of(finDroit(TypeFinDroit.DETACHEMENT, EtatFinDroit.APPLIQUEE))
+        );
+
+        assertThatThrownBy(() -> service.reintegrerAgent(1L, null))
+            .isInstanceOf(BadRequestAlertException.class)
+            .hasMessageContaining("retraite");
     }
 
     private FinDroit finDroit(TypeFinDroit type, EtatFinDroit etat) {

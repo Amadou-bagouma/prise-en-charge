@@ -1,6 +1,9 @@
 package com.mycompany.myapp.repository;
 
 import com.mycompany.myapp.domain.Agent;
+import com.mycompany.myapp.domain.enumeration.StatutAgent;
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -41,4 +44,14 @@ public interface AgentRepository extends JpaRepository<Agent, Long>, JpaSpecific
     Optional<Agent> findOneWithToOneRelationships(@Param("id") Long id);
 
     Optional<Agent> findByMatricule(String matricule);
+
+    /** Les agents nes entre deux dates, dans l'un de ces statuts : ceux qui atteignent l'age de la retraite. */
+    @Query(
+        "select a from Agent a where a.dateNaissance between :nesApres and :nesAvant and a.statut in :statuts order by a.dateNaissance asc"
+    )
+    List<Agent> findNesEntre(
+        @Param("nesApres") LocalDate nesApres,
+        @Param("nesAvant") LocalDate nesAvant,
+        @Param("statuts") Collection<StatutAgent> statuts
+    );
 }

@@ -14,8 +14,10 @@ public enum TypeFinDroit {
     DEMISSION("Démission", StatutAgent.RADIE, null),
     FIN_CONTRAT("Fin de contrat", StatutAgent.RADIE, null),
     DEPART_RETRAITE("Départ à la retraite", StatutAgent.RETRAITE, null),
-    /** Seule fin de droit temporaire : l'agent revient par une reintegration. */
+    /** Fin de droit temporaire : l'agent revient par une reintegration. */
     DISPONIBILITE("Mise en disponibilité", StatutAgent.SUSPENDU, null),
+    /** Fin de droit temporaire : l'agent sert dans un autre organisme et revient par une reintegration. */
+    DETACHEMENT("Détachement", StatutAgent.SUSPENDU, null),
 
     // ------------------------------------------------------------ ayant droit
     /** Posee par le systeme quand un enfant atteint l'age limite, ou a la main. */
@@ -62,6 +64,6 @@ public enum TypeFinDroit {
 
     /** Vrai si le droit est seulement suspendu : les cartes ne sont pas abregees. */
     public boolean temporaire() {
-        return this == DISPONIBILITE;
+        return this == DISPONIBILITE || this == DETACHEMENT;
     }
 }

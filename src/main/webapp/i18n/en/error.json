@@ -53,6 +53,7 @@
       "introuvable": "Cet agent n'existe pas.",
       "dejarattache": "Cet agent a déjà un accès à l'application.",
       "inactif": "La situation de cet agent n'est pas « Actif » : il n'ouvre pas droit à la prise en charge, ni pour lui ni pour ses ayants droit.",
+      "retraite": "This agent has reached retirement age: neither they nor their dependants are covered any more.",
       "obligatoire": "Link the dependant to an agent first.",
       "matricule": "This agent has no staff number.",
       "nonvalide": "This agent's record has not been validated yet.",

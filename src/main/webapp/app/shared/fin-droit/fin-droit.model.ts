@@ -31,6 +31,8 @@ export interface TypeFinDroit {
   valeur: string;
   libelle: string;
   consequence: string;
+  /** Vrai si le droit est seulement suspendu, jusqu'à une réintégration. */
+  temporaire?: boolean;
 }
 
 /**
@@ -51,6 +53,13 @@ export const TYPES_FIN_DROIT_AGENT: TypeFinDroit[] = [
     valeur: 'DISPONIBILITE',
     libelle: 'Mise en disponibilité',
     consequence: 'Droits suspendus, pour lui et ses ayants droit, jusqu’à sa réintégration. Les cartes restent valables.',
+    temporaire: true,
+  },
+  {
+    valeur: 'DETACHEMENT',
+    libelle: 'Détachement',
+    consequence: 'Droits suspendus, pour lui et ses ayants droit, jusqu’à sa réintégration. Les cartes restent valables.',
+    temporaire: true,
   },
   { valeur: 'DECES', libelle: 'Décès', consequence: 'Situation « Décédé ». Ses ayants droit perdent le droit ouvert par lui.' },
   { valeur: 'AUTRE', libelle: 'Autre cause', consequence: 'Radié des effectifs. Précisez la cause dans l’observation.' },

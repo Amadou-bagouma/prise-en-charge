@@ -53,6 +53,7 @@
       "introuvable": "Cet agent n'existe pas.",
       "dejarattache": "Cet agent a déjà un accès à l'application.",
       "inactif": "La situation de cet agent n'est pas « Actif » : il n'ouvre pas droit à la prise en charge, ni pour lui ni pour ses ayants droit.",
+      "retraite": "Cet agent a atteint l'âge de la retraite : il n'ouvre plus droit à la prise en charge, ni pour lui ni pour ses ayants droit.",
       "obligatoire": "Rattachez d'abord l'ayant droit à un agent.",
       "matricule": "Cet agent n'a pas de matricule.",
       "nonvalide": "Le dossier de cet agent n'a pas encore été validé.",

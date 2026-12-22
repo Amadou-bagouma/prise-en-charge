@@ -35,6 +35,12 @@ public class Parametres {
     /** Age auquel un enfant (ou enfant adopte) cesse d'etre couvert, en annees. */
     public static final String AGE_LIMITE_ENFANT = "AGE_LIMITE_ENFANT";
 
+    /** Age de la retraite d'un agent, en annees : a cet age, ni lui ni ses ayants droit ne sont plus couverts. */
+    public static final String AGE_RETRAITE_AGENT = "AGE_RETRAITE_AGENT";
+
+    /** Age de la retraite applique si le reglage manque. */
+    public static final int AGE_RETRAITE_PAR_DEFAUT = 60;
+
     /** Horizon de la liste des fins de droit a venir, en jours. */
     public static final String ALERTE_FIN_DROIT_JOURS = "ALERTE_FIN_DROIT_JOURS";
 
