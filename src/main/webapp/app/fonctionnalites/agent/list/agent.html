@@ -72,22 +72,13 @@
 
     <div class="pec-filtres__actions">
       @if (peutExporter()) {
-        <button
-          type="button"
-          class="pec-btn pec-btn--discret pec-btn--sm"
-          (click)="exporterExcel()"
-          title="Exporter la page affichée au format CSV pour Excel"
-        >
-          Excel (CSV)
-        </button>
-        <button
-          type="button"
-          class="pec-btn pec-btn--discret pec-btn--sm"
-          (click)="exporterPdf()"
-          title="Imprimer ou enregistrer la page affichée en PDF"
-        >
-          PDF
-        </button>
+        <jhi-export-tableau
+          titre="Liste des agents"
+          [total]="totalItems()"
+          [lignes]="agents"
+          [criteres]="agentService.agentsParams()"
+          [charger]="chargerPourExport"
+        />
       }
       <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" (click)="load()" [disabled]="isLoading()" data-cy="actualiser">
         <fa-icon class="pec-btn__ico" icon="sync" [animation]="isLoading() ? 'spin' : undefined" />
@@ -230,7 +221,7 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="8" class="pec-tbl__vide">Aucun agent</td>
+              <td colspan="8" class="pec-tbl__vide">{{ isLoading() ? 'Chargement…' : 'Aucun agent' }}</td>
             </tr>
           }
         </tbody>

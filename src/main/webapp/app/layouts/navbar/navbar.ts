@@ -24,13 +24,13 @@ import { FindLanguageFromKeyPipe, TranslateDirective } from 'app/shared/language
 import ActiveMenuDirective from './active-menu.directive';
 
 /** Les écrans des bénéficiaires : les personnes couvertes. */
-const SEGMENTS_BENEFICIAIRES = ['agent', 'ayant-droit', 'carte-beneficiaire'];
+const SEGMENTS_BENEFICIAIRES = ['agent', 'ayant-droit', 'carte-beneficiaire', 'fins-droit'];
 
 /** Les écrans d'administration : comptes, habilitations, profils. */
-const SEGMENTS_ADMINISTRATION = ['user-management', 'authority', 'profil'];
+const SEGMENTS_ADMINISTRATION = ['user-management', 'authority', 'profil', 'journal-audit', 'admin'];
 
 /** Les écrans du référentiel, dans l'ordre du menu. */
-const SEGMENTS_REFERENTIEL = ['etablissement-sante', 'type-soin', 'direction', 'gestion', 'fonction', 'region'];
+const SEGMENTS_REFERENTIEL = ['etablissement-sante', 'type-soin', 'direction', 'gestion', 'fonction', 'region', 'parametre'];
 
 @Component({
   selector: 'jhi-navbar',
@@ -91,16 +91,28 @@ export default class Navbar implements OnInit {
   private readonly profileService = inject(ProfileService);
   private readonly router = inject(Router);
 
-  /** Premier segment de l'URL : ce qui identifie l'écran courant dans le fil d'Ariane. */
-  private readonly segmentCourant = toSignal(
+  /** Les segments de l'adresse : ils identifient l'écran courant dans le fil d'Ariane. */
+  private readonly segments = toSignal(
     this.router.events.pipe(
       filter(evenement => evenement instanceof NavigationEnd),
       map(() => this.router.url),
       startWith(this.router.url),
-      map(url => url.split('?')[0].split('/').filter(Boolean)[0] ?? ''),
+      map(url => url.split('?')[0].split('/').filter(Boolean)),
     ),
-    { initialValue: '' },
+    { initialValue: [] as string[] },
   );
+  readonly segmentCourant = computed(() => this.segments()[0] ?? '');
+
+  /** Sous la rubrique, ce que l'on y fait ; vide sur une liste, qui se suffit à elle-même. */
+  readonly sousPage = computed(() => {
+    const [rubrique, ...suite] = this.segments();
+    if (rubrique === 'admin' || rubrique === 'account' || !suite.length) {
+      return '';
+    }
+    const LIBELLES: Record<string, string> = { new: 'Création', edit: 'Modification', view: 'Fiche', print: 'Impression' };
+    return LIBELLES[suite[suite.length - 1]] ?? '';
+  });
+  readonly lienRubrique = computed(() => `/${this.segmentCourant()}`);
 
   /**
    * Fil d'Ariane : il se termine par ce qu'on regarde. La clé de traduction est celle du menu,
@@ -119,6 +131,11 @@ export default class Navbar implements OnInit {
       direction: 'global.menu.entities.direction',
       agent: 'global.menu.entities.agent',
       'ayant-droit': 'global.menu.entities.ayantDroit',
+      'carte-beneficiaire': 'global.menu.entities.carteBeneficiaire',
+      'fins-droit': 'global.menu.entities.finDroit',
+      'mon-espace': 'global.menu.entities.monEspace',
+      parametre: 'global.menu.entities.parametre',
+      'journal-audit': 'global.menu.entities.journalAudit',
       'etablissement-sante': 'global.menu.entities.etablissementSante',
       'demande-prise-en-charge': 'global.menu.entities.demandePriseEnCharge',
       'type-soin': 'global.menu.entities.typeSoin',

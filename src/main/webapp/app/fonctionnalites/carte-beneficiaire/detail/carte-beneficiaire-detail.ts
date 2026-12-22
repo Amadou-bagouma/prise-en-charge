@@ -88,6 +88,14 @@ export class CarteBeneficiaireDetail {
    */
   etat = etatValidite;
 
+  /** Les deux visas, puis la carte validée : où elle en est se voit d'un coup d'œil. */
+  readonly etapes = computed(() => {
+    const rang = { EN_ATTENTE_VALIDATION_DRH_1: 0, EN_ATTENTE_VALIDATION_DRH_2: 1, VALIDEE: 3 }[
+      this.carteAffichee()?.statutValidation ?? 'EN_ATTENTE_VALIDATION_DRH_1'
+    ];
+    return ['Premier visa DRH', 'Second visa DRH', 'Carte validée'].map((libelle, i) => ({ libelle, faite: i < rang, active: i === rang }));
+  });
+
   previousState(): void {
     globalThis.history.back();
   }

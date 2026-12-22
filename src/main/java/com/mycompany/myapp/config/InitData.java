@@ -11,6 +11,7 @@ import com.mycompany.myapp.repository.ProfilRepository;
 import com.mycompany.myapp.repository.UserRepository;
 import com.mycompany.myapp.security.ActionsConstants;
 import com.mycompany.myapp.security.AuthoritiesConstants;
+import com.mycompany.myapp.service.CacheComptes;
 import com.mycompany.myapp.service.Parametres;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -21,7 +22,6 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.annotation.Order;
@@ -814,14 +814,7 @@ public class InitData {
 
     /** Evince le compte des caches, sans quoi sa prochaine connexion rendrait les anciens droits. */
     private void purgerCache(User utilisateur) {
-        Cache parLogin = cacheManager.getCache(UserRepository.USERS_BY_LOGIN_CACHE);
-        if (parLogin != null) {
-            parLogin.evictIfPresent(utilisateur.getLogin());
-        }
-        Cache parEmail = cacheManager.getCache(UserRepository.USERS_BY_EMAIL_CACHE);
-        if (parEmail != null && utilisateur.getEmail() != null) {
-            parEmail.evictIfPresent(utilisateur.getEmail());
-        }
+        CacheComptes.purger(cacheManager, utilisateur);
     }
 
     /** Assemble plusieurs listes d'habilitations en une seule, sans doublon. */

@@ -1,7 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, inject, signal } from '@angular/core';
 
-import { NgbAlert } from '@ng-bootstrap/ng-bootstrap/alert';
 import { TranslateService } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 
@@ -13,7 +12,6 @@ import { AlertErrorModel } from './alert-error.model';
 @Component({
   selector: 'jhi-alert-error',
   templateUrl: './alert-error.html',
-  imports: [NgbAlert],
 })
 export class AlertError implements OnDestroy {
   readonly alerts = signal<AlertModel[]>([]);
@@ -82,7 +80,11 @@ export class AlertError implements OnDestroy {
   private handleBadRequest(httpErrorResponse: HttpErrorResponse): void {
     const headers = Object.fromEntries(httpErrorResponse.headers.keys().map(key => [key, httpErrorResponse.headers.getAll(key)]));
     const message = getMessageFromHeaders(headers);
-    if (message.errorKey) {
+    const texteServeur: unknown = httpErrorResponse.error?.title;
+    if (message.errorKey && typeof texteServeur === 'string' && !this.estTraduite(message.errorKey)) {
+      // Un refus que personne n'a encore traduit : l'explication du serveur vaut mieux qu'une clé technique.
+      this.addErrorAlert(texteServeur);
+    } else if (message.errorKey) {
       const alertData = message.param ? { entityName: this.translateService.instant(`global.menu.entities.${message.param}`) } : undefined;
       this.addErrorAlert(message.errorKey, message.errorKey, alertData);
     } else if (message.errorMessage) {
@@ -98,6 +100,11 @@ export class AlertError implements OnDestroy {
     } else {
       this.addErrorAlert(httpErrorResponse.error, httpErrorResponse.error);
     }
+  }
+
+  private estTraduite(cle: string): boolean {
+    const texte: unknown = this.translateService.instant(cle);
+    return typeof texte === 'string' && texte !== cle && !texte.startsWith('translation-not-found');
   }
 
   private handleDefaultError(httpErrorResponse: HttpErrorResponse): void {

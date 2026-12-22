@@ -1,6 +1,6 @@
 {
   "global": {
-    "title": "Peccnss",
+    "title": "Medical coverage",
     "browsehappy": "You are using an <strong>outdated</strong> browser. Please <a href=\"https://browsehappy.com/?locale=en\">upgrade your browser</a> to improve your experience.",
     "menu": {
       "home": "Home",
@@ -11,23 +11,27 @@
       "entities": {
         "main": "Entities",
         "jhipster-needle-menu-add-entry": "JHipster will add additional entities here (do not translate!)",
-        "adminAuthority": "Authority",
-        "profil": "Profil",
-        "gestion": "Gestion",
-        "fonction": "Job title",
-        "region": "Region",
-        "direction": "Direction",
-        "agent": "Agent",
-        "ayantDroit": "Ayant Droit",
-        "carteBeneficiaire": "Beneficiary card",
-        "etablissementSante": "Etablissement Sante",
-        "demandePriseEnCharge": "Demande Prise En Charge",
-        "pieceJustificative": "Piece Justificative",
-        "tache": "Tache",
-        "boiteReception": "Boite Reception",
-        "notification": "Notification",
-        "historiqueAction": "Historique Action",
-        "typeSoin": "Care type"
+        "adminAuthority": "Permissions",
+        "profil": "Profiles",
+        "gestion": "Divisions",
+        "fonction": "Job titles",
+        "region": "Regions",
+        "direction": "Departments",
+        "agent": "Staff",
+        "ayantDroit": "Dependants",
+        "carteBeneficiaire": "Cards",
+        "etablissementSante": "Health facilities",
+        "demandePriseEnCharge": "Care requests",
+        "pieceJustificative": "Supporting documents",
+        "tache": "Tasks",
+        "boiteReception": "Inbox",
+        "notification": "Notifications",
+        "historiqueAction": "History",
+        "typeSoin": "Care types",
+        "finDroit": "End of entitlement",
+        "journalAudit": "Audit logs",
+        "parametre": "Settings",
+        "monEspace": "My space"
       },
       "account": {
         "main": "Account",
@@ -130,6 +134,15 @@
     },
     "delete": {
       "title": "Confirm delete operation"
+    },
+    "saisie": {
+      "incompleteTitre": "The record cannot be saved",
+      "incompleteTexte": "Complete or correct the fields flagged below.",
+      "dateInvalide": "Enter a valid date, as yyyy-mm-dd, or use the calendar.",
+      "formatDate": "yyyy-mm-dd",
+      "ouvrirCalendrier": "Open the calendar",
+      "retirerPhoto": "Remove the photo",
+      "retour": "Back"
     },
     "validation": {
       "required": "This field is required.",

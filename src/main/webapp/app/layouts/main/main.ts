@@ -6,6 +6,7 @@ import dayjs from 'dayjs/esm';
 
 import { AppPageTitleStrategy } from 'app/app-page-title-strategy';
 import { AccountService } from 'app/core/auth';
+import { Toasts } from 'app/shared/alert';
 import { LayoutService } from '../layout.service';
 import PageRibbon from '../profiles/page-ribbon';
 
@@ -13,7 +14,7 @@ import PageRibbon from '../profiles/page-ribbon';
   selector: 'jhi-main',
   templateUrl: './main.html',
   providers: [AppPageTitleStrategy],
-  imports: [RouterOutlet, PageRibbon],
+  imports: [RouterOutlet, PageRibbon, Toasts],
 })
 export default class Main implements OnInit {
   private readonly renderer: Renderer2;

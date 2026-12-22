@@ -5,7 +5,8 @@
         "title": "Taches",
         "refreshListLabel": "Refresh list",
         "createLabel": "Create a new Tache",
-        "createOrEditLabel": "Create or edit a Tache",
+        "createOrEditLabel": "Create a task",
+        "editLabel": "Edit a task",
         "notFound": "No Taches found"
       },
       "created": "A new Tache is created with identifier {{ param }}",

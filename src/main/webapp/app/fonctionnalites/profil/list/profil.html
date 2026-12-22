@@ -150,10 +150,14 @@
           } @empty {
             <tr>
               <td colspan="5" class="pec-tbl__vide">
-                @if (searchTerm().trim()) {
-                  Aucun profil ne porte ce nom.
+                @if (isLoading()) {
+                  Chargement…
                 } @else {
-                  <span jhiTranslate="peccnssApp.profil.home.notFound">Aucun profil</span>
+                  @if (searchTerm().trim()) {
+                    Aucun profil ne porte ce nom.
+                  } @else {
+                    <span jhiTranslate="peccnssApp.profil.home.notFound">Aucun profil</span>
+                  }
                 }
               </td>
             </tr>

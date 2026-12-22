@@ -2,20 +2,21 @@
   "peccnssApp": {
     "historiqueAction": {
       "home": {
-        "title": "HistoriqueActions",
+        "title": "Historique des actions",
         "refreshListLabel": "Actualiser la liste",
-        "createLabel": "Créer un nouveau Historique Action",
-        "createOrEditLabel": "Créer un Historique Action",
-        "notFound": "Aucun Historique Action trouvé"
+        "createLabel": "Créer une entrée d'historique",
+        "createOrEditLabel": "Créer une entrée d’historique",
+        "editLabel": "Modifier une entrée d’historique",
+        "notFound": "Aucune entrée d'historique"
       },
-      "created": "Un nouveau Historique Action a été créé avec l'identifiant {{ param }}",
-      "updated": "Le Historique Action avec l'identifiant {{ param }} a été mis à jour",
-      "deleted": "Le Historique Action avec l'identifiant {{ param }} a été supprimé",
+      "created": "L'entrée d'historique a été enregistrée.",
+      "updated": "L'entrée d'historique a été mise à jour.",
+      "deleted": "L'entrée d'historique a été supprimée.",
       "delete": {
-        "question": "Êtes-vous certain de vouloir supprimer le Historique Action {{ id }} ?"
+        "question": "Voulez-vous vraiment supprimer l'entrée d'historique {{ id }} ? Cette suppression est définitive."
       },
       "detail": {
-        "title": "Historique Action"
+        "title": "Action enregistrée"
       },
       "id": "ID",
       "action": "Action",

@@ -8,6 +8,7 @@ import dayjs from 'dayjs/esm';
 
 import { DataUtils } from 'app/core/util/data-util.service';
 import { Alert, AlertError } from 'app/shared/alert';
+import { HasAnyAuthorityDirective } from 'app/shared/auth';
 import { ConfirmService } from 'app/shared/confirm';
 import { FormatMediumDatePipe, FormatMediumDatetimePipe } from 'app/shared/date';
 import { STATUTS_AYANT_DROIT, libelleStatut, tonStatut } from 'app/shared/statut/statuts';
@@ -30,6 +31,7 @@ import { AyantDroitService } from '../service/ayant-droit.service';
   selector: 'jhi-ayant-droit-detail',
   templateUrl: './ayant-droit-detail.html',
   imports: [
+    HasAnyAuthorityDirective,
     NgClass,
     FontAwesomeModule,
     Alert,

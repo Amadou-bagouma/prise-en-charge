@@ -1,6 +1,6 @@
 {
   "global": {
-    "title": "Peccnss",
+    "title": "Prise en charge",
     "browsehappy": "Vous utilisez un <strong>ancien</strong> navigateur. Veuillez <a href=\"https://browsehappy.com/?locale=fr\">mettre à jour votre navigateur</a> pour une meilleure expérience.",
     "menu": {
       "home": "Accueil",
@@ -11,23 +11,27 @@
       "entities": {
         "main": "Entités",
         "jhipster-needle-menu-add-entry": "JHipster will add additional entities here (do not translate!)",
-        "adminAuthority": "Authority",
-        "profil": "Profil",
-        "gestion": "Gestion",
-        "fonction": "Fonction",
-        "region": "Region",
-        "direction": "Direction",
-        "agent": "Agent",
-        "ayantDroit": "Ayant Droit",
-        "carteBeneficiaire": "Carte bénéficiaire",
-        "etablissementSante": "Etablissement Sante",
-        "demandePriseEnCharge": "Demande Prise En Charge",
-        "pieceJustificative": "Piece Justificative",
-        "tache": "Tache",
-        "boiteReception": "Boite Reception",
-        "notification": "Notification",
-        "historiqueAction": "Historique Action",
-        "typeSoin": "Type de soin"
+        "adminAuthority": "Habilitations",
+        "profil": "Profils",
+        "gestion": "Gestions",
+        "fonction": "Fonctions",
+        "region": "Régions",
+        "direction": "Directions",
+        "agent": "Agents",
+        "ayantDroit": "Ayants droit",
+        "carteBeneficiaire": "Cartes",
+        "etablissementSante": "Établissements de santé",
+        "demandePriseEnCharge": "Prises en charge",
+        "pieceJustificative": "Pièces justificatives",
+        "tache": "Tâches",
+        "boiteReception": "Boîte de réception",
+        "notification": "Notifications",
+        "historiqueAction": "Historique",
+        "typeSoin": "Types de soin",
+        "finDroit": "Fins de droit",
+        "journalAudit": "Journaux d’audit",
+        "parametre": "Paramètres",
+        "monEspace": "Mon espace"
       },
       "account": {
         "main": "Compte",
@@ -108,7 +112,7 @@
     "ribbon": {
       "dev": "Développement"
     },
-    "item-count": "Affichage {{first}} - {{second}} de {{total}} items."
+    "item-count": "{{first}} à {{second}} sur {{total}}"
   },
   "entity": {
     "action": {
@@ -117,10 +121,10 @@
       "addimage": "Ajouter image",
       "back": "Retour",
       "cancel": "Annuler",
-      "edit": "Editer",
+      "edit": "Modifier",
       "delete": "Supprimer",
       "open": "Ouvrir",
-      "save": "Sauvegarder",
+      "save": "Enregistrer",
       "view": "Voir",
       "show": "Afficher {{otherEntity}}"
     },
@@ -130,6 +134,15 @@
     },
     "delete": {
       "title": "Confirmation de suppression"
+    },
+    "saisie": {
+      "incompleteTitre": "L’enregistrement n’est pas possible",
+      "incompleteTexte": "Complétez ou corrigez les champs signalés ci-dessous.",
+      "dateInvalide": "Saisissez une date valide, au format aaaa-mm-jj, ou utilisez le calendrier.",
+      "formatDate": "aaaa-mm-jj",
+      "ouvrirCalendrier": "Ouvrir le calendrier",
+      "retirerPhoto": "Retirer la photo",
+      "retour": "Retour"
     },
     "validation": {
       "required": "Ce champ est obligatoire.",

@@ -20,8 +20,21 @@
         </span>
       </div>
       <div class="pec-panneau__corps">
+        <div class="pec-etapes">
+          @for (etape of etapes(); track etape.libelle) {
+            <div class="pec-etape" [class.pec-etape--faite]="etape.faite" [class.pec-etape--active]="etape.active">
+              <div class="pec-etape__rang">
+                <span class="pec-etape__pt">{{ $index + 1 }}</span>
+                @if (!$last) {
+                  <span class="pec-etape__trait"></span>
+                }
+              </div>
+              <span class="pec-etape__lib">{{ etape.libelle }}</span>
+            </div>
+          }
+        </div>
         @if (carte.statutValidation !== 'VALIDEE') {
-          <p class="pec-muted">La carte ne peut être imprimée qu'après les deux visas DRH.</p>
+          <p class="pec-muted mt-3 mb-0">La carte ne peut être imprimée qu'après les deux visas DRH.</p>
         }
       </div>
     </section>

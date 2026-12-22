@@ -25,6 +25,15 @@
         "rejeter": "Return to author",
         "resoumettre": "Resubmit for validation"
       },
+      "saisie": {
+        "incompleteTitre": "The request cannot be saved",
+        "incompleteTexte": "Complete the fields flagged below.",
+        "obligatoire": "required",
+        "typeBeneficiaireRequis": "Choose whether the request is for the employee or a dependant.",
+        "agentRequis": "Choose the employee who opens the entitlement.",
+        "typeSoinsRequis": "Tick at least one type of care.",
+        "prioriteRequise": "Choose a priority."
+      },
       "detail": {
         "title": "Demande Prise En Charge"
       },

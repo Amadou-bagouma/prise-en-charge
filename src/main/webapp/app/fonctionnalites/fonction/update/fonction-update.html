@@ -1,52 +1,91 @@
-<div class="d-flex justify-content-center">
-  <div class="col-12 col-xl-5">
-    <form name="editForm" novalidate (ngSubmit)="save()" [formGroup]="editForm" class="jhi-form-panel">
-      <h2 id="jhi-fonction-heading" data-cy="FonctionCreateUpdateHeading" jhiTranslate="peccnssApp.fonction.home.createOrEditLabel">
-        Create or edit a Fonction
-      </h2>
+<div class="pec-root pec-ecran">
+  <div class="pec-titre-ecran">
+    <h1
+      id="jhi-fonction-heading"
+      data-cy="FonctionCreateUpdateHeading"
+      [jhiTranslate]="
+        editForm.controls.id.value === null ? 'peccnssApp.fonction.home.createOrEditLabel' : 'peccnssApp.fonction.home.editLabel'
+      "
+    >
+      Créer une fonction
+    </h1>
+  </div>
 
-      <jhi-alert-error />
+  <form
+    name="editForm"
+    novalidate
+    (ngSubmit)="enregistrer()"
+    [formGroup]="editForm"
+    class="pec-form"
+    aria-labelledby="jhi-fonction-heading"
+  >
+    <jhi-alert-error />
 
-      @if (editForm.controls.id.value !== null) {
-        <div class="jhi-field mb-3">
-          <label class="form-label" for="field_id" jhiTranslate="global.field.id">ID</label>
-          <input type="number" class="form-control" name="id" id="field_id" data-cy="id" formControlName="id" [readonly]="true" />
+    @if (saisieIncomplete() && editForm.invalid) {
+      <div class="pec-alerte pec-alerte--danger" role="alert" data-cy="saisieIncomplete">
+        <fa-icon class="pec-alerte__ico" icon="triangle-exclamation" />
+        <div class="pec-alerte__corps">
+          <span class="pec-alerte__titre" jhiTranslate="entity.saisie.incompleteTitre">L’enregistrement n’est pas possible</span>
+          <span class="pec-alerte__txt" jhiTranslate="entity.saisie.incompleteTexte"
+            >Complétez ou corrigez les champs signalés ci-dessous.</span
+          >
         </div>
-      }
+      </div>
+    }
 
-      @let libelleRef = editForm.get('libelle')!;
-      <div class="jhi-field">
-        <label class="form-label" for="field_libelle" jhiTranslate="peccnssApp.fonction.libelle">Libellé</label>
-        <input type="text" class="form-control" name="libelle" id="field_libelle" data-cy="libelle" formControlName="libelle" />
-        @if (libelleRef.invalid && (libelleRef.dirty || libelleRef.touched)) {
-          <div>
-            @if (libelleRef.errors?.required) {
-              <small class="form-text text-danger" jhiTranslate="entity.validation.required">This field is required.</small>
-            }
-            @if (libelleRef.errors?.maxlength) {
-              <small class="form-text text-danger" jhiTranslate="entity.validation.maxlength" [translateValues]="{ max: '255' }"
-                >This field cannot be longer than 255 characters.</small
-              >
+    <section class="pec-panneau" aria-labelledby="section-fiche">
+      <div class="pec-panneau__tete"><h2 class="pec-panneau__titre mb-0" id="section-fiche">Identification</h2></div>
+      <div class="pec-panneau__corps">
+        <div class="pec-form__grille">
+          @let libelleRef = editForm.controls.libelle;
+          @let libelleEnErreur = libelleRef.invalid && (libelleRef.dirty || libelleRef.touched);
+          <div class="pec-champ pec-form__pleine" [class.pec-champ--erreur]="libelleEnErreur">
+            <label class="pec-champ__lib" for="field_libelle"
+              ><span jhiTranslate="peccnssApp.fonction.libelle">Libellé</span>
+              <span class="pec-champ__req" aria-hidden="true">*</span></label
+            >
+            <input
+              type="text"
+              class="pec-champ__ctrl"
+              name="libelle"
+              id="field_libelle"
+              data-cy="libelle"
+              formControlName="libelle"
+              [attr.aria-invalid]="libelleEnErreur ? 'true' : null"
+              [attr.aria-describedby]="libelleEnErreur ? 'erreur_libelle' : null"
+              aria-required="true"
+            />
+            @if (libelleEnErreur) {
+              <span class="pec-champ__err" id="erreur_libelle" data-cy="erreur-libelle">
+                @if (libelleRef.errors?.required) {
+                  <span jhiTranslate="entity.validation.required">Ce champ est obligatoire.</span>
+                }
+                @if (libelleRef.errors?.maxlength) {
+                  <span jhiTranslate="entity.validation.maxlength" [translateValues]="{ max: '255' }"
+                    >Ce champ doit faire au maximum 255 caractères.</span
+                  >
+                }
+              </span>
             }
           </div>
-        }
+        </div>
       </div>
+    </section>
 
-      <div class="jhi-form-actions">
-        <button type="button" id="cancel-save" data-cy="entityCreateCancelButton" class="btn btn-secondary" (click)="previousState()">
-          <fa-icon icon="ban" />&nbsp;<span jhiTranslate="entity.action.cancel">Cancel</span>
-        </button>
+    <div class="pec-form__actions">
+      <button
+        type="button"
+        id="cancel-save"
+        data-cy="entityCreateCancelButton"
+        class="pec-btn pec-btn--secondaire"
+        (click)="previousState()"
+      >
+        <fa-icon class="pec-btn__ico" icon="ban" /><span jhiTranslate="entity.action.cancel">Annuler</span>
+      </button>
 
-        <button
-          type="submit"
-          id="save-entity"
-          data-cy="entityCreateSaveButton"
-          [disabled]="editForm.invalid || isSaving()"
-          class="btn btn-accent"
-        >
-          <fa-icon icon="save" />&nbsp;<span jhiTranslate="entity.action.save">Save</span>
-        </button>
-      </div>
-    </form>
-  </div>
+      <button type="submit" id="save-entity" data-cy="entityCreateSaveButton" [disabled]="isSaving()" class="pec-btn pec-btn--primaire">
+        <fa-icon class="pec-btn__ico" icon="save" /><span jhiTranslate="entity.action.save">Sauvegarder</span>
+      </button>
+    </div>
+  </form>
 </div>

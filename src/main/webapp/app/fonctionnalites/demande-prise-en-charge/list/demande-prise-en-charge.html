@@ -33,24 +33,31 @@
       </button>
     }
 
+    <div>
+      <label class="visually-hidden" for="filtreStatutDemande">Filtrer par statut</label>
+      <select
+        id="filtreStatutDemande"
+        class="pec-champ__ctrl"
+        [value]="statutUnique()"
+        (change)="choisirStatut($any($event.target).value)"
+        data-cy="filtreStatut"
+      >
+        <option value="">Tous les statuts</option>
+        @for (statut of statuts; track statut) {
+          <option [value]="statut">{{ 'peccnssApp.StatutDemande.' + statut | translate }}</option>
+        }
+      </select>
+    </div>
+
     <div class="pec-filtres__actions">
       @if (peutExporter()) {
-        <button
-          type="button"
-          class="pec-btn pec-btn--discret pec-btn--sm"
-          (click)="exporterExcel()"
-          title="Exporter la page affichée au format CSV pour Excel"
-        >
-          Excel (CSV)
-        </button>
-        <button
-          type="button"
-          class="pec-btn pec-btn--discret pec-btn--sm"
-          (click)="exporterPdf()"
-          title="Imprimer ou enregistrer la page affichée en PDF"
-        >
-          PDF
-        </button>
+        <jhi-export-tableau
+          titre="Liste des demandes"
+          [total]="totalItems()"
+          [lignes]="demandePriseEnCharges"
+          [criteres]="demandePriseEnChargeService.demandePriseEnChargesParams()"
+          [charger]="chargerPourExport"
+        />
       }
       <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" (click)="load()" [disabled]="isLoading()">
         <fa-icon icon="sync" [animation]="isLoading() ? 'spin' : undefined" />
@@ -58,7 +65,7 @@
       </button>
 
       <button
-        *jhiHasAnyAuthority="[Authority.USER, Authority.VALIDATEUR_DRH]"
+        *jhiHasAnyAuthority="['ROLE_DEMANDE_CREER', 'ROLE_ADMIN']"
         id="jh-create-entity"
         data-cy="entityCreateButton"
         type="button"
@@ -79,50 +86,51 @@
         <thead>
           <tr jhiSort [(sortState)]="sortState" (sortChange)="navigateToWithComponentValues($event)">
             <th scope="col">Dossier</th>
+            <!-- À l'écran, la priorité se lit sous le numéro ; cette colonne ne sert qu'à l'export. -->
+            <th scope="col" class="d-none">Priorité</th>
             <!-- Seul tri de la table : le matricule de l'agent. -->
             <th scope="col" jhiSortBy="agent.matricule">Assuré <fa-icon icon="sort" /></th>
             <th scope="col">Nature</th>
             <th scope="col">Structure de soins</th>
             <th scope="col">Statut</th>
             <th scope="col">Dépôt</th>
-            <th scope="col">Ancienneté</th>
-            <th scope="col"></th>
+            <th scope="col">Échéance</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
           </tr>
         </thead>
         <tbody>
           @for (demandePriseEnCharge of demandePriseEnCharges(); track trackId(demandePriseEnCharge)) {
             <tr data-cy="entityTable">
-              <td>
+              <td [attr.data-export]="demandePriseEnCharge.reference">
                 <a class="pec-tbl__num" [routerLink]="['/demande-prise-en-charge', demandePriseEnCharge.id, 'view']">{{
                   demandePriseEnCharge.reference
                 }}</a>
-              </td>
-              <td>
-                @if (demandePriseEnCharge.typeBeneficiaire === 'AGENT' && demandePriseEnCharge.agent) {
-                  <a class="pec-strong" [routerLink]="voitBeneficiaires() ? ['/agent', demandePriseEnCharge.agent.id, 'view'] : null">{{
-                    demandePriseEnCharge.agent.matricule
-                  }}</a>
-                } @else if (demandePriseEnCharge.typeBeneficiaire === 'AYANT_DROIT' && demandePriseEnCharge.ayantDroit) {
-                  <!-- Le tri se fait sur le matricule de l'agent : il est affiché en tête pour que l'ordre se lise. -->
-                  @if (demandePriseEnCharge.agent) {
-                    <a class="pec-strong" [routerLink]="voitBeneficiaires() ? ['/agent', demandePriseEnCharge.agent.id, 'view'] : null">{{
-                      demandePriseEnCharge.agent.matricule
-                    }}</a>
-                    ·
-                  }
-                  <a [routerLink]="voitBeneficiaires() ? ['/ayant-droit', demandePriseEnCharge.ayantDroit.id, 'view'] : null">{{
-                    demandePriseEnCharge.ayantDroit.nom
-                  }}</a>
+                @if (demandePriseEnCharge.priorite === 'URGENTE' || demandePriseEnCharge.priorite === 'IMPORTANTE') {
+                  <div>
+                    <span
+                      class="pec-badge"
+                      [class]="'pec-badge ' + (demandePriseEnCharge.priorite === 'URGENTE' ? 'pec-badge--danger' : 'pec-badge--warn')"
+                      [jhiTranslate]="'peccnssApp.PrioriteDemande.' + demandePriseEnCharge.priorite"
+                      >{{ demandePriseEnCharge.priorite }}</span
+                    >
+                  </div>
                 }
-                <span
-                  class="pec-muted pec-assure__meta"
-                  [jhiTranslate]="'peccnssApp.TypeBeneficiaire.' + (demandePriseEnCharge.typeBeneficiaire ?? 'null')"
-                >
-                  {{ { null: '', AGENT: 'Agent', AYANT_DROIT: 'Ayant droit' }[demandePriseEnCharge.typeBeneficiaire ?? 'null'] }}
+              </td>
+              <td class="d-none">{{ 'peccnssApp.PrioriteDemande.' + (demandePriseEnCharge.priorite ?? 'null') | translate }}</td>
+              <td class="pec-tbl__libre" [attr.data-export]="assurePourExport(demandePriseEnCharge)">
+                <span class="pec-strong">{{ nomBeneficiaire(demandePriseEnCharge) }}</span>
+                <!-- Le tri se fait sur le matricule de l'agent : il reste affiché pour que l'ordre se lise. -->
+                <span class="pec-muted pec-assure__meta">
+                  {{
+                    demandePriseEnCharge.typeBeneficiaire === 'AYANT_DROIT' ? 'Ayant droit de ' + nomAgent(demandePriseEnCharge) : 'Agent'
+                  }}
+                  @if (agentNomme(demandePriseEnCharge)) {
+                    · <span class="pec-num">{{ demandePriseEnCharge.agent?.matricule }}</span>
+                  }
                 </span>
               </td>
-              <td class="pec-tbl__libre">{{ typeSoinsLabel(demandePriseEnCharge) }}</td>
-              <td class="pec-tbl__libre">{{ demandePriseEnCharge.etablissementSante?.nom }}</td>
+              <td class="pec-tbl__libre">{{ typeSoinsLabel(demandePriseEnCharge) || '—' }}</td>
+              <td class="pec-tbl__libre">{{ demandePriseEnCharge.etablissementSante?.nom ?? '—' }}</td>
               <td>
                 <span
                   class="pec-badge"
@@ -132,10 +140,17 @@
                   {{ demandePriseEnCharge.statut }}
                 </span>
               </td>
-              <td class="pec-num">{{ formatDateCourte(demandePriseEnCharge.dateCreation) }}</td>
-              <td class="pec-num" [class.pec-retard]="(ancienneteJours(demandePriseEnCharge) ?? 0) >= 9">
-                @if (ancienneteJours(demandePriseEnCharge) !== null) {
-                  {{ ancienneteJours(demandePriseEnCharge) }} j
+              <td [attr.data-export]="formatDateCourte(demandePriseEnCharge.dateCreation)">
+                <span class="pec-num">{{ formatDateCourte(demandePriseEnCharge.dateCreation) }}</span>
+                @if (ancienneteJours(demandePriseEnCharge); as jours) {
+                  <span class="pec-muted pec-assure__meta">il y a {{ jours }} j</span>
+                }
+              </td>
+              <td [attr.data-export]="formatDateCourte(demandePriseEnCharge.dateEcheance)">
+                @if (echeance(demandePriseEnCharge); as terme) {
+                  <span class="pec-badge" [class]="'pec-badge pec-badge--' + terme.ton" data-cy="echeance">{{ terme.libelle }}</span>
+                } @else {
+                  <span class="pec-muted">—</span>
                 }
               </td>
               <td>
@@ -149,11 +164,15 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="8" class="pec-tbl__vide">
-                @if (puceActive() !== 'toutes' || searchTerm()) {
-                  Aucun dossier ne correspond aux filtres actifs. Retirez un filtre ci-dessus pour élargir la recherche.
+              <td colspan="9" class="pec-tbl__vide">
+                @if (isLoading()) {
+                  Chargement…
                 } @else {
-                  <span jhiTranslate="peccnssApp.demandePriseEnCharge.home.notFound">Aucune demande de prise en charge</span>
+                  @if (filters.filterOptions.length) {
+                    Aucun dossier ne correspond aux filtres actifs. Retirez un filtre ci-dessus pour élargir la recherche.
+                  } @else {
+                    <span jhiTranslate="peccnssApp.demandePriseEnCharge.home.notFound">Aucune demande de prise en charge</span>
+                  }
                 }
               </td>
             </tr>

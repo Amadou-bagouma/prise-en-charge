@@ -55,6 +55,7 @@
       <button
         type="button"
         [routerLink]="['/notification', notificationRef.id, 'edit']"
+        *jhiHasAnyAuthority="'ROLE_ADMIN'"
         class="pec-btn pec-btn--primaire"
         data-cy="entityEditButton"
       >

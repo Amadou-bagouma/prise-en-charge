@@ -11,13 +11,7 @@ import com.mycompany.myapp.service.PerimetreAgent;
 import com.mycompany.myapp.service.criteria.HistoriqueActionCriteria;
 import com.mycompany.myapp.service.dto.DemandePriseEnChargeDTO;
 import com.mycompany.myapp.service.dto.HistoriqueActionDTO;
-import com.mycompany.myapp.web.rest.errors.BadRequestAlertException;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,12 +24,14 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
-import tech.jhipster.web.util.HeaderUtil;
 import tech.jhipster.web.util.PaginationUtil;
 import tech.jhipster.web.util.ResponseUtil;
 
 /**
- * REST controller for managing {@link com.mycompany.myapp.domain.HistoriqueAction}.
+ * REST controller for reading {@link com.mycompany.myapp.domain.HistoriqueAction}.
+ *
+ * <p>Lecture seule, y compris pour l'administration : l'historique temoigne de ce qui a ete fait. Il est
+ * ecrit par le circuit lui-meme, et une trace que l'on peut reecrire ne prouve rien.
  */
 @RestController
 @RequestMapping("/api/historique-actions")
@@ -70,98 +66,6 @@ public class HistoriqueActionResource {
         this.historiqueActionService = historiqueActionService;
         this.historiqueActionRepository = historiqueActionRepository;
         this.historiqueActionQueryService = historiqueActionQueryService;
-    }
-
-    /**
-     * {@code POST  /historique-actions} : Create a new historiqueAction.
-     *
-     * @param historiqueActionDTO the historiqueActionDTO to create.
-     * @return the {@link ResponseEntity} with status {@code 201 (Created)} and with body the new historiqueActionDTO, or with status {@code 400 (Bad Request)} if the historiqueAction has already an ID.
-     * @throws URISyntaxException if the Location URI syntax is incorrect.
-     */
-    @PostMapping("")
-    @PreAuthorize("hasAuthority('" + AuthoritiesConstants.ADMIN + "')")
-    public ResponseEntity<HistoriqueActionDTO> createHistoriqueAction(@Valid @RequestBody HistoriqueActionDTO historiqueActionDTO)
-        throws URISyntaxException {
-        LOG.debug("REST request to save HistoriqueAction : {}", historiqueActionDTO);
-        if (historiqueActionDTO.getId() != null) {
-            throw new BadRequestAlertException("A new historiqueAction cannot already have an ID", ENTITY_NAME, "idexists");
-        }
-        historiqueActionDTO = historiqueActionService.save(historiqueActionDTO);
-        return ResponseEntity.created(new URI("/api/historique-actions/" + historiqueActionDTO.getId()))
-            .headers(HeaderUtil.createEntityCreationAlert(applicationName, true, ENTITY_NAME, historiqueActionDTO.getId().toString()))
-            .body(historiqueActionDTO);
-    }
-
-    /**
-     * {@code PUT  /historique-actions/:id} : Updates an existing historiqueAction.
-     *
-     * @param id the id of the historiqueActionDTO to save.
-     * @param historiqueActionDTO the historiqueActionDTO to update.
-     * @return the {@link ResponseEntity} with status {@code 200 (OK)} and with body the updated historiqueActionDTO,
-     * or with status {@code 400 (Bad Request)} if the historiqueActionDTO is not valid,
-     * or with status {@code 500 (Internal Server Error)} if the historiqueActionDTO couldn't be updated.
-     * @throws URISyntaxException if the Location URI syntax is incorrect.
-     */
-    @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('" + AuthoritiesConstants.ADMIN + "')")
-    public ResponseEntity<HistoriqueActionDTO> updateHistoriqueAction(
-        @PathVariable(value = "id", required = false) final Long id,
-        @Valid @RequestBody HistoriqueActionDTO historiqueActionDTO
-    ) throws URISyntaxException {
-        LOG.debug("REST request to update HistoriqueAction : {}, {}", id, historiqueActionDTO);
-        if (historiqueActionDTO.getId() == null) {
-            throw new BadRequestAlertException("Invalid id", ENTITY_NAME, "idnull");
-        }
-        if (!Objects.equals(id, historiqueActionDTO.getId())) {
-            throw new BadRequestAlertException("Invalid ID", ENTITY_NAME, "idinvalid");
-        }
-
-        if (!historiqueActionRepository.existsById(id)) {
-            throw new BadRequestAlertException("Entity not found", ENTITY_NAME, "idnotfound");
-        }
-
-        historiqueActionDTO = historiqueActionService.update(historiqueActionDTO);
-        return ResponseEntity.ok()
-            .headers(HeaderUtil.createEntityUpdateAlert(applicationName, true, ENTITY_NAME, historiqueActionDTO.getId().toString()))
-            .body(historiqueActionDTO);
-    }
-
-    /**
-     * {@code PATCH  /historique-actions/:id} : Partial updates given fields of an existing historiqueAction, field will ignore if it is null
-     *
-     * @param id the id of the historiqueActionDTO to save.
-     * @param historiqueActionDTO the historiqueActionDTO to update.
-     * @return the {@link ResponseEntity} with status {@code 200 (OK)} and with body the updated historiqueActionDTO,
-     * or with status {@code 400 (Bad Request)} if the historiqueActionDTO is not valid,
-     * or with status {@code 404 (Not Found)} if the historiqueActionDTO is not found,
-     * or with status {@code 500 (Internal Server Error)} if the historiqueActionDTO couldn't be updated.
-     * @throws URISyntaxException if the Location URI syntax is incorrect.
-     */
-    @PatchMapping(value = "/{id}", consumes = { "application/json", "application/merge-patch+json" })
-    @PreAuthorize("hasAuthority('" + AuthoritiesConstants.ADMIN + "')")
-    public ResponseEntity<HistoriqueActionDTO> partialUpdateHistoriqueAction(
-        @PathVariable(value = "id", required = false) final Long id,
-        @NotNull @RequestBody HistoriqueActionDTO historiqueActionDTO
-    ) throws URISyntaxException {
-        LOG.debug("REST request to partial update HistoriqueAction partially : {}, {}", id, historiqueActionDTO);
-        if (historiqueActionDTO.getId() == null) {
-            throw new BadRequestAlertException("Invalid id", ENTITY_NAME, "idnull");
-        }
-        if (!Objects.equals(id, historiqueActionDTO.getId())) {
-            throw new BadRequestAlertException("Invalid ID", ENTITY_NAME, "idinvalid");
-        }
-
-        if (!historiqueActionRepository.existsById(id)) {
-            throw new BadRequestAlertException("Entity not found", ENTITY_NAME, "idnotfound");
-        }
-
-        Optional<HistoriqueActionDTO> result = historiqueActionService.partialUpdate(historiqueActionDTO);
-
-        return ResponseUtil.wrapOrNotFound(
-            result,
-            HeaderUtil.createEntityUpdateAlert(applicationName, true, ENTITY_NAME, historiqueActionDTO.getId().toString())
-        );
     }
 
     /**
@@ -278,21 +182,5 @@ public class HistoriqueActionResource {
             }
         }
         return ResponseUtil.wrapOrNotFound(historiqueActionDTO);
-    }
-
-    /**
-     * {@code DELETE  /historique-actions/:id} : delete the "id" historiqueAction.
-     *
-     * @param id the id of the historiqueActionDTO to delete.
-     * @return the {@link ResponseEntity} with status {@code 204 (NO_CONTENT)}.
-     */
-    @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('" + AuthoritiesConstants.ADMIN + "')")
-    public ResponseEntity<Void> deleteHistoriqueAction(@PathVariable("id") Long id) {
-        LOG.debug("REST request to delete HistoriqueAction : {}", id);
-        historiqueActionService.delete(id);
-        return ResponseEntity.noContent()
-            .headers(HeaderUtil.createEntityDeletionAlert(applicationName, true, ENTITY_NAME, id.toString()))
-            .build();
     }
 }

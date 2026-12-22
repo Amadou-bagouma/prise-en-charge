@@ -1,10 +1,12 @@
 import { NgClass } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { NgbDropdown, NgbDropdownItem, NgbDropdownMenu, NgbDropdownToggle } from '@ng-bootstrap/ng-bootstrap/dropdown';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap/modal';
+import { TranslateService } from '@ngx-translate/core';
 import { catchError, filter, of, tap } from 'rxjs';
 
 import { ITEM_DELETED_EVENT } from 'app/config';
@@ -16,7 +18,9 @@ import { TranslateDirective } from 'app/shared/language';
 import { AccountService } from 'app/core/auth';
 import { voitBeneficiaires } from 'app/shared/auth';
 import { DataUtils } from 'app/core/util/data-util.service';
+import { Action } from 'app/shared/jhipster/actions.constants';
 import { Authority } from 'app/shared/jhipster/constants';
+import { libelleAction } from 'app/fonctionnalites/historique-action/libelle-action';
 import { IHistoriqueAction } from 'app/fonctionnalites/historique-action/historique-action.model';
 import { HistoriqueActionService } from 'app/fonctionnalites/historique-action/service/historique-action.service';
 import { IPieceJustificative } from 'app/fonctionnalites/piece-justificative/piece-justificative.model';
@@ -25,6 +29,7 @@ import { PieceJustificativeDialog } from 'app/fonctionnalites/piece-justificativ
 import { PieceJustificativeService } from 'app/fonctionnalites/piece-justificative/service/piece-justificative.service';
 import { DemandePriseEnChargeDeleteDialog } from '../delete/demande-prise-en-charge-delete-dialog';
 import { IDemandePriseEnCharge } from '../demande-prise-en-charge.model';
+import { agentNomme, echeance, nomAgent, nomBeneficiaire } from '../lecture-demande';
 import { DemandePriseEnChargeService } from '../service/demande-prise-en-charge.service';
 import { DEMANDE_REJECTED_EVENT, DemandePriseEnChargeRejectDialog } from '../reject/demande-prise-en-charge-reject-dialog';
 
@@ -49,6 +54,15 @@ const ETAPES_CIRCUIT: { libelle: string; statuts: string[] }[] = [
   { libelle: 'Décision', statuts: ['VALIDEE', 'REJETEE'] },
 ];
 
+const ATTENTES: Partial<Record<string, string>> = {
+  EN_SAISIE: 'Vérifiez les informations, joignez les pièces exigées, puis soumettez le dossier à l’infirmerie.',
+  EN_ATTENTE_VALIDATION_INFIRMERIE: 'L’infirmerie du personnel doit donner son avis.',
+  EN_VERIFICATION_RH: 'Les ressources humaines doivent contrôler les pièces.',
+  EN_ATTENTE_VALIDATION_DRH: 'La direction des ressources humaines doit rendre la décision.',
+  RETOURNEE: 'L’auteur doit corriger le dossier, puis le soumettre à nouveau.',
+  VALIDEE: 'La prise en charge est accordée : elle peut être imprimée.',
+};
+
 @Component({
   selector: 'jhi-demande-prise-en-charge-detail',
   templateUrl: './demande-prise-en-charge-detail.html',
@@ -70,7 +84,12 @@ export class DemandePriseEnChargeDetail {
   readonly demandePriseEnCharge = input<IDemandePriseEnCharge | null>(null);
 
   readonly current = signal<IDemandePriseEnCharge | null>(null);
+  readonly libelleAction = libelleAction;
+
   readonly isSaving = signal(false);
+
+  /** Ce qui manque au dossier, tel que le serveur l'a listé en refusant de le transmettre. */
+  readonly elementsManquants = signal<string[]>([]);
 
   protected readonly demandePriseEnChargeService = inject(DemandePriseEnChargeService);
   protected readonly accountService = inject(AccountService);
@@ -78,6 +97,7 @@ export class DemandePriseEnChargeDetail {
   /** Sans accès au module Bénéficiaires, l'assuré se lit sans mener à sa fiche. */
   readonly voitBeneficiaires = computed(() => voitBeneficiaires(this.accountService));
   protected readonly modalService = inject(NgbModal);
+  private readonly translateService = inject(TranslateService);
   protected readonly router = inject(Router);
   protected readonly historiqueActionService = inject(HistoriqueActionService);
   protected readonly pieceJustificativeService = inject(PieceJustificativeService);
@@ -92,7 +112,12 @@ export class DemandePriseEnChargeDetail {
   readonly canSoumettre = computed(() => {
     const demande = this.current();
     const account = this.accountService.account();
-    return demande?.statut === 'EN_SAISIE' && !!account && demande.gestionnaireCreateur?.login === account.login;
+    return (
+      demande?.statut === 'EN_SAISIE' &&
+      !!account &&
+      demande.gestionnaireCreateur?.login === account.login &&
+      this.a(Action.DEMANDE_SOUMETTRE)
+    );
   });
 
   /** Le contrôleur RH ne vise pas son propre dossier : c'est le principe du double regard. */
@@ -115,18 +140,27 @@ export class DemandePriseEnChargeDetail {
       this.current()?.statut === 'EN_ATTENTE_VALIDATION_INFIRMERIE' && this.accountService.hasAnyAuthority(Authority.VALIDATEUR_INFIRMERIE),
   );
   readonly canValiderOuRejeter = computed(() => this.canValiderDrh() || this.canValiderInfirmerie());
-  readonly canSaisir = computed(() => this.accountService.hasAnyAuthority([Authority.USER, Authority.VALIDATEUR_DRH]));
+  // Chaque bouton suit le droit que le serveur exige pour ce geste : offrir une action qui sera
+  // refusée apprend à se méfier de tout l'écran.
+  readonly canAjouterPiece = computed(() => this.a(Action.PIECE_AJOUTER));
+  readonly canModifierPiece = computed(() => this.a(Action.PIECE_MODIFIER));
+  readonly canSupprimerPiece = computed(() => this.a(Action.PIECE_SUPPRIMER));
   readonly canResoumettre = computed(() => {
     const demande = this.current();
     const account = this.accountService.account();
-    return demande?.statut === 'RETOURNEE' && !!account && demande.gestionnaireCreateur?.login === account.login;
+    return (
+      demande?.statut === 'RETOURNEE' &&
+      !!account &&
+      demande.gestionnaireCreateur?.login === account.login &&
+      this.a(Action.DEMANDE_RESOUMETTRE)
+    );
   });
   // Ces deux actions vivaient dans le menu de la liste, que le design system proscrit
   // (« Pas de menu à trois points : si le dossier a plusieurs actions, elles sont sur l'écran
   // de détail »). Elles ont donc été déplacées ici, avec les mêmes conditions d'accès.
   // L'imprimé reste consultable avant la décision pour vérification ; le PDF porte alors
   // un filigrane BROUILLON généré côté serveur.
-  readonly canImprimer = computed(() => !!this.current() && this.accountService.hasAnyAuthority(Authority.USER));
+  readonly canImprimer = computed(() => !!this.current() && this.a(Action.DEMANDE_IMPRIMER));
 
   /**
    * La notification de décision s'édite dès qu'une décision est prise, favorable ou non.
@@ -141,10 +175,7 @@ export class DemandePriseEnChargeDetail {
    * Le serveur le refuse déjà ; l'écran retire les boutons plutôt que de les laisser échouer,
    * parce qu'un bouton qui échoue toujours apprend à se méfier de tout l'écran.
    */
-  readonly piecesModifiables = computed(() => {
-    const statut = this.current()?.statut;
-    return statut === 'EN_SAISIE' || statut === 'NOUVELLE';
-  });
+  readonly piecesModifiables = computed(() => this.current()?.statut === 'EN_SAISIE');
 
   /**
    * Un dossier ne se modifie que tant qu'il n'a été soumis au jugement de personne.
@@ -161,7 +192,7 @@ export class DemandePriseEnChargeDetail {
     const account = this.accountService.account();
     const statut = demande?.statut;
     const modifiable = statut === 'EN_SAISIE' || statut === 'NOUVELLE' || statut === 'RETOURNEE';
-    if (!demande || !modifiable || !account) {
+    if (!demande || !modifiable || !account || !this.a(Action.DEMANDE_MODIFIER)) {
       return false;
     }
     return demande.gestionnaireCreateur?.login === account.login || this.accountService.hasAnyAuthority(Authority.ADMIN);
@@ -169,7 +200,7 @@ export class DemandePriseEnChargeDetail {
 
   readonly canEditerNotification = computed(() => {
     const statut = this.current()?.statut;
-    return statut === 'VALIDEE' || statut === 'REJETEE' || statut === 'RETOURNEE';
+    return (statut === 'VALIDEE' || statut === 'REJETEE' || statut === 'RETOURNEE') && this.a(Action.DEMANDE_NOTIFIER);
   });
   /**
    * Un dossier ne se supprime qu'en saisie : au-delà il porte des décisions, et les effacer
@@ -238,14 +269,31 @@ export class DemandePriseEnChargeDetail {
       return null;
     }
     const estAyantDroit = demande.typeBeneficiaire === 'AYANT_DROIT';
-    const nom = estAyantDroit ? demande.ayantDroit?.nom : demande.agent?.matricule;
+    const personne = estAyantDroit ? demande.ayantDroit : demande.agent;
     return {
-      nom: nom ?? 'Bénéficiaire non renseigné',
-      matricule: demande.agent?.matricule ?? '—',
-      nature: estAyantDroit ? "Ayant droit d'un agent" : 'Agent de la Caisse',
+      nom: nomBeneficiaire(demande),
+      nature: estAyantDroit ? `Ayant droit de ${nomAgent(demande)}` : 'Agent de la Caisse',
       // Pas de nom, pas de pastille : deux tirets dans un carré ne désignent personne.
-      initiales: nom ? nom.slice(0, 2).toUpperCase() : null,
+      initiales: `${personne?.prenom?.charAt(0) ?? ''}${personne?.nom?.charAt(0) ?? ''}`.toUpperCase() || null,
     };
+  });
+
+  readonly nomBeneficiaire = nomBeneficiaire;
+  readonly nomAgent = nomAgent;
+  readonly agentNomme = agentNomme;
+
+  readonly terme = computed(() => {
+    const demande = this.current();
+    return demande ? echeance(demande) : null;
+  });
+
+  /** Ce que le dossier attend, et de qui. */
+  readonly attente = computed(() => ATTENTES[this.current()?.statut ?? ''] ?? null);
+
+  /** Les catégories exigées par les soins demandés, et si une pièce de chacune est jointe. */
+  readonly piecesAttendues = computed(() => {
+    const natures = new Set((this.current()?.typeSoins ?? []).flatMap(typeSoin => typeSoin.piecesRequises ?? []));
+    return [...natures].map(nature => ({ nature, fournie: this.pieces().some(piece => piece.naturePiece === nature) }));
   });
 
   constructor() {
@@ -277,6 +325,8 @@ export class DemandePriseEnChargeDetail {
         return;
       }
       this.pieces.update(liste => [creee, ...liste]);
+      // La liste datait d'avant cette pièce : la prochaine soumission dira ce qui manque encore.
+      this.elementsManquants.set([]);
       this.chargerPieces(demande.id, { discret: true });
     });
   }
@@ -403,6 +453,7 @@ export class DemandePriseEnChargeDetail {
         ton: 'primaire',
       },
       () => {
+        this.elementsManquants.set([]);
         this.isSaving.set(true);
         this.demandePriseEnChargeService.soumettre(demande.id).subscribe({
           next: misAJour => {
@@ -410,10 +461,24 @@ export class DemandePriseEnChargeDetail {
             this.current.set(misAJour);
             this.chargerHistorique(demande.id);
           },
-          error: () => this.isSaving.set(false),
+          error: (erreur: HttpErrorResponse) => this.signalerRefus(erreur),
         });
       },
     );
+  }
+
+  private a(droit: Action): boolean {
+    return this.accountService.hasAnyAuthority([droit, Authority.ADMIN]);
+  }
+
+  libelleStatut(statut: string | null | undefined): string {
+    return statut ? (this.translateService.instant(`peccnssApp.StatutDemande.${statut}`) as string) : '—';
+  }
+
+  private signalerRefus(erreur: HttpErrorResponse): void {
+    this.isSaving.set(false);
+    const manquants: unknown = erreur.error?.elementsManquants;
+    this.elementsManquants.set(Array.isArray(manquants) ? manquants.map(String) : []);
   }
 
   verifier(): void {
@@ -537,18 +602,19 @@ export class DemandePriseEnChargeDetail {
     this.confirmer(
       {
         titre: 'Resoumettre la demande',
-        message: `La demande ${demande.reference ?? ''} repartira en validation DRH, au début du circuit. Le motif de retour sera effacé.`,
+        message: `La demande ${demande.reference ?? ''} repartira à l'infirmerie, au début du circuit. Le motif de retour sera effacé.`,
         libelleConfirmer: 'Resoumettre la demande',
         ton: 'primaire',
       },
       () => {
+        this.elementsManquants.set([]);
         this.isSaving.set(true);
         this.demandePriseEnChargeService.resoumettre(demande.id).subscribe({
           next: updated => {
             this.isSaving.set(false);
             this.current.set(updated);
           },
-          error: () => this.isSaving.set(false),
+          error: (erreur: HttpErrorResponse) => this.signalerRefus(erreur),
         });
       },
     );

@@ -3,9 +3,11 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
 
+import { FaIconLibrary } from '@fortawesome/angular-fontawesome';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Subject, from, of } from 'rxjs';
 
+import { fontAwesomeIcons } from 'app/config/font-awesome-icons';
 import { ConfirmService } from 'app/shared/confirm';
 
 import { IRegion } from '../region.model';
@@ -122,6 +124,37 @@ describe('Region Management Update Component', () => {
       expect(regionService.update).toHaveBeenCalled();
       expect(comp.isSaving()).toEqual(false);
       expect(comp.previousState).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('enregistrer', () => {
+    beforeEach(() => {
+      TestBed.inject(FaIconLibrary).addIcons(...fontAwesomeIcons);
+      vi.spyOn(regionService, 'create').mockReturnValue(new Subject<IRegion>());
+      activatedRoute.data = of({ region: null });
+      fixture.detectChanges();
+    });
+
+    it('révèle les erreurs sans rien envoyer quand la saisie est incomplète', () => {
+      comp.enregistrer();
+      fixture.detectChanges();
+
+      const page = fixture.nativeElement as HTMLElement;
+      expect(regionService.create).not.toHaveBeenCalled();
+      expect(page.querySelector('[data-cy="saisieIncomplete"]')).not.toBeNull();
+      for (const champ of ['nom']) {
+        expect(page.querySelector(`#erreur_${champ}`)).not.toBeNull();
+        expect(page.querySelector(`#field_${champ}`)?.getAttribute('aria-describedby')).toContain(`erreur_${champ}`);
+      }
+    });
+
+    it('enregistre quand les champs obligatoires sont remplis', () => {
+      comp.editForm.patchValue({ nom: 'Région de test' });
+
+      comp.enregistrer();
+
+      expect(regionService.create).toHaveBeenCalled();
+      expect(comp.saisieIncomplete()).toBe(false);
     });
   });
 });

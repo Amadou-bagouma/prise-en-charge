@@ -8,6 +8,7 @@ import { Observable, finalize } from 'rxjs';
 import { LANGUAGES } from 'app/config';
 import { AlertError } from 'app/shared/alert';
 import { ConfirmService } from 'app/shared/confirm';
+import { focaliserPremierChampEnErreur } from 'app/shared/formulaire/champ-en-erreur';
 import { AlertService } from 'app/core/util/alert.service';
 import { DataUtils, FileLoadError } from 'app/core/util/data-util.service';
 import { AgentService } from 'app/fonctionnalites/agent/service/agent.service';
@@ -27,6 +28,10 @@ import { UserManagementFormGroup, UserManagementFormService } from './user-manag
 })
 export class UserManagementUpdate implements OnInit {
   readonly isSaving = signal(false);
+
+  /** Vrai dès qu'un enregistrement a été tenté sur un formulaire incomplet. */
+  readonly saisieIncomplete = signal(false);
+
   userManagement: IUserManagement | null = null;
   langKeyValues = LANGUAGES;
 
@@ -91,6 +96,22 @@ export class UserManagementUpdate implements OnInit {
       }
       this.suivreRegion();
     });
+  }
+
+  /** Enregistre, ou montre ce qui manque : un bouton grisé ne dirait pas pourquoi il l'est. */
+  enregistrer(): void {
+    if (this.editForm.invalid || this.regionManquante()) {
+      this.editForm.markAllAsTouched();
+      this.saisieIncomplete.set(true);
+      if (this.editForm.invalid) {
+        focaliserPremierChampEnErreur(this.elementRef.nativeElement);
+      } else {
+        this.elementRef.nativeElement.querySelector('#field_region-recherche')?.focus();
+      }
+      return;
+    }
+    this.saisieIncomplete.set(false);
+    this.save();
   }
 
   /** Tient les signaux de la règle de région en accord avec le formulaire. */

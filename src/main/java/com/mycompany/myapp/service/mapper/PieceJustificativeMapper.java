@@ -18,5 +18,7 @@ public interface PieceJustificativeMapper extends EntityMapper<PieceJustificativ
     @BeanMapping(ignoreByDefault = true)
     @Mapping(target = "id", source = "id")
     @Mapping(target = "reference", source = "reference")
+    // L'ecran en a besoin pour ne pas proposer de modifier la piece d'un dossier deja soumis.
+    @Mapping(target = "statut", source = "statut")
     DemandePriseEnChargeDTO toDtoDemandePriseEnChargeReference(DemandePriseEnCharge demandePriseEnCharge);
 }

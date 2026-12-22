@@ -4,6 +4,7 @@ import { Service, computed, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { serverApiUrl } from 'app/config';
+import { avecCacheReferentiel } from 'app/core/cache/cache-referentiel';
 import { createRequestOption } from 'app/core/request';
 import { ITypeSoin, NewTypeSoin } from '../type-soin.model';
 
@@ -61,7 +62,7 @@ export class TypeSoinService extends TypeSoinsService {
 
   query(req?: any): Observable<HttpResponse<ITypeSoin[]>> {
     const options = createRequestOption(req);
-    return this.http.get<ITypeSoin[]>(this.resourceUrl, { params: options, observe: 'response' });
+    return this.http.get<ITypeSoin[]>(this.resourceUrl, { params: options, observe: 'response', context: avecCacheReferentiel() });
   }
 
   delete(id: number): Observable<undefined> {

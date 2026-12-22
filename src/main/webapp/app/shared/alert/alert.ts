@@ -1,32 +1,13 @@
-import { Component, OnDestroy, inject } from '@angular/core';
+import { Component } from '@angular/core';
 
-import { NgbAlert } from '@ng-bootstrap/ng-bootstrap/alert';
-
-import { AlertModel, AlertService } from 'app/core/util';
-
+/**
+ * Emplacement historique des messages de succès dans chaque écran.
+ *
+ * Il ne montre plus rien : `Toasts` les affiche pour toute l'application, et ils survivent ainsi
+ * au retour à la liste qui suit un enregistrement.
+ */
 @Component({
   selector: 'jhi-alert',
-  templateUrl: './alert.html',
-  imports: [NgbAlert],
+  template: '',
 })
-export class Alert implements OnDestroy {
-  readonly alerts = inject(AlertService).alerts;
-
-  private readonly alertService = inject(AlertService);
-
-  setClasses(alert: AlertModel): Record<string, boolean> {
-    const classes = { 'jhi-toast': Boolean(alert.toast) };
-    if (alert.position) {
-      return { ...classes, [alert.position]: true };
-    }
-    return classes;
-  }
-
-  ngOnDestroy(): void {
-    this.alertService.clear();
-  }
-
-  close(alert: AlertModel): void {
-    alert.close?.();
-  }
-}
+export class Alert {}

@@ -9,6 +9,7 @@ import dayjs from 'dayjs/esm';
 import { fontAwesomeIcons } from './config/font-awesome-icons';
 import Main from './layouts/main/main';
 import { activerRechercheDansLesSelecteurs } from './shared/select-search/select-search';
+import { activerEtiquettesDesTableaux } from './shared/tableau/etiqueter-tableaux';
 
 @Component({
   selector: 'jhi-app',
@@ -31,5 +32,6 @@ export default class App {
       config.navigation = 'select';
     }
     activerRechercheDansLesSelecteurs();
+    activerEtiquettesDesTableaux();
   }
 }

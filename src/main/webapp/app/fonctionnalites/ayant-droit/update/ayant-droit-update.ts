@@ -1,6 +1,6 @@
 import { HttpResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, ElementRef, OnInit, inject, signal } from '@angular/core';
-import { ReactiveFormsModule } from '@angular/forms';
+import { ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
@@ -16,12 +16,16 @@ import { LienParente } from 'app/fonctionnalites/enumerations/lien-parente.model
 import { GROUPES_SANGUINS } from 'app/fonctionnalites/enumerations/groupe-sanguin.model';
 import { AlertError } from 'app/shared/alert';
 import { ConfirmService } from 'app/shared/confirm';
+import { focaliserPremierChampEnErreur } from 'app/shared/formulaire/champ-en-erreur';
 import { TranslateDirective } from 'app/shared/language';
 import { IAyantDroit } from '../ayant-droit.model';
 import { preremplirNomEnfant } from '../nom-enfant';
 import { AyantDroitService } from '../service/ayant-droit.service';
 
 import { AyantDroitFormGroup, AyantDroitFormService } from './ayant-droit-form.service';
+
+/** Une grande page demandée d'emblée : celle par défaut du serveur laisserait des agents introuvables. */
+const AGENTS_PAR_LISTE = 500;
 
 @Component({
   selector: 'jhi-ayant-droit-update',
@@ -30,6 +34,10 @@ import { AyantDroitFormGroup, AyantDroitFormService } from './ayant-droit-form.s
 })
 export class AyantDroitUpdate implements OnInit {
   readonly isSaving = signal(false);
+
+  /** Vrai dès qu'un enregistrement a été tenté sur un formulaire incomplet. */
+  readonly saisieIncomplete = signal(false);
+
   ayantDroit: IAyantDroit | null = null;
   // « Enfant en charge » n'est plus propose a la saisie. La valeur reste connue pour afficher d'eventuels anciens enregistrements.
   lienParenteValues = Object.keys(LienParente).filter(lien => lien !== 'ENFANT_EN_CHARGE');
@@ -50,6 +58,13 @@ export class AyantDroitUpdate implements OnInit {
   // eslint-disable-next-line @typescript-eslint/member-ordering
   editForm: AyantDroitFormGroup = this.ayantDroitFormService.createAyantDroitFormGroup();
 
+  constructor() {
+    // La règle est posée ici et non dans le service de formulaire : le dialogue d'ajout ouvert
+    // depuis la fiche d'un agent partage ce service, connaît déjà l'agent et ne le saisit pas.
+    this.editForm.controls.agent.addValidators(Validators.required);
+    this.editForm.controls.agent.updateValueAndValidity();
+  }
+
   compareAgent = (o1: IAgent | null, o2: IAgent | null): boolean => this.agentService.compareAgent(o1, o2);
 
   ngOnInit(): void {
@@ -63,6 +78,18 @@ export class AyantDroitUpdate implements OnInit {
       this.surveillerCodeSuggere();
       this.surveillerNomEnfant();
     });
+  }
+
+  /** Enregistre, ou montre ce qui manque : un bouton grisé ne dirait pas pourquoi il l'est. */
+  enregistrer(): void {
+    if (this.editForm.invalid) {
+      this.editForm.markAllAsTouched();
+      this.saisieIncomplete.set(true);
+      focaliserPremierChampEnErreur(this.elementRef.nativeElement);
+      return;
+    }
+    this.saisieIncomplete.set(false);
+    this.save();
   }
 
   /**
@@ -190,7 +217,7 @@ export class AyantDroitUpdate implements OnInit {
 
   protected loadRelationshipsOptions(): void {
     this.agentService
-      .query()
+      .query({ size: AGENTS_PAR_LISTE, sort: ['matricule,asc'] })
       .pipe(map((res: HttpResponse<IAgent[]>) => res.body ?? []))
       .pipe(map((agents: IAgent[]) => this.agentService.addAgentToCollectionIfMissing<IAgent>(agents, this.ayantDroit?.agent)))
       .subscribe((agents: IAgent[]) => {

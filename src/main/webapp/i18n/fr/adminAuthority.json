@@ -2,20 +2,21 @@
   "peccnssApp": {
     "adminAuthority": {
       "home": {
-        "title": "Authorities",
+        "title": "Habilitations",
         "refreshListLabel": "Actualiser la liste",
-        "createLabel": "Créer un nouveau Authority",
-        "createOrEditLabel": "Créer un Authority",
-        "notFound": "Aucun Authority trouvé"
+        "createLabel": "Créer une habilitation",
+        "createOrEditLabel": "Créer une habilitation",
+        "editLabel": "Modifier une habilitation",
+        "notFound": "Aucune habilitation"
       },
-      "created": "Un nouveau Authority a été créé avec l'identifiant {{ param }}",
-      "updated": "Le Authority avec l'identifiant {{ param }} a été mis à jour",
-      "deleted": "Le Authority avec l'identifiant {{ param }} a été supprimé",
+      "created": "L'habilitation a été enregistrée.",
+      "updated": "L'habilitation a été mise à jour.",
+      "deleted": "L'habilitation a été supprimée.",
       "delete": {
-        "question": "Êtes-vous certain de vouloir supprimer le Authority {{ id }} ?"
+        "question": "Voulez-vous vraiment supprimer l'habilitation {{ id }} ? Cette suppression est définitive."
       },
       "detail": {
-        "title": "Authority"
+        "title": "Habilitation"
       },
       "name": "Nom"
     }

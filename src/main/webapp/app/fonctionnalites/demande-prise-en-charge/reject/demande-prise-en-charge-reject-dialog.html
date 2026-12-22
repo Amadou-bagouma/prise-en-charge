@@ -1,47 +1,67 @@
 @if (demandePriseEnCharge) {
-  <form name="rejectForm" (ngSubmit)="confirmReject(demandePriseEnCharge.id)">
+  <form name="rejectForm" novalidate (ngSubmit)="confirmReject(demandePriseEnCharge.id)">
     <div class="modal-header">
-      <h4 class="modal-title" data-cy="demandePriseEnChargeRejectDialogHeading" jhiTranslate="peccnssApp.demandePriseEnCharge.reject.title">
-        Return request to author
-      </h4>
+      <div>
+        <h2
+          class="modal-title"
+          data-cy="demandePriseEnChargeRejectDialogHeading"
+          jhiTranslate="peccnssApp.demandePriseEnCharge.reject.title"
+        >
+          Retourner la demande à l'auteur
+        </h2>
+        <p class="pec-titre-ecran__aide">
+          Demande <span class="pec-num">{{ demandePriseEnCharge.reference }}</span>
+        </p>
+      </div>
+      <button type="button" class="btn-close" aria-label="Fermer" (click)="cancel()"></button>
     </div>
 
     <div class="modal-body">
       <jhi-alert-error />
-      <p
-        id="jhi-reject-demandePriseEnCharge-heading"
-        jhiTranslate="peccnssApp.demandePriseEnCharge.reject.question"
-        [translateValues]="{ id: demandePriseEnCharge.id }"
-      >
-        Are you sure you want to return Demande Prise En Charge {{ demandePriseEnCharge.id }} to its author for correction?
+      <p id="jhi-reject-demandePriseEnCharge-heading" class="pec-muted">
+        Le dossier quitte le circuit et revient à son auteur, qui le corrige puis le soumet à nouveau.
       </p>
-      <div class="form-group">
-        <label class="form-label" for="reject-motif" jhiTranslate="peccnssApp.demandePriseEnCharge.reject.motifLabel">Reason</label>
+      <div class="pec-champ" [class.pec-champ--erreur]="motifManquant()">
+        <label class="pec-champ__lib" for="reject-motif"
+          >Que faut-il corriger ? <span class="pec-champ__req" aria-hidden="true">*</span></label
+        >
+        <!-- Les motifs les plus courants : un clic les insère, le texte reste libre. -->
+        <div class="pec-suggestions" role="group" aria-label="Motifs fréquents">
+          @for (suggestion of suggestions; track suggestion) {
+            <button type="button" class="pec-puce" (click)="ajouterMotif(suggestion)">{{ suggestion }}</button>
+          }
+        </div>
         <textarea
-          class="form-control"
+          class="pec-champ__ctrl"
           id="reject-motif"
           name="motif"
-          rows="3"
-          required
+          rows="4"
+          aria-required="true"
+          [attr.aria-invalid]="motifManquant()"
+          aria-describedby="reject-motif-aide"
           [(ngModel)]="motif"
           data-cy="demandePriseEnChargeRejectMotif"
         ></textarea>
+        <span id="reject-motif-aide" [class]="motifManquant() ? 'pec-champ__err' : 'pec-champ__aide'">{{
+          motifManquant()
+            ? 'Indiquez ce qui est à corriger : l’auteur n’a que ce texte pour le savoir.'
+            : 'L’auteur lira ce texte tel quel.'
+        }}</span>
       </div>
     </div>
 
     <div class="modal-footer">
-      <button type="button" class="btn btn-secondary" data-dismiss="modal" (click)="cancel()">
-        <fa-icon icon="ban" />&nbsp;<span jhiTranslate="entity.action.cancel">Cancel</span>
+      <button type="button" class="pec-btn pec-btn--secondaire" data-dismiss="modal" (click)="cancel()">
+        <span jhiTranslate="entity.action.cancel">Annuler</span>
       </button>
-
       <button
         id="jhi-confirm-reject-demandePriseEnCharge"
         data-cy="entityConfirmRejectButton"
         type="submit"
-        class="btn btn-danger"
-        [disabled]="!motif.trim() || isSaving()"
+        class="pec-btn pec-btn--danger"
+        [disabled]="isSaving()"
       >
-        <fa-icon icon="times" />&nbsp;<span jhiTranslate="peccnssApp.demandePriseEnCharge.reject.confirm">Return</span>
+        <span>Retourner la demande</span>
       </button>
     </div>
   </form>

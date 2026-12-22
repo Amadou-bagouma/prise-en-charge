@@ -5,12 +5,13 @@
         "title": "Types de soin",
         "refreshListLabel": "Actualiser",
         "createLabel": "Créer un type de soin",
-        "createOrEditLabel": "Créer ou modifier un type de soin",
+        "createOrEditLabel": "Créer un type de soin",
+        "editLabel": "Modifier un type de soin",
         "notFound": "Aucun type de soin"
       },
-      "created": "Le type de soin {{ param }} a été créé",
-      "updated": "Le type de soin {{ param }} a été mis à jour",
-      "deleted": "Le type de soin {{ param }} a été supprimé",
+      "created": "Le type de soin a été créé.",
+      "updated": "Le type de soin a été mis à jour.",
+      "deleted": "Le type de soin a été supprimé.",
       "delete": {
         "question": "Voulez-vous vraiment supprimer ce type de soin ? Il ne disparaîtra pas des demandes où il figure déjà."
       },

@@ -1,20 +1,26 @@
 import { HttpResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { ReactiveFormsModule } from '@angular/forms';
+import { Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
-import { Observable, finalize, map } from 'rxjs';
+import { Observable, catchError, distinctUntilChanged, finalize, map, of, switchMap } from 'rxjs';
 
 import { IDemandePriseEnCharge } from 'app/fonctionnalites/demande-prise-en-charge/demande-prise-en-charge.model';
 import { DemandePriseEnChargeService } from 'app/fonctionnalites/demande-prise-en-charge/service/demande-prise-en-charge.service';
 import { AlertError } from 'app/shared/alert';
 import { ConfirmService } from 'app/shared/confirm';
+import { focaliserPremierChampEnErreur } from 'app/shared/formulaire/champ-en-erreur';
 import { TranslateDirective } from 'app/shared/language';
-import { IPieceJustificative } from '../piece-justificative.model';
+import { FichierLu, RefusFichier, TYPES_ACCEPTES, lireFichier, refusDuFichier, tailleLisible } from '../fichier-piece';
+import { IPieceJustificative, NewPieceJustificative, pieceModifiable } from '../piece-justificative.model';
 import { PieceJustificativeService } from '../service/piece-justificative.service';
 
 import { PieceJustificativeFormGroup, PieceJustificativeFormService } from './piece-justificative-form.service';
+
+/** Une grande page demandée d'emblée, les dossiers les plus récents d'abord : celle par défaut du serveur en cacherait. */
+const OPTIONS_PAR_LISTE = 500;
 
 @Component({
   selector: 'jhi-piece-justificative-update',
@@ -23,18 +29,55 @@ import { PieceJustificativeFormGroup, PieceJustificativeFormService } from './pi
 })
 export class PieceJustificativeUpdate implements OnInit {
   readonly isSaving = signal(false);
+
+  /** Vrai dès qu'un enregistrement a été tenté sur un formulaire incomplet. */
+  readonly saisieIncomplete = signal(false);
+
+  /** Le dossier n'est plus en saisie : arrivé ici par une adresse directe, on ne peut que revenir. */
+  readonly verrouillee = signal(false);
+
   pieceJustificative: IPieceJustificative | null = null;
 
   demandePriseEnChargesSharedCollection = signal<IDemandePriseEnCharge[]>([]);
+
+  /** Le fichier choisi, encodé pour le transport. Vide en modification tant qu'on ne le remplace pas. */
+  readonly fichier = signal<FichierLu | null>(null);
+  readonly refus = signal<RefusFichier | null>(null);
+  readonly lectureEnCours = signal(false);
+  /** Une nouvelle pièce sans document n'apprend rien à qui instruit ; une ancienne garde le sien. */
+  readonly fichierObligatoire = signal(true);
+  readonly fichierInvalide = computed(() => !!this.refus() || (this.fichierObligatoire() && !this.fichier()));
+
+  /** Catégories exigées par les soins du dossier : le serveur refuse une pièce qui n'en porte aucune. */
+  readonly naturesRequises = signal<string[]>([]);
+
+  readonly accept = TYPES_ACCEPTES.join(',');
+  readonly tailleLisible = tailleLisible;
 
   protected pieceJustificativeService = inject(PieceJustificativeService);
   protected pieceJustificativeFormService = inject(PieceJustificativeFormService);
   protected demandePriseEnChargeService = inject(DemandePriseEnChargeService);
   protected activatedRoute = inject(ActivatedRoute);
   protected readonly confirmService = inject(ConfirmService);
+  protected readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   // eslint-disable-next-line @typescript-eslint/member-ordering
   editForm: PieceJustificativeFormGroup = this.pieceJustificativeFormService.createPieceJustificativeFormGroup();
+
+  /** Numéro de la dernière lecture lancée : une lecture plus ancienne qui finit après est ignorée. */
+  private derniereLecture = 0;
+
+  constructor() {
+    // Le dossier est relu : la liste déroulante ne porte pas les catégories exigées par ses soins.
+    this.editForm.controls.demande.valueChanges
+      .pipe(
+        map(demande => demande?.id),
+        distinctUntilChanged(),
+        switchMap(id => (id ? this.demandePriseEnChargeService.find(id).pipe(catchError(() => of(null))) : of(null))),
+        takeUntilDestroyed(),
+      )
+      .subscribe(demande => this.definirNaturesRequises(demande));
+  }
 
   compareDemandePriseEnCharge = (o1: IDemandePriseEnCharge | null, o2: IDemandePriseEnCharge | null): boolean =>
     this.demandePriseEnChargeService.compareDemandePriseEnCharge(o1, o2);
@@ -54,8 +97,58 @@ export class PieceJustificativeUpdate implements OnInit {
     globalThis.history.back();
   }
 
+  async choisirFichier(event: Event): Promise<void> {
+    const choisi = (event.target as HTMLInputElement).files?.[0];
+    const lecture = ++this.derniereLecture;
+    this.fichier.set(null);
+    this.refus.set(choisi ? refusDuFichier(choisi) : null);
+    this.lectureEnCours.set(false);
+    if (!choisi || this.refus()) {
+      return;
+    }
+
+    this.lectureEnCours.set(true);
+    try {
+      const lu = await lireFichier(choisi);
+      if (lecture !== this.derniereLecture) {
+        return;
+      }
+      this.fichier.set(lu);
+      // Le nom du fichier est proposé comme libellé : le retaper à l'identique n'apprend rien.
+      if (!this.editForm.controls.nomFichier.value?.trim()) {
+        this.editForm.controls.nomFichier.setValue(lu.nom.replace(/\.[^.]+$/, ''));
+      }
+    } catch {
+      if (lecture === this.derniereLecture) {
+        this.refus.set('refusLecture');
+      }
+    }
+    if (lecture === this.derniereLecture) {
+      this.lectureEnCours.set(false);
+    }
+  }
+
+  /** Enregistre, ou montre ce qui manque : un bouton grisé ne dirait pas pourquoi il l'est. */
+  enregistrer(): void {
+    if (this.lectureEnCours() || this.verrouillee()) {
+      return;
+    }
+    if (this.editForm.invalid || this.fichierInvalide()) {
+      this.editForm.markAllAsTouched();
+      this.saisieIncomplete.set(true);
+      if (this.fichierInvalide()) {
+        this.elementRef.nativeElement.querySelector<HTMLElement>('#field_fichier')?.focus();
+      } else {
+        focaliserPremierChampEnErreur(this.elementRef.nativeElement);
+      }
+      return;
+    }
+    this.saisieIncomplete.set(false);
+    this.save();
+  }
+
   save(): void {
-    const pieceJustificative = this.pieceJustificativeFormService.getPieceJustificative(this.editForm);
+    const pieceJustificative = this.pieceAEnregistrer();
     this.confirmService
       .confirmerEnregistrement(pieceJustificative.id === null, pieceJustificative.id === null ? 'une pièce justificative' : 'cette pièce')
       .subscribe(() => {
@@ -90,6 +183,13 @@ export class PieceJustificativeUpdate implements OnInit {
   protected updateForm(pieceJustificative: IPieceJustificative): void {
     this.pieceJustificative = pieceJustificative;
     this.pieceJustificativeFormService.resetForm(this.editForm, pieceJustificative);
+    this.fichierObligatoire.set(false);
+    // Le serveur refuse de déplacer une pièce d'un dossier à l'autre : l'écran ne le propose pas.
+    this.editForm.controls.demande.disable();
+    if (!pieceModifiable(pieceJustificative)) {
+      this.verrouillee.set(true);
+      this.editForm.disable();
+    }
 
     this.demandePriseEnChargesSharedCollection.update(demandePriseEnCharges =>
       this.demandePriseEnChargeService.addDemandePriseEnChargeToCollectionIfMissing<IDemandePriseEnCharge>(
@@ -101,7 +201,7 @@ export class PieceJustificativeUpdate implements OnInit {
 
   protected loadRelationshipsOptions(): void {
     this.demandePriseEnChargeService
-      .query()
+      .query({ size: OPTIONS_PAR_LISTE, sort: ['id,desc'] })
       .pipe(map((res: HttpResponse<IDemandePriseEnCharge[]>) => res.body ?? []))
       .pipe(
         map((demandePriseEnCharges: IDemandePriseEnCharge[]) =>
@@ -115,6 +215,45 @@ export class PieceJustificativeUpdate implements OnInit {
         this.demandePriseEnChargesSharedCollection.set(demandePriseEnCharges);
         this.preselectionnerDemande();
       });
+  }
+
+  /**
+   * La pièce telle qu'elle doit être après l'enregistrement.
+   *
+   * Le serveur remplace la pièce entière par ce qu'il reçoit : on repart donc de celle qui a été
+   * lue, avec son document. N'envoyer que les champs de l'écran effacerait le fichier déposé.
+   */
+  private pieceAEnregistrer(): IPieceJustificative | NewPieceJustificative {
+    const saisie = this.pieceJustificativeFormService.getPieceJustificative(this.editForm);
+    const fichier = this.fichier();
+    return {
+      ...this.pieceJustificative,
+      ...saisie,
+      ...(fichier && {
+        contenu: fichier.contenu,
+        contenuContentType: fichier.contenuContentType,
+        tailleFichier: fichier.tailleFichier,
+      }),
+    };
+  }
+
+  private definirNaturesRequises(demande: IDemandePriseEnCharge | null): void {
+    const natures = (demande?.typeSoins ?? []).flatMap(typeSoin => typeSoin.piecesRequises ?? []);
+    this.naturesRequises.set([...new Set(natures.map(nature => nature.trim()).filter(Boolean))]);
+
+    const { naturePiece } = this.editForm.controls;
+    if (this.naturesRequises().length > 0) {
+      naturePiece.setValidators(Validators.required);
+      if (naturePiece.value && !this.naturesRequises().includes(naturePiece.value)) {
+        naturePiece.setValue(null);
+      }
+    } else {
+      naturePiece.clearValidators();
+      if (!this.pieceJustificative) {
+        naturePiece.setValue(null);
+      }
+    }
+    naturePiece.updateValueAndValidity();
   }
 
   /**

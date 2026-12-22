@@ -5,7 +5,8 @@
         "title": "Gestions",
         "refreshListLabel": "Refresh list",
         "createLabel": "Create a new Gestion",
-        "createOrEditLabel": "Create or edit a Gestion",
+        "createOrEditLabel": "Create a management unit",
+        "editLabel": "Edit a management unit",
         "notFound": "No Gestions found"
       },
       "created": "A new Gestion is created with identifier {{ param }}",

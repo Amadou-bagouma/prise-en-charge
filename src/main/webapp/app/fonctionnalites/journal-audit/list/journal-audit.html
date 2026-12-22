@@ -5,8 +5,8 @@
   </div>
 
   <section class="pec-panneau" aria-labelledby="page-heading">
-    <div class="pec-panneau__entete">
-      <p class="pec-muted mb-0">Traçabilité des écritures API : auteur, ressource, résultat et adresse réseau.</p>
+    <div class="pec-panneau__tete">
+      <p class="pec-muted mb-0">Chaque écriture dans l'application : qui, quoi, quand, avec quel résultat et depuis quelle adresse.</p>
       <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" (click)="charger()" [disabled]="chargement()">
         <fa-icon class="pec-btn__ico" icon="sync" [animation]="chargement() ? 'spin' : undefined" />
         <span>Actualiser</span>
@@ -14,9 +14,9 @@
     </div>
 
     @if (erreur()) {
-      <p class="pec-etat pec-etat--erreur" role="alert">Impossible de charger le journal d’audit.</p>
+      <p class="pec-tbl__vide mb-0" role="alert">Impossible de charger le journal d’audit.</p>
     } @else if (chargement() && entrees().length === 0) {
-      <p class="pec-etat" role="status">Chargement du journal d’audit…</p>
+      <p class="pec-tbl__vide mb-0" role="status">Chargement du journal d’audit…</p>
     } @else {
       <div class="pec-tbl-zone">
         <table class="pec-tbl" aria-labelledby="page-heading">
@@ -34,15 +34,19 @@
           <tbody>
             @for (entree of entrees(); track entree.id) {
               <tr>
-                <td class="pec-num">{{ entree.dateAction | formatMediumDatetime }}</td>
+                <td class="pec-num">{{ entree.dateAction?.format('D MMM YYYY, HH:mm:ss') }}</td>
                 <td>{{ entree.utilisateur || 'Anonyme' }}</td>
                 <td>
-                  <span class="pec-strong">{{ entree.methodeHttp }}</span>
+                  <span class="pec-badge pec-badge--neutre">{{ entree.methodeHttp }}</span>
                 </td>
                 <td>{{ entree.ressource }}</td>
                 <td class="pec-num">{{ entree.identifiantRessource || '—' }}</td>
                 <td>
-                  <span class="pec-num" [class.text-danger]="!statutReussi(entree.statutHttp)">{{ entree.statutHttp ?? '—' }}</span>
+                  <span
+                    class="pec-badge"
+                    [class]="statutReussi(entree.statutHttp) ? 'pec-badge pec-badge--ok' : 'pec-badge pec-badge--danger'"
+                    >{{ entree.statutHttp ?? '—' }}</span
+                  >
                 </td>
                 <td class="pec-num">{{ entree.adresseIp || '—' }}</td>
               </tr>

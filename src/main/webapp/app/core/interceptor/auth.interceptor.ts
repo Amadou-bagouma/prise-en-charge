@@ -11,6 +11,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     return next(req);
   }
 
+  // Se connecter ne demande aucun droit, et le serveur refuse tout appel qui porte un jeton périmé
+  // ou celui d'un compte fermé : l'y joindre empêcherait de se reconnecter.
+  if (req.method === 'POST' && req.url.endsWith('api/authenticate')) {
+    return next(req);
+  }
+
   const token = stateStorageService.getAuthenticationToken();
   if (token) {
     req = req.clone({

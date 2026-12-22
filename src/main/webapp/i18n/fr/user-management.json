@@ -5,6 +5,7 @@
       "refreshListLabel": "Actualiser la liste",
       "createLabel": "Créer un nouvel utilisateur",
       "createOrEditLabel": "Créer un utilisateur",
+      "editLabel": "Modifier un utilisateur",
       "notFound": "Aucun utilisateur trouvé"
     },
     "created": "L'utilisateur {{ param }} a été créé.",
@@ -28,7 +29,7 @@
     "deactivated": "Désactivé",
     "profiles": "Droits",
     "profil": "Profil",
-    "profilHelp": "Détermine les authorities de cet utilisateur. Obligatoire.",
+    "profilHelp": "Détermine les droits de cet utilisateur.",
     "imageUrl": "Image",
     "signature": "Signature",
     "signatureHelp": "Imprimée sur le rapport PDF de la demande, pour les validateurs DRH/infirmerie uniquement.",

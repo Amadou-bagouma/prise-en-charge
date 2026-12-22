@@ -202,4 +202,10 @@ describe('PieceJustificative Management Component', () => {
       expect(comp.load).not.toHaveBeenCalled();
     });
   });
+
+  it('ne permet de modifier que les pièces d’un dossier en saisie', () => {
+    expect(comp.modifiable({ demande: { id: 1, statut: 'EN_SAISIE' } })).toBe(true);
+    expect(comp.modifiable({ demande: { id: 1, statut: 'VALIDEE' } })).toBe(false);
+    expect(comp.modifiable({ demande: null })).toBe(false);
+  });
 });

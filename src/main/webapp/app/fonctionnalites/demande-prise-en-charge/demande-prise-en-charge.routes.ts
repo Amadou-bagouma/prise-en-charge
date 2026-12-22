@@ -36,7 +36,7 @@ const demandePriseEnChargeRoute: Routes = [
       demandePriseEnCharge: DemandePriseEnChargeResolve,
     },
     data: {
-      authorities: [Authority.USER, Authority.VALIDATEUR_DRH],
+      authorities: [Action.DEMANDE_CREER, Authority.ADMIN],
     },
     canActivate: [userRouteAccessService],
   },
@@ -47,7 +47,7 @@ const demandePriseEnChargeRoute: Routes = [
       demandePriseEnCharge: DemandePriseEnChargeResolve,
     },
     data: {
-      authorities: [Authority.USER, Authority.VALIDATEUR_DRH],
+      authorities: [Action.DEMANDE_MODIFIER, Authority.ADMIN],
     },
     canActivate: [userRouteAccessService],
   },

@@ -1,4 +1,4 @@
-import { Component, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Data, ParamMap, Router, RouterLink } from '@angular/router';
 
@@ -9,6 +9,7 @@ import { combineLatest, filter, map, tap } from 'rxjs';
 
 import { DEFAULT_SORT_DATA, ITEM_DELETED_EVENT, SORT } from 'app/config';
 import { Alert, AlertError } from 'app/shared/alert';
+import { intituleDroit } from 'app/shared/auth';
 import { TranslateDirective } from 'app/shared/language';
 import { SortByDirective, SortDirective, SortService, type SortState, sortStateSignal } from 'app/shared/sort';
 import { IAuthority } from '../authority.model';
@@ -34,6 +35,15 @@ import { AuthorityService } from '../service/authority.service';
 })
 export class Authority {
   readonly authorities = signal<IAuthority[]>([]);
+
+  readonly intituleDroit = intituleDroit;
+  readonly recherche = signal('');
+
+  /** La liste arrive entière : elle se filtre sur place. */
+  readonly visibles = computed(() => {
+    const terme = this.recherche().trim().toLowerCase();
+    return this.authorities().filter(a => `${intituleDroit(a.name)} ${a.name} ${a.description ?? ''}`.toLowerCase().includes(terme));
+  });
 
   sortState = sortStateSignal({});
 

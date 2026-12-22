@@ -136,6 +136,20 @@ describe('Alert Error Component', () => {
       expect(comp.alerts()[0].translationKey).toBe('header.error');
     });
 
+    it('montre l’explication du serveur quand son refus n’est pas traduit', () => {
+      const response = new HttpErrorResponse({
+        url: 'http://localhost:8080/api/foos',
+        headers: new HttpHeaders().append(MESSAGE_ERROR_HEADER_NAME, 'error.inconnue'),
+        status: 400,
+        error: { title: 'Cette carte est déjà remplacée', status: 400 },
+      });
+      eventManager.broadcast({ name: 'peccnssApp.httpError', content: response });
+
+      expect(comp.alerts()).toHaveLength(1);
+      expect(comp.alerts()[0].translationKey).toBeUndefined();
+      expect(comp.alerts()[0].message).toBe('Cette carte est déjà remplacée');
+    });
+
     it('should display an alert on status 500 with detail', () => {
       // GIVEN
       const response = new HttpErrorResponse({

@@ -454,6 +454,23 @@ public class UserService {
         return userRepository.findAll(pageable).map(AdminUserDTO::new);
     }
 
+    /** Les comptes repondant a la recherche, ou tous si elle est vide. */
+    @Transactional(readOnly = true)
+    public Page<AdminUserDTO> rechercherComptes(String recherche, Pageable pageable) {
+        if (recherche == null || recherche.isBlank()) {
+            return getAllManagedUsers(pageable);
+        }
+        String fragment = recherche.trim();
+        return userRepository
+            .findAllByLoginContainingIgnoreCaseOrFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(
+                fragment,
+                fragment,
+                fragment,
+                pageable
+            )
+            .map(AdminUserDTO::new);
+    }
+
     @Transactional(readOnly = true)
     public Page<UserDTO> getAllPublicUsers(Pageable pageable) {
         return userRepository.findAllByIdNotNullAndActivatedIsTrue(pageable).map(UserDTO::new);
@@ -495,9 +512,6 @@ public class UserService {
     }
 
     private void clearUserCaches(User user) {
-        Objects.requireNonNull(cacheManager.getCache(UserRepository.USERS_BY_LOGIN_CACHE)).evictIfPresent(user.getLogin());
-        if (user.getEmail() != null) {
-            Objects.requireNonNull(cacheManager.getCache(UserRepository.USERS_BY_EMAIL_CACHE)).evictIfPresent(user.getEmail());
-        }
+        CacheComptes.purger(cacheManager, user);
     }
 }

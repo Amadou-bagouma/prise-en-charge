@@ -1,5 +1,5 @@
 import { HttpClient, HttpResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, inject, signal } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 
@@ -14,6 +14,7 @@ import { UserService } from 'app/fonctionnalites/user/service/user.service';
 import { IUser } from 'app/fonctionnalites/user/user.model';
 import { AlertError } from 'app/shared/alert';
 import { ConfirmService } from 'app/shared/confirm';
+import { focaliserPremierChampEnErreur } from 'app/shared/formulaire/champ-en-erreur';
 import { TranslateDirective } from 'app/shared/language';
 
 import { TacheService } from '../service/tache.service';
@@ -23,6 +24,9 @@ import { TacheFormGroup, TacheFormService } from './tache-form.service';
 import { StatutTache } from 'app/fonctionnalites/enumerations/statut-tache.model';
 import { PrioriteTache } from 'app/fonctionnalites/enumerations/priorite-tache.model';
 
+/** Une grande page demandée d'emblée, les dossiers les plus récents d'abord : celle par défaut du serveur en cacherait. */
+const OPTIONS_PAR_LISTE = 500;
+
 @Component({
   selector: 'jhi-tache-update',
   templateUrl: './tache-update.html',
@@ -30,6 +34,10 @@ import { PrioriteTache } from 'app/fonctionnalites/enumerations/priorite-tache.m
 })
 export class TacheUpdate implements OnInit {
   readonly isSaving = signal(false);
+
+  /** Vrai dès qu'un enregistrement a été tenté sur un formulaire incomplet. */
+  readonly saisieIncomplete = signal(false);
+
   tache: ITache | null = null;
   statutTacheValues = Object.keys(StatutTache);
   prioriteTacheValues = Object.keys(PrioriteTache);
@@ -52,6 +60,7 @@ export class TacheUpdate implements OnInit {
   protected activatedRoute = inject(ActivatedRoute);
   protected readonly http = inject(HttpClient);
   protected readonly confirmService = inject(ConfirmService);
+  protected readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   // eslint-disable-next-line @typescript-eslint/member-ordering
   editForm: TacheFormGroup = this.tacheFormService.createTacheFormGroup();
@@ -75,6 +84,18 @@ export class TacheUpdate implements OnInit {
 
   previousState(): void {
     globalThis.history.back();
+  }
+
+  /** Enregistre, ou montre ce qui manque : un bouton grisé ne dirait pas pourquoi il l'est. */
+  enregistrer(): void {
+    if (this.editForm.invalid) {
+      this.editForm.markAllAsTouched();
+      this.saisieIncomplete.set(true);
+      focaliserPremierChampEnErreur(this.elementRef.nativeElement);
+      return;
+    }
+    this.saisieIncomplete.set(false);
+    this.save();
   }
 
   save(): void {
@@ -131,7 +152,7 @@ export class TacheUpdate implements OnInit {
 
   protected loadRelationshipsOptions(): void {
     this.demandePriseEnChargeService
-      .query()
+      .query({ size: OPTIONS_PAR_LISTE, sort: ['id,desc'] })
       .pipe(map((res: HttpResponse<IDemandePriseEnCharge[]>) => res.body ?? []))
       .pipe(
         map((demandePriseEnCharges: IDemandePriseEnCharge[]) =>
@@ -144,7 +165,7 @@ export class TacheUpdate implements OnInit {
       .subscribe((demandePriseEnCharges: IDemandePriseEnCharge[]) => this.demandePriseEnChargesSharedCollection.set(demandePriseEnCharges));
 
     this.userService
-      .query()
+      .query({ size: OPTIONS_PAR_LISTE, sort: ['login,asc'] })
       .pipe(map((res: HttpResponse<IUser[]>) => res.body ?? []))
       .pipe(map((users: IUser[]) => this.userService.addUserToCollectionIfMissing<IUser>(users, this.tache?.utilisateur)))
       .subscribe((users: IUser[]) => this.usersSharedCollection.set(users));

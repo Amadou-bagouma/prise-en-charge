@@ -6,15 +6,15 @@ import jakarta.validation.constraints.*;
 import java.io.Serial;
 import java.io.Serializable;
 import java.time.Instant;
-import org.hibernate.annotations.Cache;
-import org.hibernate.annotations.CacheConcurrencyStrategy;
 
 /**
  * A PieceJustificative.
+ *
+ * <p>Volontairement hors du cache de second niveau : le document depose en fait partie, et mille pieces
+ * de quelques mega-octets suffiraient a epuiser la memoire du serveur.
  */
 @Entity
 @Table(name = "piece_justificative")
-@Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
 @SuppressWarnings("common-java:DuplicatedBlocks")
 public class PieceJustificative extends AbstractAuditingEntity<Long> implements Serializable {
 

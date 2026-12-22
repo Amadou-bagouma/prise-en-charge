@@ -64,6 +64,31 @@ export const TYPES_FIN_DROIT_AYANT_DROIT: TypeFinDroit[] = [
   { valeur: 'AUTRE', libelle: 'Autre cause', consequence: 'Radié. Précisez la cause dans l’observation.' },
 ];
 
+/** Nombre de jours d'ici la date d'effet : négatif si elle est passée, `null` si elle est inconnue. */
+export function joursAvantEffet(finDroit: IFinDroit): number | null {
+  return finDroit.dateEffet?.startOf('day').diff(dayjs().startOf('day'), 'day') ?? null;
+}
+
+/** « Aujourd'hui », « Demain », « Dans 12 jours » : l'échéance telle qu'on la dit. */
+export function libelleEcheance(finDroit: IFinDroit): string {
+  const jours = joursAvantEffet(finDroit);
+  if (jours === null) {
+    return 'Date inconnue';
+  }
+  if (jours < 0) {
+    return 'Échue';
+  }
+  return jours === 0 ? 'Aujourd’hui' : jours === 1 ? 'Demain' : `Dans ${jours} jours`;
+}
+
+/** Nom de la personne qui perd son droit : l'ayant droit s'il s'agit de lui, l'agent sinon. */
+export function nomConcerne(finDroit: IFinDroit): string {
+  const [nom, prenom] = finDroit.ayantDroitId
+    ? [finDroit.ayantDroitNom, finDroit.ayantDroitPrenom]
+    : [finDroit.agentNom, finDroit.agentPrenom];
+  return [nom, prenom].filter(Boolean).join(' ') || '—';
+}
+
 export function libelleEtatFinDroit(etat: EtatFinDroit | null | undefined): string {
   switch (etat) {
     case 'PROGRAMMEE':

@@ -2,20 +2,20 @@
   "peccnssApp": {
     "carteBeneficiaire": {
       "home": {
-        "title": "CarteBeneficiaires",
+        "title": "Cartes de bénéficiaire",
         "refreshListLabel": "Actualiser la liste",
-        "createLabel": "Créer un nouveau Carte Beneficiaire",
-        "createOrEditLabel": "Créer ou éditer un Carte Beneficiaire",
-        "notFound": "Aucun Carte Beneficiaire trouvé"
+        "createLabel": "Créer une carte de bénéficiaire",
+        "createOrEditLabel": "Créer une carte de bénéficiaire",
+        "notFound": "Aucune carte de bénéficiaire"
       },
-      "created": "Un nouveau Carte Beneficiaire a été créé avec l'identifiant {{ param }}",
-      "updated": "Le Carte Beneficiaire avec l'identifiant {{ param }} a été mis à jour",
-      "deleted": "Le Carte Beneficiaire avec l'identifiant {{ param }} a été supprimé",
+      "created": "La carte de bénéficiaire a été enregistrée.",
+      "updated": "La carte de bénéficiaire a été mise à jour.",
+      "deleted": "La carte de bénéficiaire a été supprimée.",
       "delete": {
-        "question": "Êtes-vous certain de vouloir supprimer le Carte Beneficiaire {{ id }} ?"
+        "question": "Voulez-vous vraiment supprimer la carte de bénéficiaire {{ id }} ? Cette suppression est définitive."
       },
       "detail": {
-        "title": "Carte Beneficiaire"
+        "title": "Carte de bénéficiaire"
       },
       "id": "ID",
       "numeroCarte": "Numero Carte",

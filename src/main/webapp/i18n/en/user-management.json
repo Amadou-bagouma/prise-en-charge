@@ -4,7 +4,8 @@
       "title": "Users",
       "refreshListLabel": "Refresh list",
       "createLabel": "Create a new user",
-      "createOrEditLabel": "Create or edit a user",
+      "createOrEditLabel": "Create a user",
+      "editLabel": "Edit a user",
       "notFound": "No user found"
     },
     "created": "A new user is created with identifier {{ param }}",

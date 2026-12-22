@@ -25,6 +25,7 @@ import { STATUTS_AGENT, STATUTS_AYANT_DROIT, libelleStatut, tonStatut } from 'ap
 import { IAyantDroit } from 'app/fonctionnalites/ayant-droit/ayant-droit.model';
 import { AyantDroitService } from 'app/fonctionnalites/ayant-droit/service/ayant-droit.service';
 import { Alert, AlertError } from 'app/shared/alert';
+import { HasAnyAuthorityDirective } from 'app/shared/auth';
 import { ConfirmService } from 'app/shared/confirm';
 import { FormatMediumDatePipe, FormatMediumDatetimePipe } from 'app/shared/date';
 import { TranslateDirective } from 'app/shared/language';
@@ -54,6 +55,7 @@ function anneesRevolues(date?: dayjs.Dayjs | null): number | null {
   selector: 'jhi-agent-detail',
   templateUrl: './agent-detail.html',
   imports: [
+    HasAnyAuthorityDirective,
     NgClass,
     FontAwesomeModule,
     Alert,
@@ -170,6 +172,9 @@ export class AgentDetail {
   );
 
   readonly peutDeciderFinDroit = computed(() => this.accountService.hasAnyAuthority([Action.AGENT_CHANGER_STATUT, Authority.ADMIN]));
+  readonly peutDeciderFinDroitAyantDroit = computed(() =>
+    this.accountService.hasAnyAuthority([Action.AYANT_DROIT_CHANGER_STATUT, Authority.ADMIN]),
+  );
 
   constructor() {
     effect(() => this.chargerAyantsDroit(this.agent()?.id));

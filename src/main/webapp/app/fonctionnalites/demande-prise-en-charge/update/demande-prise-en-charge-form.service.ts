@@ -101,7 +101,10 @@ export class DemandePriseEnChargeFormService {
       dateEcheance: new FormControl(demandePriseEnChargeRawValue.dateEcheance),
       motifRejet: new FormControl(demandePriseEnChargeRawValue.motifRejet),
       observation: new FormControl(demandePriseEnChargeRawValue.observation),
-      agent: new FormControl(demandePriseEnChargeRawValue.agent),
+      // L'agent porte le droit, pour lui comme pour ses ayants droit : pas de dossier sans lui.
+      agent: new FormControl(demandePriseEnChargeRawValue.agent, {
+        validators: [Validators.required],
+      }),
       ayantDroit: new FormControl(demandePriseEnChargeRawValue.ayantDroit),
       typeSoins: new FormControl(demandePriseEnChargeRawValue.typeSoins ?? [], {
         validators: [Validators.required],

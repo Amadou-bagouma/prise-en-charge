@@ -231,7 +231,9 @@ public class AyantDroitResource {
     public ResponseEntity<List<AyantDroitDTO>> getAllAyantDroits(
         AyantDroitCriteria criteria,
         @org.springdoc.core.annotations.ParameterObject Pageable pageable,
-        @RequestParam(required = false) String matriculeAgent
+        @RequestParam(required = false) String matriculeAgent,
+        // Une liste ne montre pas les photos : les envoyer alourdit chaque page, et plus encore un export.
+        @RequestParam(defaultValue = "false") boolean sansPhoto
     ) {
         LOG.debug("REST request to get AyantDroits by criteria: {}", criteria);
         // Un agent connecte a son espace ne voit que ce qui le concerne : le critere est impose
@@ -244,7 +246,7 @@ public class AyantDroitResource {
         // Hors administration, un compte ne voit que sa region : meme regle, meme moment.
         perimetreAgent.filtreRegion().ifPresent(criteria::setRegionId);
 
-        Page<AyantDroitDTO> page = ayantDroitQueryService.findByCriteria(criteria, pageable, matriculeAgent);
+        Page<AyantDroitDTO> page = ayantDroitQueryService.findByCriteria(criteria, pageable, matriculeAgent, sansPhoto);
         HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), page);
         return ResponseEntity.ok().headers(headers).body(page.getContent());
     }

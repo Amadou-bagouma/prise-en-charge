@@ -94,7 +94,7 @@
                 {{ libelleValidation() }}
                 @if (ayantDroitRef.dateValidation) {
                   <span class="pec-muted">· vérifié le {{ ayantDroitRef.dateValidation | formatMediumDatetime }}</span>
-                } @else {
+                } @else if (statutValidation() !== 'VALIDE') {
                   <span class="pec-muted">· n'ouvre pas encore droit à une prise en charge</span>
                 }
               </dd>
@@ -113,10 +113,13 @@
           </div>
           <div class="pec-panneau__corps">
             @if (finDroitProgrammee(); as programmee) {
-              <p class="pec-muted" data-cy="finDroitProgrammeeAyantDroit">
-                <fa-icon icon="flag" /> Programmée : <strong>{{ programmee.libelleType }}</strong> le
-                <strong>{{ programmee.dateEffet | formatMediumDate }}</strong>
-              </p>
+              <div class="pec-alerte pec-alerte--warn mb-3" data-cy="finDroitProgrammeeAyantDroit">
+                <fa-icon class="pec-alerte__ico" icon="flag" />
+                <div class="pec-alerte__corps">
+                  <span class="pec-alerte__titre">Fin de droit le {{ programmee.dateEffet | formatMediumDate }}</span>
+                  <span class="pec-alerte__txt">{{ programmee.libelleType }}</span>
+                </div>
+              </div>
             } @else if (dateLimiteAge()) {
               <p class="pec-muted" data-cy="limiteAgeAyantDroit">
                 Limite d'âge : le droit prendra fin le <strong>{{ dateLimiteAge() | formatMediumDate }}</strong
@@ -128,7 +131,12 @@
         </section>
 
         <div class="pec-dossier__actions">
-          <button type="button" [routerLink]="['/ayant-droit', ayantDroitRef.id, 'edit']" class="pec-btn pec-btn--secondaire">
+          <button
+            type="button"
+            [routerLink]="['/ayant-droit', ayantDroitRef.id, 'edit']"
+            *jhiHasAnyAuthority="['ROLE_AYANT_DROIT_MODIFIER', 'ROLE_ADMIN']"
+            class="pec-btn pec-btn--secondaire"
+          >
             <fa-icon class="pec-btn__ico" icon="pencil-alt" />
             <span jhiTranslate="entity.action.edit">Edit</span>
           </button>

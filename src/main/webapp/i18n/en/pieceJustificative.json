@@ -5,7 +5,8 @@
         "title": "Piece Justificatives",
         "refreshListLabel": "Refresh list",
         "createLabel": "Create a new Piece Justificative",
-        "createOrEditLabel": "Create or edit a Piece Justificative",
+        "createOrEditLabel": "Add a supporting document",
+        "editLabel": "Edit a supporting document",
         "notFound": "No Piece Justificatives found"
       },
       "created": "A new Piece Justificative is created with identifier {{ param }}",
@@ -16,6 +17,21 @@
       },
       "detail": {
         "title": "Piece Justificative"
+      },
+      "saisie": {
+        "fichier": "File",
+        "formats": "Image, PDF or Word document, 10 MB at most.",
+        "fichierRequis": "Choose the file to attach.",
+        "fichierActuel": "Stored file",
+        "sansFichier": "No file is stored for this document.",
+        "remplacer": "It is kept unless you choose another one.",
+        "lecture": "Reading the file…",
+        "refusType": "This format is not accepted. Attach an image, a PDF or a Word document.",
+        "refusTaille": "This file exceeds 10 MB. Reduce the scan resolution.",
+        "refusLecture": "This file is empty or could not be read.",
+        "naturePiece": "Required document category",
+        "natureRequise": "Choose the document category.",
+        "demandeFigee": "A document cannot be moved to another request."
       },
       "id": "ID",
       "nomFichier": "Nom Fichier",

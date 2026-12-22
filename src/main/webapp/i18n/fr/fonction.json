@@ -5,12 +5,13 @@
         "title": "Fonctions",
         "refreshListLabel": "Actualiser",
         "createLabel": "Créer une fonction",
-        "createOrEditLabel": "Créer ou modifier une fonction",
+        "createOrEditLabel": "Créer une fonction",
+        "editLabel": "Modifier une fonction",
         "notFound": "Aucune fonction"
       },
-      "created": "La fonction {{ param }} a été créée",
-      "updated": "La fonction {{ param }} a été mise à jour",
-      "deleted": "La fonction {{ param }} a été supprimée",
+      "created": "La fonction a été créée.",
+      "updated": "La fonction a été mise à jour.",
+      "deleted": "La fonction a été supprimée.",
       "delete": {
         "question": "Êtes-vous certain de vouloir supprimer la fonction {{ id }} ?"
       },

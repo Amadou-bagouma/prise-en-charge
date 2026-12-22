@@ -1,5 +1,5 @@
 import { HttpResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, inject, signal } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 
@@ -8,8 +8,11 @@ import { Observable, finalize, map } from 'rxjs';
 
 import { IRegion } from 'app/fonctionnalites/region/region.model';
 import { RegionService } from 'app/fonctionnalites/region/service/region.service';
+import { AccountService } from 'app/core/auth';
 import { AlertError } from 'app/shared/alert';
 import { ConfirmService } from 'app/shared/confirm';
+import { focaliserPremierChampEnErreur } from 'app/shared/formulaire/champ-en-erreur';
+import { Authority } from 'app/shared/jhipster/constants';
 import { TranslateDirective } from 'app/shared/language';
 import { IDirection } from '../direction.model';
 import { DirectionService } from '../service/direction.service';
@@ -23,6 +26,10 @@ import { DirectionFormGroup, DirectionFormService } from './direction-form.servi
 })
 export class DirectionUpdate implements OnInit {
   readonly isSaving = signal(false);
+
+  /** Vrai dès qu'un enregistrement a été tenté sur un formulaire incomplet. */
+  readonly saisieIncomplete = signal(false);
+
   direction: IDirection | null = null;
 
   regionsSharedCollection = signal<IRegion[]>([]);
@@ -30,8 +37,10 @@ export class DirectionUpdate implements OnInit {
   protected directionService = inject(DirectionService);
   protected directionFormService = inject(DirectionFormService);
   protected regionService = inject(RegionService);
+  protected accountService = inject(AccountService);
   protected activatedRoute = inject(ActivatedRoute);
   protected readonly confirmService = inject(ConfirmService);
+  protected readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   // eslint-disable-next-line @typescript-eslint/member-ordering
   editForm: DirectionFormGroup = this.directionFormService.createDirectionFormGroup();
@@ -51,6 +60,18 @@ export class DirectionUpdate implements OnInit {
 
   previousState(): void {
     globalThis.history.back();
+  }
+
+  /** Enregistre, ou montre ce qui manque : un bouton grisé ne dirait pas pourquoi il l'est. */
+  enregistrer(): void {
+    if (this.editForm.invalid) {
+      this.editForm.markAllAsTouched();
+      this.saisieIncomplete.set(true);
+      focaliserPremierChampEnErreur(this.elementRef.nativeElement);
+      return;
+    }
+    this.saisieIncomplete.set(false);
+    this.save();
   }
 
   save(): void {
@@ -95,9 +116,20 @@ export class DirectionUpdate implements OnInit {
 
   protected loadRelationshipsOptions(): void {
     this.regionService
-      .query()
+      .query({ size: 100, sort: ['nom,asc'] })
       .pipe(map((res: HttpResponse<IRegion[]>) => res.body ?? []))
       .pipe(map((regions: IRegion[]) => this.regionService.addRegionToCollectionIfMissing<IRegion>(regions, this.direction?.region)))
-      .subscribe((regions: IRegion[]) => this.regionsSharedCollection.set(regions));
+      .subscribe((regions: IRegion[]) => {
+        if (this.accountService.hasAnyAuthority(Authority.ADMIN)) {
+          this.regionsSharedCollection.set(regions);
+          return;
+        }
+        // Un compte régional ne tient que les directions de sa région : elle est proposée d'office, et seule.
+        const sienne = regions.filter(region => region.id === this.accountService.account()?.region?.id);
+        this.regionsSharedCollection.set(sienne);
+        if (!this.direction && sienne.length) {
+          this.editForm.controls.region.setValue(sienne[0]);
+        }
+      });
   }
 }

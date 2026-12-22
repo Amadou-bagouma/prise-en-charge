@@ -33,7 +33,7 @@
           <dt>Document</dt>
           <dd>
             @if (aUnDocument()) {
-              {{ pieceJustificativeRef.contenuContentType }}
+              {{ typeLisible() }}
               @if (tailleLisible()) {
                 <span class="pec-muted">· {{ tailleLisible() }}</span>
               }
@@ -57,15 +57,17 @@
         </button>
       }
 
-      <button
-        type="button"
-        [routerLink]="['/piece-justificative', pieceJustificativeRef.id, 'edit']"
-        class="pec-btn pec-btn--secondaire"
-        data-cy="entityEditButton"
-      >
-        <fa-icon class="pec-btn__ico" icon="pencil-alt" />
-        <span jhiTranslate="entity.action.edit">Editer</span>
-      </button>
+      @if (peutModifier()) {
+        <button
+          type="button"
+          [routerLink]="['/piece-justificative', pieceJustificativeRef.id, 'edit']"
+          class="pec-btn pec-btn--secondaire"
+          data-cy="entityEditButton"
+        >
+          <fa-icon class="pec-btn__ico" icon="pencil-alt" />
+          <span jhiTranslate="entity.action.edit">Editer</span>
+        </button>
+      }
 
       <button
         type="button"

@@ -1,15 +1,13 @@
-import { HttpHeaders } from '@angular/common/http';
+import { HttpHeaders, HttpResponse } from '@angular/common/http';
 import { Component, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Data, ParamMap, Router, RouterLink } from '@angular/router';
 
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
-import { NgbDropdown, NgbDropdownItem, NgbDropdownMenu, NgbDropdownToggle } from '@ng-bootstrap/ng-bootstrap/dropdown';
-import { NgbModal } from '@ng-bootstrap/ng-bootstrap/modal';
 import { NgbPagination } from '@ng-bootstrap/ng-bootstrap/pagination';
-import { combineLatest, filter, map, tap } from 'rxjs';
+import { Observable, combineLatest, map } from 'rxjs';
 
-import { DEFAULT_SORT_DATA, ITEMS_PER_PAGE, ITEM_DELETED_EVENT, PAGE_HEADER, SORT, TOTAL_COUNT_RESPONSE_HEADER } from 'app/config';
+import { DEFAULT_SORT_DATA, ITEMS_PER_PAGE, PAGE_HEADER, SORT, TOTAL_COUNT_RESPONSE_HEADER } from 'app/config';
 import { Alert, AlertError } from 'app/shared/alert';
 import { AccountService } from 'app/core/auth';
 import { FormatMediumDatetimePipe } from 'app/shared/date';
@@ -18,16 +16,17 @@ import { Authority } from 'app/shared/jhipster/constants';
 import { TranslateDirective } from 'app/shared/language';
 import { ItemCount } from 'app/shared/pagination';
 import { SortByDirective, SortDirective, SortService, type SortState, sortStateSignal } from 'app/shared/sort';
-import { HistoriqueActionDeleteDialog } from '../delete/historique-action-delete-dialog';
 import { IHistoriqueAction } from '../historique-action.model';
+import { libelleAction } from '../libelle-action';
 import { HistoriqueActionService } from '../service/historique-action.service';
 import { Action } from 'app/shared/jhipster/actions.constants';
-import { TableauExportService } from 'app/shared/export/tableau-export.service';
+import { ExportTableau } from 'app/shared/export/export-tableau';
 
 @Component({
   selector: 'jhi-historique-action',
   templateUrl: './historique-action.html',
   imports: [
+    ExportTableau,
     RouterLink,
     FontAwesomeModule,
     AlertError,
@@ -37,19 +36,14 @@ import { TableauExportService } from 'app/shared/export/tableau-export.service';
     TranslateDirective,
     FormatMediumDatetimePipe,
     Filter,
-    NgbDropdown,
-    NgbDropdownItem,
-    NgbDropdownMenu,
-    NgbDropdownToggle,
     NgbPagination,
     ItemCount,
   ],
 })
 export class HistoriqueAction {
+  readonly libelleAction = libelleAction;
   protected readonly accountService = inject(AccountService);
-  protected readonly tableauExport = inject(TableauExportService);
   readonly peutExporter = this.accountService.hasAnyAuthority([Action.HISTORIQUE_CONSULTER, Authority.ADMIN]);
-  readonly canManageHistoriqueActions = this.accountService.hasAnyAuthority([Authority.ADMIN]);
   readonly historiqueActions = signal<IHistoriqueAction[]>([]);
 
   sortState = sortStateSignal({});
@@ -82,7 +76,10 @@ export class HistoriqueAction {
   );
   protected readonly sortService = inject(SortService);
   protected readonly filterOptions = toSignal(this.filters.filterChanges);
-  protected modalService = inject(NgbModal);
+
+  /** Les lignes d'une page d'export, avec les mêmes critères que la liste. */
+  readonly chargerPourExport = (criteres: Record<string, unknown>): Observable<HttpResponse<IHistoriqueAction[]>> =>
+    this.historiqueActionService.query(criteres);
 
   constructor() {
     effect(() => {
@@ -116,28 +113,8 @@ export class HistoriqueAction {
 
   trackId = (item: IHistoriqueAction): number => this.historiqueActionService.getHistoriqueActionIdentifier(item);
 
-  delete(historiqueAction: IHistoriqueAction): void {
-    const modalRef = this.modalService.open(HistoriqueActionDeleteDialog, { size: 'lg', backdrop: 'static' });
-    modalRef.componentInstance.historiqueAction = historiqueAction;
-    // unsubscribe not needed because closed completes on modal close
-    modalRef.closed
-      .pipe(
-        filter(reason => reason === ITEM_DELETED_EVENT),
-        tap(() => this.load()),
-      )
-      .subscribe();
-  }
-
   load(): void {
     this.queryBackend();
-  }
-
-  exporterExcel(): void {
-    this.tableauExport.exporterExcel(document.querySelector('#entities table'), 'Historique des actions — page affichée');
-  }
-
-  exporterPdf(): void {
-    this.tableauExport.imprimerPdf(document.querySelector('#entities table'), 'Historique des actions — page affichée');
   }
 
   navigateToWithComponentValues(event: SortState): void {

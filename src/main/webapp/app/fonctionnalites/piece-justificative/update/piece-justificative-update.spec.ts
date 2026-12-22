@@ -2,13 +2,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpResponse } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 
+import { FaIconLibrary } from '@fortawesome/angular-fontawesome';
 import { provideTranslateService } from '@ngx-translate/core';
+import dayjs from 'dayjs/esm';
 import { Subject, from, of } from 'rxjs';
 
 import { IDemandePriseEnCharge } from 'app/fonctionnalites/demande-prise-en-charge/demande-prise-en-charge.model';
 import { DemandePriseEnChargeService } from 'app/fonctionnalites/demande-prise-en-charge/service/demande-prise-en-charge.service';
+import { fontAwesomeIcons } from 'app/config/font-awesome-icons';
 import { ConfirmService } from 'app/shared/confirm';
 
 import { IPieceJustificative } from '../piece-justificative.model';
@@ -16,6 +19,8 @@ import { PieceJustificativeService } from '../service/piece-justificative.servic
 
 import { PieceJustificativeFormService } from './piece-justificative-form.service';
 import { PieceJustificativeUpdate } from './piece-justificative-update';
+
+const evenement = (fichier: File): Event => ({ target: { files: [fichier] } }) as unknown as Event;
 
 describe('PieceJustificative Management Update Component', () => {
   let comp: PieceJustificativeUpdate;
@@ -26,6 +31,8 @@ describe('PieceJustificative Management Update Component', () => {
   let demandePriseEnChargeService: DemandePriseEnChargeService;
 
   beforeEach(() => {
+    // D'autres specs laissent une horloge simulée : la lecture d'un fichier n'y finirait jamais.
+    vi.useRealTimers();
     TestBed.configureTestingModule({
       providers: [
         // La confirmation est une exigence d'interface : ici elle répond « oui » d'office,
@@ -37,6 +44,7 @@ describe('PieceJustificative Management Update Component', () => {
           provide: ActivatedRoute,
           useValue: {
             params: from([{}]),
+            snapshot: { queryParamMap: convertToParamMap({}) },
           },
         },
       ],
@@ -164,6 +172,123 @@ describe('PieceJustificative Management Update Component', () => {
         comp.compareDemandePriseEnCharge(entity, entity2);
         expect(demandePriseEnChargeService.compareDemandePriseEnCharge).toHaveBeenCalledWith(entity, entity2);
       });
+    });
+  });
+
+  describe('enregistrer', () => {
+    beforeEach(() => {
+      TestBed.inject(FaIconLibrary).addIcons(...fontAwesomeIcons);
+      vi.spyOn(pieceJustificativeService, 'create').mockReturnValue(new Subject<IPieceJustificative>());
+      activatedRoute.data = of({ pieceJustificative: null });
+      fixture.detectChanges();
+    });
+
+    it('révèle les erreurs sans rien envoyer quand la saisie est incomplète', () => {
+      comp.enregistrer();
+      fixture.detectChanges();
+
+      const page = fixture.nativeElement as HTMLElement;
+      expect(pieceJustificativeService.create).not.toHaveBeenCalled();
+      expect(page.querySelector('[data-cy="saisieIncomplete"]')).not.toBeNull();
+      for (const champ of ['fichier', 'nomFichier', 'demande']) {
+        expect(page.querySelector(`#erreur_${champ}`)).not.toBeNull();
+        expect(page.querySelector(`#field_${champ}`)?.getAttribute('aria-describedby')).toContain(`erreur_${champ}`);
+      }
+    });
+
+    it('envoie le contenu du fichier choisi, et propose son nom', async () => {
+      await comp.choisirFichier(evenement(new File(['abc'], 'ordonnance.pdf', { type: 'application/pdf' })));
+      comp.editForm.patchValue({ demande: { id: 9 } });
+
+      comp.enregistrer();
+
+      expect(pieceJustificativeService.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          nomFichier: 'ordonnance',
+          contenu: btoa('abc'),
+          contenuContentType: 'application/pdf',
+          tailleFichier: 3,
+        }),
+      );
+    });
+
+    it("refuse un format que le serveur n'accepte pas", async () => {
+      await comp.choisirFichier(evenement(new File(['abc'], 'note.txt', { type: 'text/plain' })));
+      comp.editForm.patchValue({ nomFichier: 'note', demande: { id: 9 } });
+
+      comp.enregistrer();
+
+      expect(comp.refus()).toBe('refusType');
+      expect(pieceJustificativeService.create).not.toHaveBeenCalled();
+    });
+
+    it('exige une catégorie quand les soins du dossier en demandent une', async () => {
+      vi.spyOn(demandePriseEnChargeService, 'find').mockReturnValue(of({ id: 9, typeSoins: [{ id: 1, piecesRequises: ['Ordonnance'] }] }));
+      await comp.choisirFichier(evenement(new File(['abc'], 'ordonnance.pdf', { type: 'application/pdf' })));
+      comp.editForm.patchValue({ demande: { id: 9 } });
+
+      comp.enregistrer();
+      expect(pieceJustificativeService.create).not.toHaveBeenCalled();
+
+      comp.editForm.patchValue({ naturePiece: 'Ordonnance' });
+      comp.enregistrer();
+      expect(pieceJustificativeService.create).toHaveBeenCalledWith(expect.objectContaining({ naturePiece: 'Ordonnance' }));
+    });
+  });
+
+  describe('modification', () => {
+    const existante: IPieceJustificative = {
+      id: 5,
+      nomFichier: 'ancien nom',
+      cheminFichier: 'A-12',
+      naturePiece: 'Ordonnance',
+      contenu: 'QUJD',
+      contenuContentType: 'application/pdf',
+      tailleFichier: 3,
+      dateAjout: dayjs(),
+      demande: { id: 9, statut: 'EN_SAISIE' },
+    };
+
+    beforeEach(() => {
+      TestBed.inject(FaIconLibrary).addIcons(...fontAwesomeIcons);
+      vi.spyOn(pieceJustificativeService, 'update').mockReturnValue(new Subject<IPieceJustificative>());
+      activatedRoute.data = of({ pieceJustificative: existante });
+      fixture.detectChanges();
+    });
+
+    it.each(['EN_ATTENTE_VALIDATION_INFIRMERIE', 'RETOURNEE', 'NOUVELLE'] as const)('ne modifie rien quand le dossier est %s', statut => {
+      activatedRoute.data = of({ pieceJustificative: { id: 5, nomFichier: 'devis', demande: { id: 9, statut } } });
+      comp.ngOnInit();
+      fixture.detectChanges();
+      vi.spyOn(pieceJustificativeService, 'update');
+
+      comp.enregistrer();
+
+      const page = fixture.nativeElement as HTMLElement;
+      expect(page.querySelector('[data-cy="pieceVerrouillee"]')).not.toBeNull();
+      expect(page.querySelector('[data-cy="entityCreateSaveButton"]')).toBeNull();
+      expect(pieceJustificativeService.update).not.toHaveBeenCalled();
+    });
+
+    it('conserve le document déposé quand on ne change que le nom', () => {
+      comp.editForm.patchValue({ nomFichier: 'nouveau nom' });
+
+      comp.enregistrer();
+
+      const { contenu, contenuContentType, naturePiece, cheminFichier, demande } = existante;
+      expect(pieceJustificativeService.update).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 5, nomFichier: 'nouveau nom', contenu, contenuContentType, naturePiece, cheminFichier, demande }),
+      );
+    });
+
+    it('remplace le document quand un autre fichier est choisi', async () => {
+      await comp.choisirFichier(evenement(new File(['xyz'], 'scan.png', { type: 'image/png' })));
+
+      comp.enregistrer();
+
+      expect(pieceJustificativeService.update).toHaveBeenCalledWith(
+        expect.objectContaining({ nomFichier: 'ancien nom', contenu: btoa('xyz'), contenuContentType: 'image/png' }),
+      );
     });
   });
 });

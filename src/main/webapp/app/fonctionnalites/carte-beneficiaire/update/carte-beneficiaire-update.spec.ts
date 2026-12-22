@@ -11,6 +11,7 @@ import { IAgent } from 'app/fonctionnalites/agent/agent.model';
 import { AgentService } from 'app/fonctionnalites/agent/service/agent.service';
 import { IAyantDroit } from 'app/fonctionnalites/ayant-droit/ayant-droit.model';
 import { AyantDroitService } from 'app/fonctionnalites/ayant-droit/service/ayant-droit.service';
+import { ConfirmService } from 'app/shared/confirm';
 import { ICarteBeneficiaire } from '../carte-beneficiaire.model';
 import { CarteBeneficiaireService } from '../service/carte-beneficiaire.service';
 
@@ -29,6 +30,9 @@ describe('CarteBeneficiaire Management Update Component', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
+        // La confirmation est une exigence d'interface : ici elle répond « oui » d'office,
+        // pour que le spec teste l'enregistrement et non le dialogue.
+        { provide: ConfirmService, useValue: { confirmer: () => of(undefined), confirmerEnregistrement: () => of(undefined) } },
         provideTranslateService(),
         provideHttpClientTesting(),
         {

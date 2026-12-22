@@ -45,14 +45,16 @@ public class AyantDroitQueryService extends QueryService<AyantDroit> {
      */
     @Transactional(readOnly = true)
     public Page<AyantDroitDTO> findByCriteria(AyantDroitCriteria criteria, Pageable page) {
-        return findByCriteria(criteria, page, null);
+        return findByCriteria(criteria, page, null, false);
     }
 
     @Transactional(readOnly = true)
-    public Page<AyantDroitDTO> findByCriteria(AyantDroitCriteria criteria, Pageable page, String matriculeAgent) {
+    public Page<AyantDroitDTO> findByCriteria(AyantDroitCriteria criteria, Pageable page, String matriculeAgent, boolean sansPhoto) {
         LOG.debug("find by criteria : {}, page: {}", criteria, page);
         final Specification<AyantDroit> specification = createSpecification(criteria).and(specificationMatriculeAgent(matriculeAgent));
-        return ayantDroitRepository.findAll(specification, page).map(ayantDroitMapper::toDto);
+        return ayantDroitRepository
+            .findAll(specification, page)
+            .map(ayantDroit -> sansPhoto ? ayantDroitMapper.toDtoSansPhoto(ayantDroit) : ayantDroitMapper.toDto(ayantDroit));
     }
 
     /**

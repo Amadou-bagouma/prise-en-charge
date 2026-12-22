@@ -2,20 +2,21 @@
   "peccnssApp": {
     "ayantDroit": {
       "home": {
-        "title": "AyantDroits",
+        "title": "Ayants droit",
         "refreshListLabel": "Actualiser la liste",
-        "createLabel": "Créer un nouveau Ayant Droit",
-        "createOrEditLabel": "Créer un Ayant Droit",
-        "notFound": "Aucun Ayant Droit trouvé"
+        "createLabel": "Créer un ayant droit",
+        "createOrEditLabel": "Créer un ayant droit",
+        "editLabel": "Modifier un ayant droit",
+        "notFound": "Aucun ayant droit"
       },
-      "created": "Un nouveau Ayant Droit a été créé avec l'identifiant {{ param }}",
-      "updated": "Le Ayant Droit avec l'identifiant {{ param }} a été mis à jour",
-      "deleted": "Le Ayant Droit avec l'identifiant {{ param }} a été supprimé",
+      "created": "L'ayant droit a été enregistré.",
+      "updated": "L'ayant droit a été mis à jour.",
+      "deleted": "L'ayant droit a été supprimé.",
       "delete": {
-        "question": "Êtes-vous certain de vouloir supprimer le Ayant Droit {{ id }} ?"
+        "question": "Voulez-vous vraiment supprimer l'ayant droit {{ id }} ? Cette suppression est définitive."
       },
       "detail": {
-        "title": "Ayant Droit"
+        "title": "Ayant droit"
       },
       "id": "ID",
       "nom": "Nom",

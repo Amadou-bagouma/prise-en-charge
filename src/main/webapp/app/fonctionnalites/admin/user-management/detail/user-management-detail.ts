@@ -8,6 +8,7 @@ import { filter } from 'rxjs';
 
 import { AccountService } from 'app/core/auth';
 import { Alert, AlertError } from 'app/shared/alert';
+import { intituleDroit } from 'app/shared/auth';
 import { CONFIRMED_EVENT, ConfirmDialog } from 'app/shared/confirm';
 import { FormatMediumDatetimePipe } from 'app/shared/date';
 import { TranslateDirective } from 'app/shared/language';
@@ -28,6 +29,8 @@ import { IUserManagement } from '../user-management.model';
   imports: [NgClass, FontAwesomeModule, Alert, AlertError, TranslateDirective, RouterLink, FormatMediumDatetimePipe],
 })
 export class UserManagementDetail {
+  readonly intituleDroit = intituleDroit;
+
   readonly userManagement = input<IUserManagement | null>(null);
 
   /**

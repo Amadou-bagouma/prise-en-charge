@@ -1,6 +1,8 @@
 package com.mycompany.myapp.service.impl;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -21,6 +23,8 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -120,6 +124,56 @@ class PieceJustificativeServiceImplTest {
         service.save(piece);
 
         verify(pieceJustificativeRepository).save(entity);
+    }
+
+    @Test
+    void shouldKeepTheStoredDocumentWhenTheUpdateBringsNone() {
+        DemandePriseEnCharge demande = demandeWithRequiredPieces();
+        byte[] document = { 1, 2, 3 };
+        PieceJustificative existing = new PieceJustificative();
+        existing.setDemande(demande);
+        existing.setContenu(document);
+        existing.setContenuContentType("application/pdf");
+        existing.setTailleFichier(3L);
+        PieceJustificativeDTO piece = piece("Ordonnance");
+        piece.setId(12L);
+        PieceJustificative entity = new PieceJustificative();
+        when(demandePriseEnChargeRepository.findById(1L)).thenReturn(Optional.of(demande));
+        when(pieceJustificativeRepository.findById(12L)).thenReturn(Optional.of(existing));
+        when(pieceJustificativeMapper.toEntity(piece)).thenReturn(entity);
+        when(pieceJustificativeRepository.save(entity)).thenReturn(entity);
+
+        service.update(piece);
+
+        org.assertj.core.api.Assertions.assertThat(piece.getContenu()).isEqualTo(document);
+        org.assertj.core.api.Assertions.assertThat(piece.getContenuContentType()).isEqualTo("application/pdf");
+        org.assertj.core.api.Assertions.assertThat(piece.getTailleFichier()).isEqualTo(3L);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = StatutDemande.class, names = "EN_SAISIE", mode = EnumSource.Mode.EXCLUDE)
+    void shouldNeitherUpdateNorDeleteAPieceOnceTheRequestIsNoLongerBeingEntered(StatutDemande statut) {
+        DemandePriseEnCharge demande = demandeWithRequiredPieces();
+        demande.setStatut(statut);
+        PieceJustificative existing = new PieceJustificative();
+        existing.setDemande(demande);
+        PieceJustificativeDTO piece = piece("Ordonnance");
+        piece.setId(12L);
+        when(demandePriseEnChargeRepository.findById(1L)).thenReturn(Optional.of(demande));
+        when(pieceJustificativeRepository.findById(12L)).thenReturn(Optional.of(existing));
+
+        assertThatThrownBy(() -> service.update(piece))
+            .isInstanceOf(BadRequestAlertException.class)
+            .hasMessageContaining("en saisie");
+        assertThatThrownBy(() -> service.partialUpdate(piece))
+            .isInstanceOf(BadRequestAlertException.class)
+            .hasMessageContaining("en saisie");
+        assertThatThrownBy(() -> service.delete(12L))
+            .isInstanceOf(BadRequestAlertException.class)
+            .hasMessageContaining("en saisie");
+
+        verify(pieceJustificativeRepository, never()).save(any());
+        verify(pieceJustificativeRepository, never()).deleteById(any());
     }
 
     private DemandePriseEnCharge demandeWithRequiredPieces() {

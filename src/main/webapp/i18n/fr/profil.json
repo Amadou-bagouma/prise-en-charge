@@ -5,14 +5,14 @@
         "title": "Profils",
         "refreshListLabel": "Actualiser",
         "createLabel": "Créer un profil",
-        "createOrEditLabel": "Créer un Profil",
+        "createOrEditLabel": "Créer un profil",
         "notFound": "Aucun profil"
       },
-      "created": "Un nouveau Profil a été créé avec l'identifiant {{ param }}",
-      "updated": "Le Profil avec l'identifiant {{ param }} a été mis à jour",
-      "deleted": "Le Profil avec l'identifiant {{ param }} a été supprimé",
+      "created": "Le profil a été enregistré.",
+      "updated": "Le profil a été mis à jour.",
+      "deleted": "Le profil a été supprimé.",
       "delete": {
-        "question": "Êtes-vous certain de vouloir supprimer le Profil {{ id }} ?"
+        "question": "Voulez-vous vraiment supprimer le profil {{ id }} ? Cette suppression est définitive."
       },
       "detail": {
         "title": "Profil"

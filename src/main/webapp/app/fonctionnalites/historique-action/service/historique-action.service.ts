@@ -6,19 +6,11 @@ import { Observable, map } from 'rxjs';
 
 import { serverApiUrl } from 'app/config';
 import { createRequestOption } from 'app/core/request';
-import { IHistoriqueAction, NewHistoriqueAction } from '../historique-action.model';
+import { IHistoriqueAction } from '../historique-action.model';
 
-export type PartialUpdateHistoriqueAction = Partial<IHistoriqueAction> & Pick<IHistoriqueAction, 'id'>;
-
-type RestOf<T extends IHistoriqueAction | NewHistoriqueAction> = Omit<T, 'dateAction'> & {
+export type RestHistoriqueAction = Omit<IHistoriqueAction, 'dateAction'> & {
   dateAction?: string | null;
 };
-
-export type RestHistoriqueAction = RestOf<IHistoriqueAction>;
-
-export type NewRestHistoriqueAction = RestOf<NewHistoriqueAction>;
-
-export type PartialUpdateRestHistoriqueAction = RestOf<PartialUpdateHistoriqueAction>;
 
 @Service()
 export class HistoriqueActionsService {
@@ -55,25 +47,6 @@ export class HistoriqueActionsService {
 export class HistoriqueActionService extends HistoriqueActionsService {
   protected readonly http = inject(HttpClient);
 
-  create(historiqueAction: NewHistoriqueAction): Observable<IHistoriqueAction> {
-    const copy = this.convertValueFromClient(historiqueAction);
-    return this.http.post<RestHistoriqueAction>(this.resourceUrl, copy).pipe(map(res => this.convertResponseFromServer(res)));
-  }
-
-  update(historiqueAction: IHistoriqueAction): Observable<IHistoriqueAction> {
-    const copy = this.convertValueFromClient(historiqueAction);
-    return this.http
-      .put<RestHistoriqueAction>(`${this.resourceUrl}/${encodeURIComponent(this.getHistoriqueActionIdentifier(historiqueAction))}`, copy)
-      .pipe(map(res => this.convertResponseFromServer(res)));
-  }
-
-  partialUpdate(historiqueAction: PartialUpdateHistoriqueAction): Observable<IHistoriqueAction> {
-    const copy = this.convertValueFromClient(historiqueAction);
-    return this.http
-      .patch<RestHistoriqueAction>(`${this.resourceUrl}/${encodeURIComponent(this.getHistoriqueActionIdentifier(historiqueAction))}`, copy)
-      .pipe(map(res => this.convertResponseFromServer(res)));
-  }
-
   find(id: number): Observable<IHistoriqueAction> {
     return this.http
       .get<RestHistoriqueAction>(`${this.resourceUrl}/${encodeURIComponent(id)}`)
@@ -85,10 +58,6 @@ export class HistoriqueActionService extends HistoriqueActionsService {
     return this.http
       .get<RestHistoriqueAction[]>(this.resourceUrl, { params: options, observe: 'response' })
       .pipe(map(res => res.clone({ body: this.convertResponseArrayFromServer(res.body!) })));
-  }
-
-  delete(id: number): Observable<undefined> {
-    return this.http.delete<undefined>(`${this.resourceUrl}/${encodeURIComponent(id)}`);
   }
 
   getHistoriqueActionIdentifier(historiqueAction: Pick<IHistoriqueAction, 'id'>): number {
@@ -121,15 +90,6 @@ export class HistoriqueActionService extends HistoriqueActionsService {
       return [...historiqueActionsToAdd, ...historiqueActionCollection];
     }
     return historiqueActionCollection;
-  }
-
-  protected convertValueFromClient<T extends IHistoriqueAction | NewHistoriqueAction | PartialUpdateHistoriqueAction>(
-    historiqueAction: T,
-  ): RestOf<T> {
-    return {
-      ...historiqueAction,
-      dateAction: historiqueAction.dateAction?.toJSON() ?? null,
-    };
   }
 
   protected convertResponseFromServer(res: RestHistoriqueAction): IHistoriqueAction {

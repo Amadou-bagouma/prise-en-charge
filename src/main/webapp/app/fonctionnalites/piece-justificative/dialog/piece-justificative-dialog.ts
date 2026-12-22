@@ -11,22 +11,9 @@ import { IDemandePriseEnCharge } from 'app/fonctionnalites/demande-prise-en-char
 import { AlertError } from 'app/shared/alert';
 import { ConfirmService } from 'app/shared/confirm';
 import { TranslateDirective } from 'app/shared/language';
+import { TAILLE_MAX_OCTETS, TYPES_ACCEPTES } from '../fichier-piece';
 import { IPieceJustificative, NewPieceJustificative } from '../piece-justificative.model';
 import { PieceJustificativeService } from '../service/piece-justificative.service';
-
-/** Les formats qu'un guichet reçoit réellement : photo d'ordonnance, PDF scanné, document Word. */
-const TYPES_ACCEPTES = [
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-  'image/heic',
-  'application/pdf',
-  'application/msword',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-];
-
-/** Au-delà, c'est un scan à reprendre, pas une pièce à joindre. Même limite qu'au serveur. */
-const TAILLE_MAX_OCTETS = 10 * 1024 * 1024;
 
 /**
  * Joindre une pièce à un dossier, sans quitter le dossier.

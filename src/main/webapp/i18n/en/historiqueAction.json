@@ -5,7 +5,8 @@
         "title": "Historique Actions",
         "refreshListLabel": "Refresh list",
         "createLabel": "Create a new Historique Action",
-        "createOrEditLabel": "Create or edit a Historique Action",
+        "createOrEditLabel": "Create a history entry",
+        "editLabel": "Edit a history entry",
         "notFound": "No Historique Actions found"
       },
       "created": "A new Historique Action is created with identifier {{ param }}",

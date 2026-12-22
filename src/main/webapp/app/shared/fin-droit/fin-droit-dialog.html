@@ -1,114 +1,141 @@
 <form name="finDroitForm" novalidate (ngSubmit)="valider()">
   <div class="modal-header">
-    <h2 class="modal-title" data-cy="finDroitHeading">Fin de droit</h2>
+    <div>
+      <h2 class="modal-title" data-cy="finDroitHeading">Fin de droit</h2>
+      <p class="pec-titre-ecran__aide">{{ intitule }}</p>
+    </div>
     <button type="button" class="btn-close" aria-label="Fermer" (click)="annuler()" data-cy="fermerFinDroit"></button>
   </div>
 
-  <div class="modal-body">
+  <div class="modal-body fd-saisie">
     <jhi-alert-error />
 
-    <p class="pec-muted">
-      <strong>{{ intitule }}</strong>
-    </p>
-
-    <div class="jhi-field">
-      <label class="form-label" for="finDroit_type">Cause <span class="text-danger">*</span></label>
+    <div class="pec-champ" [class.pec-champ--erreur]="soumis() && !type()">
+      <label class="pec-champ__lib" for="finDroit_type">Cause <span class="pec-champ__req" aria-hidden="true">*</span></label>
       <select
-        class="form-control"
+        class="pec-champ__ctrl"
         id="finDroit_type"
         name="type"
         data-cy="typeFinDroit"
+        aria-describedby="finDroit_type_msg"
+        [attr.aria-required]="true"
+        [attr.aria-invalid]="soumis() && !type()"
         [ngModel]="type()"
         (ngModelChange)="type.set($event)"
       >
-        <option value="">— choisir —</option>
+        <option value="">Choisir une cause</option>
         @for (t of types; track t.valeur) {
           <option [value]="t.valeur">{{ t.libelle }}</option>
         }
       </select>
-      @if (consequence()) {
-        <small class="form-text text-muted" data-cy="consequenceFinDroit">{{ consequence() }}</small>
-      }
+      <span id="finDroit_type_msg" class="pec-champ__err">{{ soumis() && !type() ? 'Choisissez la cause de la fin de droit.' : '' }}</span>
     </div>
 
-    <div class="jhi-field">
-      <label class="form-label" for="finDroit_date">Date d'effet <span class="text-danger">*</span></label>
-      <div class="input-group">
-        <input
-          id="finDroit_date"
-          type="text"
-          class="form-control"
-          name="dateEffet"
-          data-cy="dateEffetFinDroit"
-          ngbDatepicker
-          #dateDp="ngbDatepicker"
-          [ngModel]="dateEffet()"
-          (ngModelChange)="dateEffet.set($event)"
-        />
-        <button type="button" class="btn btn-secondary" (click)="dateDp.toggle()" aria-label="Choisir une date">
-          <fa-icon icon="calendar-alt" />
-        </button>
-      </div>
-      <small class="form-text text-muted" data-cy="effetFinDroit">
-        @if (programmee()) {
-          Date à venir : la fin de droit sera <strong>programmée</strong> et s'appliquera automatiquement ce jour-là. Elle reste annulable
-          d'ici là.
-        } @else {
-          La fin de droit s'appliquera <strong>immédiatement</strong>.
-        }
-      </small>
-    </div>
-
-    @if (repercute && type()) {
-      <div class="pec-panneau" data-cy="avertissementCascadeFinDroit">
-        <div class="pec-panneau__corps">
-          <span class="pec-muted">
-            Les ayants droit de cet agent suivront. Leur situation propre est conservée et leur sera rendue en cas de réintégration.
-          </span>
+    <div class="fd-saisie__rang">
+      <div class="pec-champ" [class.pec-champ--erreur]="soumis() && !date()">
+        <label class="pec-champ__lib" for="finDroit_date">Date d'effet <span class="pec-champ__req" aria-hidden="true">*</span></label>
+        <div class="input-group">
+          <input
+            id="finDroit_date"
+            type="text"
+            class="pec-champ__ctrl form-control"
+            name="dateEffet"
+            data-cy="dateEffetFinDroit"
+            aria-describedby="finDroit_date_msg"
+            [attr.aria-required]="true"
+            [attr.aria-invalid]="soumis() && !date()"
+            ngbDatepicker
+            #dateDp="ngbDatepicker"
+            [ngModel]="dateEffet()"
+            (ngModelChange)="dateEffet.set($event)"
+          />
+          <button type="button" class="btn btn-secondary" (click)="dateDp.toggle()" aria-label="Choisir une date">
+            <fa-icon icon="calendar-alt" />
+          </button>
         </div>
+        <span id="finDroit_date_msg" class="pec-champ__err">{{ soumis() && !date() ? 'Indiquez une date valide.' : '' }}</span>
       </div>
-    }
 
-    <div class="jhi-field">
-      <label class="form-label" for="finDroit_reference">Référence de l'acte</label>
-      <input
-        class="form-control"
-        id="finDroit_reference"
-        name="reference"
-        maxlength="255"
-        placeholder="N° de décision, d'arrêté, d'acte de décès…"
-        data-cy="referenceFinDroit"
-        [ngModel]="reference()"
-        (ngModelChange)="reference.set($event)"
-      />
+      <div class="pec-champ">
+        <label class="pec-champ__lib" for="finDroit_reference">Référence de l'acte</label>
+        <input
+          class="pec-champ__ctrl"
+          id="finDroit_reference"
+          name="reference"
+          maxlength="255"
+          placeholder="N° de décision, d'arrêté, d'acte de décès…"
+          data-cy="referenceFinDroit"
+          [ngModel]="reference()"
+          (ngModelChange)="reference.set($event)"
+        />
+      </div>
     </div>
 
-    <div class="jhi-field">
-      <label class="form-label" for="finDroit_observation">
+    <div class="pec-champ" [class.pec-champ--erreur]="soumis() && observationManquante()">
+      <label class="pec-champ__lib" for="finDroit_observation">
         Observation
         @if (observationObligatoire()) {
-          <span class="text-danger">*</span>
+          <span class="pec-champ__req" aria-hidden="true">*</span>
         }
       </label>
       <textarea
-        class="form-control"
+        class="pec-champ__ctrl"
         id="finDroit_observation"
         name="observation"
         rows="3"
         maxlength="1000"
         data-cy="observationFinDroit"
+        aria-describedby="finDroit_observation_msg"
+        [attr.aria-required]="observationObligatoire()"
+        [attr.aria-invalid]="soumis() && observationManquante()"
         [ngModel]="observation()"
         (ngModelChange)="observation.set($event)"
       ></textarea>
+      <span id="finDroit_observation_msg" class="pec-champ__err">{{
+        soumis() && observationManquante() ? 'Précisez la cause : « Autre » ne suffit pas à justifier la décision.' : ''
+      }}</span>
     </div>
+
+    <!-- Ce que la décision entraîne, réuni au même endroit et lu juste avant de l'enregistrer. -->
+    @if (type() && date()) {
+      <div class="pec-alerte" [class]="programmee() ? 'pec-alerte pec-alerte--info' : 'pec-alerte pec-alerte--warn'" aria-live="polite">
+        <fa-icon class="pec-alerte__ico" [icon]="programmee() ? 'info-circle' : 'triangle-exclamation'" />
+        <div class="pec-alerte__corps">
+          <span class="pec-alerte__titre" data-cy="effetFinDroit">
+            @if (programmee()) {
+              S'appliquera automatiquement le {{ date() | formatMediumDate }}
+            } @else {
+              S'applique dès l'enregistrement
+            }
+          </span>
+          <ul class="pec-alerte__txt fd-saisie__effets">
+            <li data-cy="consequenceFinDroit">{{ consequence() }}</li>
+            @if (repercute) {
+              <li data-cy="avertissementCascadeFinDroit">
+                La situation propre de chaque ayant droit est conservée ; elle lui sera rendue en cas de réintégration.
+              </li>
+            }
+            @if (programmee()) {
+              <li>La décision reste annulable jusqu'à cette date.</li>
+            }
+          </ul>
+        </div>
+      </div>
+    }
   </div>
 
   <div class="modal-footer">
-    <button type="button" class="btn btn-secondary" (click)="annuler()" data-cy="annulerFinDroit">
-      <fa-icon icon="ban" />&nbsp;<span jhiTranslate="entity.action.cancel">Annuler</span>
+    <button type="button" class="pec-btn pec-btn--secondaire" (click)="annuler()" data-cy="annulerFinDroit">
+      <span jhiTranslate="entity.action.cancel">Annuler</span>
     </button>
-    <button type="submit" class="btn btn-accent" [disabled]="!peutValider() || enCours()" data-cy="validerFinDroit">
-      <fa-icon icon="save" />&nbsp;<span>{{ programmee() ? 'Programmer' : 'Appliquer' }}</span>
+    <button
+      type="submit"
+      class="pec-btn"
+      [class]="programmee() ? 'pec-btn pec-btn--primaire' : 'pec-btn pec-btn--danger'"
+      [disabled]="enCours()"
+      data-cy="validerFinDroit"
+    >
+      <span>{{ programmee() ? 'Programmer la fin de droit' : 'Appliquer la fin de droit' }}</span>
     </button>
   </div>
 </form>

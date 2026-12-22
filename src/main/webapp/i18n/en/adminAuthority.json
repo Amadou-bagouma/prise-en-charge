@@ -5,7 +5,8 @@
         "title": "Authorities",
         "refreshListLabel": "Refresh list",
         "createLabel": "Create a new Authority",
-        "createOrEditLabel": "Create or edit a Authority",
+        "createOrEditLabel": "Create an authority",
+        "editLabel": "Edit an authority",
         "notFound": "No Authorities found"
       },
       "created": "A new Authority is created with identifier {{ param }}",

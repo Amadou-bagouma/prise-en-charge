@@ -1,7 +1,7 @@
 import { HttpResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -45,6 +45,10 @@ const OPTIONS_PAR_LISTE = 500;
 })
 export class DemandePriseEnChargeUpdate implements OnInit {
   readonly isSaving = signal(false);
+
+  /** Vrai dès qu'un enregistrement a été tenté sur un formulaire incomplet. */
+  readonly saisieIncomplete = signal(false);
+
   demandePriseEnCharge: IDemandePriseEnCharge | null = null;
   typeBeneficiaireValues = Object.keys(TypeBeneficiaire);
   prioriteDemandeValues = Object.keys(PrioriteDemande);
@@ -92,7 +96,9 @@ export class DemandePriseEnChargeUpdate implements OnInit {
   protected userService = inject(UserService);
   protected accountService = inject(AccountService);
   protected activatedRoute = inject(ActivatedRoute);
+  protected readonly router = inject(Router);
   protected readonly confirmService = inject(ConfirmService);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
 
   // eslint-disable-next-line @typescript-eslint/member-ordering
   editForm: DemandePriseEnChargeFormGroup = this.demandePriseEnChargeFormService.createDemandePriseEnChargeFormGroup();
@@ -111,6 +117,8 @@ export class DemandePriseEnChargeUpdate implements OnInit {
       this.demandePriseEnCharge = demandePriseEnCharge;
       if (demandePriseEnCharge) {
         this.updateForm(demandePriseEnCharge);
+      } else {
+        this.editForm.controls.priorite.setValue('NORMALE');
       }
 
       this.loadRelationshipsOptions();
@@ -120,6 +128,23 @@ export class DemandePriseEnChargeUpdate implements OnInit {
 
   previousState(): void {
     globalThis.history.back();
+  }
+
+  /**
+   * Enregistre, ou montre ce qui manque.
+   *
+   * Un bouton grisé ne dit pas pourquoi il l'est : il reste actif, et un formulaire incomplet
+   * révèle ses erreurs puis ramène au premier champ à compléter. Rien n'est envoyé au serveur.
+   */
+  enregistrer(): void {
+    if (this.editForm.invalid) {
+      this.editForm.markAllAsTouched();
+      this.saisieIncomplete.set(true);
+      this.allerAuPremierChampEnErreur();
+      return;
+    }
+    this.saisieIncomplete.set(false);
+    this.save();
   }
 
   save(): void {
@@ -144,12 +169,20 @@ export class DemandePriseEnChargeUpdate implements OnInit {
 
   protected subscribeToSaveResponse(result: Observable<IDemandePriseEnCharge | null>): void {
     result.pipe(finalize(() => this.onSaveFinalize())).subscribe({
-      next: () => this.onSaveSuccess(),
+      next: demande => this.onSaveSuccess(demande),
       error: () => this.onSaveError(),
     });
   }
 
-  protected onSaveSuccess(): void {
+  /**
+   * Une demande créée s'ouvre sur sa fiche : c'est là que l'on joint les pièces et que l'on
+   * soumet. Revenir à la liste obligeait à l'y rechercher pour continuer.
+   */
+  protected onSaveSuccess(demande: IDemandePriseEnCharge | null): void {
+    if (!this.demandePriseEnCharge && demande?.id) {
+      this.router.navigate(['/demande-prise-en-charge', demande.id, 'view'], { replaceUrl: true });
+      return;
+    }
     this.previousState();
   }
 
@@ -248,6 +281,12 @@ export class DemandePriseEnChargeUpdate implements OnInit {
     return [...ayantDroits].sort((a, b) => `${b.nom ?? ''} ${b.prenom ?? ''}`.localeCompare(`${a.nom ?? ''} ${a.prenom ?? ''}`));
   }
 
+  /** Les pièces exigées par les soins cochés, annoncées dès la saisie. */
+  piecesAPrevoir(): string[] {
+    const choisis = this.editForm.controls.typeSoins.value ?? [];
+    return [...new Set(choisis.flatMap(typeSoin => typeSoin.piecesRequises ?? []))];
+  }
+
   isTypeSoinChecked(typeSoin: ITypeSoin): boolean {
     return (this.editForm.controls.typeSoins.value ?? []).some(choisi => choisi.id === typeSoin.id);
   }
@@ -257,6 +296,21 @@ export class DemandePriseEnChargeUpdate implements OnInit {
     const next = checked ? [...current, typeSoin] : current.filter(choisi => choisi.id !== typeSoin.id);
     this.editForm.controls.typeSoins.setValue(next);
     this.editForm.controls.typeSoins.markAsDirty();
+  }
+
+  /** Les champs obligatoires dans l'ordre de l'écran ; un sélecteur est doublé par son champ de recherche. */
+  private allerAuPremierChampEnErreur(): void {
+    const { typeBeneficiaire, agent, typeSoins, priorite } = this.editForm.controls;
+    const champs: [boolean, string][] = [
+      [typeBeneficiaire.invalid, '#field_typeBeneficiaire input'],
+      [agent.invalid, '#field_agent-recherche, #field_agent'],
+      [typeSoins.invalid, '#field_typeSoins input'],
+      [priorite.invalid, '#field_priorite-recherche, #field_priorite'],
+    ];
+    const selecteur = champs.find(([enErreur]) => enErreur)?.[1];
+    if (selecteur) {
+      this.element.nativeElement.querySelector<HTMLElement>(selecteur)?.focus();
+    }
   }
 
   /**

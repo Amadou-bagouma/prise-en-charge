@@ -2,8 +2,18 @@
   <div class="pec-ecran pec-detail">
     <div class="pec-titre-ecran">
       <h1 data-cy="demandePriseEnChargeDetailsHeading">
-        <span class="pec-num">{{ demande.reference }}</span>
+        Demande <span class="pec-num">{{ demande.reference }}</span>
       </h1>
+      <span class="pec-badge" [ngClass]="'pec-badge--' + statutTon(demande.statut)" data-cy="statutDemande">
+        <span class="pec-badge__pt"></span>
+        <span [jhiTranslate]="'peccnssApp.StatutDemande.' + (demande.statut ?? 'null')">{{ demande.statut }}</span>
+      </span>
+      @if (demande.priorite && demande.priorite !== 'NORMALE') {
+        <span class="pec-badge" [ngClass]="demande.priorite === 'URGENTE' ? 'pec-badge--danger' : 'pec-badge--warn'">
+          <span class="pec-badge__pt"></span>
+          <span [jhiTranslate]="'peccnssApp.PrioriteDemande.' + demande.priorite">{{ demande.priorite }}</span>
+        </span>
+      }
     </div>
 
     <jhi-alert-error />
@@ -15,11 +25,11 @@
         <section class="pec-panneau">
           <div class="pec-panneau__tete">
             <span class="pec-panneau__titre">Circuit de validation</span>
-            <!-- Le statut se lit sur le fond blanc du panneau, où il contraste vraiment. -->
-            <span class="pec-badge" [ngClass]="'pec-badge--' + statutTon(demande.statut)">
-              <span class="pec-badge__pt"></span>
-              <span [jhiTranslate]="'peccnssApp.StatutDemande.' + (demande.statut ?? 'null')">{{ demande.statut }}</span>
-            </span>
+            @if (terme(); as t) {
+              <span class="pec-badge" [ngClass]="'pec-badge--' + t.ton" data-cy="echeanceDemande"
+                >Échéance : {{ t.libelle.toLowerCase() }}</span
+              >
+            }
           </div>
           <div class="pec-panneau__corps">
             <div class="pec-etapes">
@@ -40,11 +50,16 @@
                 </div>
               }
             </div>
+            <!-- « Où en est-il » se voit ; « qu'est-ce que l'on attend, et de qui » s'écrit. -->
+            @if (attente(); as phrase) {
+              <p class="pec-suite" data-cy="attenteDemande">{{ phrase }}</p>
+            }
           </div>
         </section>
 
         @if (motifEnCours(); as motif) {
           <div class="pec-alerte pec-alerte--danger" role="status">
+            <fa-icon class="pec-alerte__ico" icon="triangle-exclamation" />
             <div class="pec-alerte__corps">
               <span class="pec-alerte__titre">{{ motif.titre }}</span>
               <span class="pec-alerte__txt">{{ motif.texte }}</span>
@@ -58,47 +73,41 @@
           </div>
           <div class="pec-panneau__corps">
             <dl class="pec-defs">
-              <dt jhiTranslate="peccnssApp.demandePriseEnCharge.reference">Reference</dt>
-              <dd class="pec-defs--mono">{{ demande.reference }}</dd>
-
-              <dt jhiTranslate="peccnssApp.demandePriseEnCharge.typeBeneficiaire">Type Beneficiaire</dt>
-              <dd>
-                <span [jhiTranslate]="'peccnssApp.TypeBeneficiaire.' + (demande.typeBeneficiaire ?? 'null')">{{
-                  demande.typeBeneficiaire
-                }}</span>
-              </dd>
-
-              <dt jhiTranslate="peccnssApp.demandePriseEnCharge.typeSoins">Types Soin</dt>
+              <dt jhiTranslate="peccnssApp.demandePriseEnCharge.typeSoins">Types de soin</dt>
               <dd>
                 @for (typeSoin of demande.typeSoins ?? []; track typeSoin.id) {
-                  <div>{{ typeSoin.libelle }}</div>
+                  <span class="pec-badge pec-badge--info me-1">{{ typeSoin.libelle }}</span>
                 } @empty {
-                  <span class="pec-muted">—</span>
+                  <span class="pec-muted">À renseigner</span>
                 }
               </dd>
 
-              <dt jhiTranslate="peccnssApp.demandePriseEnCharge.etablissementSante">Etablissement Sante</dt>
+              <dt jhiTranslate="peccnssApp.demandePriseEnCharge.etablissementSante">Établissement de santé</dt>
               <dd>
                 @if (demande.etablissementSante) {
                   <a [routerLink]="['/etablissement-sante', demande.etablissementSante.id, 'view']">{{ demande.etablissementSante.nom }}</a>
                 } @else {
-                  <span class="pec-muted">—</span>
+                  <span class="pec-muted">À renseigner</span>
                 }
               </dd>
 
-              <dt jhiTranslate="peccnssApp.demandePriseEnCharge.priorite">Priorite</dt>
+              <dt jhiTranslate="peccnssApp.demandePriseEnCharge.priorite">Priorité</dt>
               <dd>
                 <span [jhiTranslate]="'peccnssApp.PrioriteDemande.' + (demande.priorite ?? 'null')">{{ demande.priorite }}</span>
               </dd>
 
-              <dt jhiTranslate="peccnssApp.demandePriseEnCharge.description">Description</dt>
-              <dd>{{ demande.description || '—' }}</dd>
-
-              <dt jhiTranslate="peccnssApp.demandePriseEnCharge.observation">Observation</dt>
-              <dd>{{ demande.observation || '—' }}</dd>
-
-              <dt jhiTranslate="peccnssApp.demandePriseEnCharge.dateEcheance">Date Echeance</dt>
+              <dt jhiTranslate="peccnssApp.demandePriseEnCharge.dateEcheance">Date d'échéance</dt>
               <dd class="pec-defs--mono">{{ (demande.dateEcheance | formatMediumDatetime) || '—' }}</dd>
+
+              <!-- Facultatives : vides, elles n'apprennent rien et repoussent les pièces plus bas. -->
+              @if (demande.description) {
+                <dt jhiTranslate="peccnssApp.demandePriseEnCharge.description">Description</dt>
+                <dd>{{ demande.description }}</dd>
+              }
+              @if (demande.observation) {
+                <dt jhiTranslate="peccnssApp.demandePriseEnCharge.observation">Observation</dt>
+                <dd>{{ demande.observation }}</dd>
+              }
 
               <!-- Motif d'un retour passé : il n'alerte plus, mais il explique le dossier. -->
               @if (demande.motifRejet && !motifEnCours()) {
@@ -116,7 +125,7 @@
         <section class="pec-panneau">
           <div class="pec-panneau__tete">
             <span class="pec-panneau__titre" jhiTranslate="peccnssApp.demandePriseEnCharge.pieces.titre">Pièces justificatives</span>
-            @if (canSaisir()) {
+            @if (canAjouterPiece()) {
               <button type="button" (click)="ajouterPiece()" class="pec-btn pec-btn--primaire pec-btn--sm" data-cy="ajouterPiece">
                 <fa-icon class="pec-btn__ico" icon="plus" />
                 <span jhiTranslate="peccnssApp.demandePriseEnCharge.pieces.ajouter">Joindre une pièce</span>
@@ -132,6 +141,18 @@
               <p class="pec-muted" data-cy="piecesVerrouillees">
                 Le dossier n'est plus en saisie : vous pouvez joindre une pièce, mais plus modifier ni supprimer celles qui y sont déjà.
               </p>
+            }
+            @if (piecesAttendues().length > 0 && !chargementPieces()) {
+              <!-- Ce que les soins exigent, comparé à ce qui est joint : le contrôle se fait d'un regard. -->
+              <ul class="pec-exigences" aria-label="Pièces exigées par les soins demandés" data-cy="piecesAttendues">
+                @for (attendue of piecesAttendues(); track attendue.nature) {
+                  <li [class.pec-exigences__fournie]="attendue.fournie">
+                    <fa-icon [icon]="attendue.fournie ? 'check' : 'times'" />
+                    <span>{{ attendue.nature }}</span>
+                    <span class="visually-hidden">{{ attendue.fournie ? 'fournie' : 'manquante' }}</span>
+                  </li>
+                }
+              </ul>
             }
             @if (chargementPieces()) {
               <span class="pec-muted">Chargement…</span>
@@ -154,7 +175,14 @@
                     @for (piece of pieces(); track piece.id) {
                       <tr>
                         <td>
-                          <a [routerLink]="['/piece-justificative', piece.id, 'view']">{{ piece.nomFichier }}</a>
+                          <!-- Le nom ouvre le document : c'est ce qu'on vient lire, pas sa fiche. -->
+                          @if (piece.contenuContentType) {
+                            <button type="button" class="pec-lien" (click)="ouvrirPiece(piece)" data-cy="lirePiece">
+                              {{ piece.nomFichier }}
+                            </button>
+                          } @else {
+                            <a [routerLink]="['/piece-justificative', piece.id, 'view']">{{ piece.nomFichier }}</a>
+                          }
                         </td>
                         <td>{{ piece.naturePiece || 'Non classée' }}</td>
                         <td class="pec-tbl__num">{{ (piece.dateAjout | formatMediumDatetime) || '—' }}</td>
@@ -183,11 +211,13 @@
                                 au-delà, elle a servi de base à une décision. Le serveur le refuse
                                 déjà — l'écran retire l'entrée plutôt que de la laisser échouer.
                               -->
-                              @if (canSaisir() && piecesModifiables()) {
+                              @if (canModifierPiece() && piecesModifiables()) {
                                 <a ngbDropdownItem [routerLink]="['/piece-justificative', piece.id, 'edit']" data-cy="modifierPiece">
                                   <fa-icon icon="pencil-alt" class="me-1" />
                                   <span jhiTranslate="entity.action.edit">Modifier</span>
                                 </a>
+                              }
+                              @if (canSupprimerPiece() && piecesModifiables()) {
                                 <button ngbDropdownItem type="button" (click)="supprimerPiece(piece)" data-cy="supprimerPiece">
                                   <fa-icon icon="times" class="me-1" />
                                   <span jhiTranslate="entity.action.delete">Supprimer</span>
@@ -205,7 +235,22 @@
           </div>
         </section>
 
-        <div class="pec-dossier__actions">
+        @if (elementsManquants().length > 0) {
+          <div class="pec-alerte pec-alerte--danger" role="alert" data-cy="dossierIncomplet">
+            <fa-icon class="pec-alerte__ico" icon="triangle-exclamation" />
+            <div class="pec-alerte__corps">
+              <span class="pec-alerte__titre">Dossier incomplet : il n'a pas été transmis</span>
+              <span class="pec-alerte__txt">Ajoutez ces éléments, puis soumettez-le à nouveau :</span>
+              <ul class="pec-alerte__txt mb-0">
+                @for (element of elementsManquants(); track element) {
+                  <li>{{ element }}</li>
+                }
+              </ul>
+            </div>
+          </div>
+        }
+
+        <div class="pec-dossier__actions pec-dossier__actions--collantes">
           @if (canSoumettre()) {
             <button
               type="button"
@@ -317,7 +362,7 @@
           }
 
           @if (canSupprimer()) {
-            <button type="button" (click)="supprimer()" class="pec-btn pec-btn--danger" data-cy="entityDeleteButton">
+            <button type="button" (click)="supprimer()" class="pec-btn pec-btn--discret text-danger" data-cy="entityDeleteButton">
               <fa-icon class="pec-btn__ico" icon="times" />
               <span jhiTranslate="entity.action.delete">Delete</span>
             </button>
@@ -349,7 +394,6 @@
                 }
                 <span class="pec-assure__id">
                   <span class="pec-assure__nom">{{ assure.nom }}</span>
-                  <span class="pec-assure__mat">{{ assure.matricule }}</span>
                   <span class="pec-assure__meta pec-muted">{{ assure.nature }}</span>
                 </span>
               </div>
@@ -358,21 +402,26 @@
               <dt jhiTranslate="peccnssApp.demandePriseEnCharge.agent">Agent</dt>
               <dd>
                 @if (demande.agent) {
-                  <a [routerLink]="voitBeneficiaires() ? ['/agent', demande.agent.id, 'view'] : null">{{ demande.agent.matricule }}</a>
+                  <a [routerLink]="voitBeneficiaires() ? ['/agent', demande.agent.id, 'view'] : null">{{ nomAgent(demande) }}</a>
+                  @if (agentNomme(demande)) {
+                    <div class="pec-num pec-muted">{{ demande.agent.matricule }}</div>
+                  }
                 } @else {
                   <span class="pec-muted">—</span>
                 }
               </dd>
-              <dt jhiTranslate="peccnssApp.demandePriseEnCharge.ayantDroit">Ayant Droit</dt>
-              <dd>
-                @if (demande.ayantDroit) {
-                  <a [routerLink]="voitBeneficiaires() ? ['/ayant-droit', demande.ayantDroit.id, 'view'] : null">{{
-                    demande.ayantDroit.nom
-                  }}</a>
-                } @else {
-                  <span class="pec-muted">—</span>
-                }
-              </dd>
+              @if (demande.typeBeneficiaire === 'AYANT_DROIT') {
+                <dt jhiTranslate="peccnssApp.demandePriseEnCharge.ayantDroit">Ayant droit</dt>
+                <dd>
+                  @if (demande.ayantDroit) {
+                    <a [routerLink]="voitBeneficiaires() ? ['/ayant-droit', demande.ayantDroit.id, 'view'] : null">{{
+                      nomBeneficiaire(demande)
+                    }}</a>
+                  } @else {
+                    <span class="pec-muted">À renseigner</span>
+                  }
+                </dd>
+              }
             </dl>
           </div>
         </section>
@@ -383,13 +432,13 @@
           </div>
           <div class="pec-panneau__corps">
             <dl class="pec-defs">
-              <dt jhiTranslate="peccnssApp.demandePriseEnCharge.gestionnaireCreateur">Gestionnaire Createur</dt>
+              <dt>Créée par</dt>
               <dd>{{ demande.gestionnaireCreateur?.login || '—' }}</dd>
-              <dt jhiTranslate="peccnssApp.demandePriseEnCharge.assigneA">Assigne A</dt>
+              <dt>Assignée à</dt>
               <dd>{{ demande.assigneA?.login || '—' }}</dd>
-              <dt jhiTranslate="peccnssApp.demandePriseEnCharge.dateCreation">Date Creation</dt>
+              <dt>Créée le</dt>
               <dd class="pec-defs--mono">{{ (demande.dateCreation | formatMediumDatetime) || '—' }}</dd>
-              <dt jhiTranslate="peccnssApp.demandePriseEnCharge.dateModification">Date Modification</dt>
+              <dt>Modifiée le</dt>
               <dd class="pec-defs--mono">{{ (demande.dateModification | formatMediumDatetime) || '—' }}</dd>
             </dl>
           </div>
@@ -403,12 +452,14 @@
             <ul class="pec-journal">
               @for (entree of historique(); track entree.id) {
                 <li class="pec-journal__entree">
-                  <span class="pec-journal__action">{{ entree.action }}</span>
+                  <span class="pec-journal__action">{{ libelleAction(entree.action) }}</span>
                   <span class="pec-journal__meta"
                     >{{ entree.dateAction | formatMediumDatetime }} · {{ entree.utilisateur?.login || '—' }}</span
                   >
                   @if (entree.statutPrecedent || entree.statutNouveau) {
-                    <span class="pec-journal__meta">{{ entree.statutPrecedent || '—' }} → {{ entree.statutNouveau || '—' }}</span>
+                    <span class="pec-journal__meta"
+                      >{{ libelleStatut(entree.statutPrecedent) }} → {{ libelleStatut(entree.statutNouveau) }}</span
+                    >
                   }
                   @if (entree.description) {
                     <span class="pec-journal__desc">{{ entree.description }}</span>

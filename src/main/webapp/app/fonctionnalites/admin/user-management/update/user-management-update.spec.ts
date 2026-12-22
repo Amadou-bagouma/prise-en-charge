@@ -3,9 +3,11 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
 
+import { FaIconLibrary } from '@fortawesome/angular-fontawesome';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Subject, from, of } from 'rxjs';
 
+import { fontAwesomeIcons } from 'app/config/font-awesome-icons';
 import { ConfirmService } from 'app/shared/confirm';
 
 import { UserManagementService } from '../service/user-management.service';
@@ -155,6 +157,37 @@ describe('UserManagement Management Update Component', () => {
       // THEN
       expect(comp.estAdministrateur()).toEqual(true);
       expect(comp.regionManquante()).toEqual(false);
+    });
+  });
+
+  describe('enregistrer', () => {
+    beforeEach(() => {
+      TestBed.inject(FaIconLibrary).addIcons(...fontAwesomeIcons);
+      vi.spyOn(userManagementService, 'create').mockReturnValue(new Subject<IUserManagement>());
+      activatedRoute.data = of({ userManagement: null });
+      fixture.detectChanges();
+    });
+
+    it('révèle les erreurs sans rien envoyer quand la saisie est incomplète', () => {
+      comp.enregistrer();
+      fixture.detectChanges();
+
+      const page = fixture.nativeElement as HTMLElement;
+      expect(userManagementService.create).not.toHaveBeenCalled();
+      expect(page.querySelector('[data-cy="saisieIncomplete"]')).not.toBeNull();
+      for (const champ of ['login', 'profil', 'region']) {
+        expect(page.querySelector(`#erreur_${champ}`)).not.toBeNull();
+        expect(page.querySelector(`#field_${champ}`)?.getAttribute('aria-describedby')).toContain(`erreur_${champ}`);
+      }
+    });
+
+    it('enregistre quand les champs obligatoires sont remplis', () => {
+      comp.editForm.patchValue({ login: 'compte.test', profil: { id: 1, nom: 'Test' }, region: { id: 1, nom: 'Région A' } });
+
+      comp.enregistrer();
+
+      expect(userManagementService.create).toHaveBeenCalled();
+      expect(comp.saisieIncomplete()).toBe(false);
     });
   });
 });

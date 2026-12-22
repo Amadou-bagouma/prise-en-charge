@@ -3,13 +3,21 @@ package com.mycompany.myapp.security.jwt;
 import static com.mycompany.myapp.security.AuthoritiesConstants.ADMIN;
 import static com.mycompany.myapp.security.SecurityUtils.AUTHORITIES_CLAIM;
 import static com.mycompany.myapp.security.SecurityUtils.JWT_ALGORITHM;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import com.mycompany.myapp.domain.Authority;
+import com.mycompany.myapp.domain.User;
+import com.mycompany.myapp.repository.UserRepository;
+import com.mycompany.myapp.service.JournalAuditService;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.nimbusds.jose.util.Base64;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import javax.crypto.Mac;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
@@ -28,6 +36,28 @@ public class JwtAuthenticationTestUtils {
     @Bean
     private MeterRegistry meterRegistry() {
         return new SimpleMeterRegistry();
+    }
+
+    /**
+     * Le compte designe par les jetons de test : les droits se lisent sur lui, et ce contexte reduit n'a pas de base.
+     */
+    @Bean
+    UserRepository userRepository() {
+        User compte = new User();
+        compte.setLogin("anonymous");
+        compte.setActivated(true);
+        Authority droit = new Authority();
+        droit.setName(ADMIN);
+        compte.setAuthorities(Set.of(droit));
+        UserRepository comptes = mock(UserRepository.class);
+        when(comptes.findOneWithAuthoritiesByLogin("anonymous")).thenReturn(Optional.of(compte));
+        return comptes;
+    }
+
+    /** Exige par la configuration de securite ; rien ne s'y ecrit pendant ces tests. */
+    @Bean
+    JournalAuditService journalAuditService() {
+        return mock(JournalAuditService.class);
     }
 
     public static String createValidToken(String jwtKey) {

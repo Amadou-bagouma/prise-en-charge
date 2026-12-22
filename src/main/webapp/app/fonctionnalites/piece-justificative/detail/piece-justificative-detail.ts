@@ -4,11 +4,14 @@ import { RouterLink } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap/modal';
 
+import { AccountService } from 'app/core/auth';
 import { Alert, AlertError } from 'app/shared/alert';
 import { FormatMediumDatetimePipe } from 'app/shared/date';
 import { VisionneuseDocument, blobDepuisBase64 } from 'app/shared/document/visionneuse-document';
+import { Action } from 'app/shared/jhipster/actions.constants';
+import { Authority } from 'app/shared/jhipster/constants';
 import { TranslateDirective } from 'app/shared/language';
-import { IPieceJustificative } from '../piece-justificative.model';
+import { IPieceJustificative, pieceModifiable } from '../piece-justificative.model';
 import { PieceJustificativeService } from '../service/piece-justificative.service';
 
 @Component({
@@ -21,6 +24,23 @@ export class PieceJustificativeDetail {
 
   /** Une pièce déposée avant que les fichiers existent n'a rien à montrer. */
   readonly aUnDocument = computed(() => !!this.pieceJustificative()?.contenuContentType);
+
+  /** « PDF » se comprend, « application/pdf » s'adresse à une machine. */
+  readonly typeLisible = computed(() => {
+    const type = this.pieceJustificative()?.contenuContentType ?? '';
+    if (type === 'application/pdf') {
+      return 'PDF';
+    }
+    if (type.startsWith('image/')) {
+      return `Image ${type.slice(6).toUpperCase()}`;
+    }
+    return type.includes('word') ? 'Document Word' : type;
+  });
+
+  readonly peutModifier = computed(() => {
+    const piece = this.pieceJustificative();
+    return !!piece && pieceModifiable(piece) && this.accountService.hasAnyAuthority([Action.PIECE_MODIFIER, Authority.ADMIN]);
+  });
 
   /** La taille en clair : « 2,4 Mo » se lit, « 2517294 » non. */
   readonly tailleLisible = computed(() => {
@@ -38,6 +58,7 @@ export class PieceJustificativeDetail {
   });
 
   protected readonly modalService = inject(NgbModal);
+  protected readonly accountService = inject(AccountService);
   protected readonly pieceJustificativeService = inject(PieceJustificativeService);
 
   /**

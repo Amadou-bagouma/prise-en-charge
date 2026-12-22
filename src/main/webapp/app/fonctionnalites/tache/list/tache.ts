@@ -1,4 +1,4 @@
-import { HttpHeaders } from '@angular/common/http';
+import { HttpHeaders, HttpResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Data, ParamMap, Router, RouterLink } from '@angular/router';
@@ -7,7 +7,7 @@ import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { NgbDropdown, NgbDropdownItem, NgbDropdownMenu, NgbDropdownToggle } from '@ng-bootstrap/ng-bootstrap/dropdown';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap/modal';
 import { NgbPagination } from '@ng-bootstrap/ng-bootstrap/pagination';
-import { combineLatest, filter, map, tap } from 'rxjs';
+import { Observable, combineLatest, filter, map, tap } from 'rxjs';
 
 import { DEFAULT_SORT_DATA, ITEMS_PER_PAGE, ITEM_DELETED_EVENT, PAGE_HEADER, SORT, TOTAL_COUNT_RESPONSE_HEADER } from 'app/config';
 import { Alert, AlertError } from 'app/shared/alert';
@@ -22,12 +22,13 @@ import { TacheDeleteDialog } from '../delete/tache-delete-dialog';
 import { TacheService } from '../service/tache.service';
 import { ITache } from '../tache.model';
 import { Action } from 'app/shared/jhipster/actions.constants';
-import { TableauExportService } from 'app/shared/export/tableau-export.service';
+import { ExportTableau } from 'app/shared/export/export-tableau';
 
 @Component({
   selector: 'jhi-tache',
   templateUrl: './tache.html',
   imports: [
+    ExportTableau,
     RouterLink,
     FontAwesomeModule,
     AlertError,
@@ -48,7 +49,6 @@ import { TableauExportService } from 'app/shared/export/tableau-export.service';
 export class Tache {
   protected readonly Authority = Authority;
   protected readonly accountService = inject(AccountService);
-  protected readonly tableauExport = inject(TableauExportService);
   readonly peutExporter = computed(() => this.accountService.hasAnyAuthority([Action.TACHE_CONSULTER, Authority.ADMIN]));
 
   readonly canManageTaches = computed(() => this.accountService.hasAnyAuthority([Authority.ADMIN]));
@@ -86,6 +86,9 @@ export class Tache {
   protected readonly sortService = inject(SortService);
   protected readonly filterOptions = toSignal(this.filters.filterChanges);
   protected modalService = inject(NgbModal);
+
+  /** Les lignes d'une page d'export, avec les mêmes critères que la liste. */
+  readonly chargerPourExport = (criteres: Record<string, unknown>): Observable<HttpResponse<ITache[]>> => this.tacheService.query(criteres);
 
   constructor() {
     effect(() => {
@@ -133,14 +136,6 @@ export class Tache {
 
   load(): void {
     this.queryBackend();
-  }
-
-  exporterExcel(): void {
-    this.tableauExport.exporterExcel(document.querySelector('#entities table'), 'Suivi des tâches — page affichée');
-  }
-
-  exporterPdf(): void {
-    this.tableauExport.imprimerPdf(document.querySelector('#entities table'), 'Suivi des tâches — page affichée');
   }
 
   navigateToWithComponentValues(event: SortState): void {

@@ -34,6 +34,7 @@ type PieceJustificativeFormGroupContent = {
   id: FormControl<PieceJustificativeFormRawValue['id'] | NewPieceJustificative['id']>;
   nomFichier: FormControl<PieceJustificativeFormRawValue['nomFichier']>;
   cheminFichier: FormControl<PieceJustificativeFormRawValue['cheminFichier']>;
+  naturePiece: FormControl<PieceJustificativeFormRawValue['naturePiece']>;
   dateAjout: FormControl<PieceJustificativeFormRawValue['dateAjout']>;
   demande: FormControl<PieceJustificativeFormRawValue['demande']>;
 };
@@ -59,9 +60,9 @@ export class PieceJustificativeFormService {
       nomFichier: new FormControl(pieceJustificativeRawValue.nomFichier, {
         validators: [Validators.required],
       }),
-      cheminFichier: new FormControl(pieceJustificativeRawValue.cheminFichier, {
-        validators: [Validators.required],
-      }),
+      // Référence de classement papier : facultative, conservée telle quelle, jamais le fichier déposé.
+      cheminFichier: new FormControl(pieceJustificativeRawValue.cheminFichier),
+      naturePiece: new FormControl(pieceJustificativeRawValue.naturePiece),
       dateAjout: new FormControl(pieceJustificativeRawValue.dateAjout, {
         validators: [Validators.required],
       }),

@@ -1,53 +1,88 @@
-<div class="d-flex justify-content-center">
-  <div class="col-12 col-xl-5">
-    <form name="editForm" novalidate (ngSubmit)="save()" [formGroup]="editForm" class="jhi-form-panel">
-      <h2 id="jhi-authority-heading" data-cy="AuthorityCreateUpdateHeading" jhiTranslate="peccnssApp.adminAuthority.home.createOrEditLabel">
-        Create or edit a Authority
-      </h2>
+<div class="pec-root pec-ecran">
+  <div class="pec-titre-ecran">
+    <h1
+      id="jhi-authority-heading"
+      data-cy="AuthorityCreateUpdateHeading"
+      [jhiTranslate]="authority === null ? 'peccnssApp.adminAuthority.home.createOrEditLabel' : 'peccnssApp.adminAuthority.home.editLabel'"
+    >
+      Habilitation
+    </h1>
+  </div>
 
-      <jhi-alert-error />
+  <form
+    name="editForm"
+    novalidate
+    (ngSubmit)="enregistrer()"
+    [formGroup]="editForm"
+    class="pec-form"
+    aria-labelledby="jhi-authority-heading"
+  >
+    <jhi-alert-error />
 
-      @let nameRef = editForm.get('name')!;
-      <div class="jhi-field">
-        <label class="form-label" for="field_name" jhiTranslate="peccnssApp.adminAuthority.name">Name</label>
-        <input
-          type="text"
-          class="form-control"
-          name="name"
-          id="field_name"
-          data-cy="name"
-          formControlName="name"
-          [readonly]="editForm.get('name')!.disabled"
-        />
-        @if (nameRef.invalid && (nameRef.dirty || nameRef.touched)) {
-          <div>
-            @if (nameRef.errors?.required) {
-              <small class="form-text text-danger" jhiTranslate="entity.validation.required">This field is required.</small>
-            }
-            @if (nameRef.errors?.maxlength) {
-              <small class="form-text text-danger" jhiTranslate="entity.validation.maxlength" [translateValues]="{ max: '50' }"
-                >This field cannot be longer than 50 characters.</small
-              >
+    @if (saisieIncomplete() && editForm.invalid) {
+      <div class="pec-alerte pec-alerte--danger" role="alert" data-cy="saisieIncomplete">
+        <fa-icon class="pec-alerte__ico" icon="triangle-exclamation" />
+        <div class="pec-alerte__corps">
+          <span class="pec-alerte__titre" jhiTranslate="entity.saisie.incompleteTitre">L’enregistrement n’est pas possible</span>
+          <span class="pec-alerte__txt" jhiTranslate="entity.saisie.incompleteTexte"
+            >Complétez ou corrigez les champs signalés ci-dessous.</span
+          >
+        </div>
+      </div>
+    }
+
+    <section class="pec-panneau" aria-labelledby="section-fiche">
+      <div class="pec-panneau__tete"><h2 class="pec-panneau__titre mb-0" id="section-fiche">Identification</h2></div>
+      <div class="pec-panneau__corps">
+        <div class="pec-form__grille">
+          @let nameRef = editForm.controls.name;
+          @let nameEnErreur = nameRef.invalid && (nameRef.dirty || nameRef.touched);
+          <div class="pec-champ pec-champ--mono pec-form__pleine" [class.pec-champ--erreur]="nameEnErreur">
+            <label class="pec-champ__lib" for="field_name"
+              ><span jhiTranslate="peccnssApp.adminAuthority.name">Nom</span>
+              <span class="pec-champ__req" aria-hidden="true">*</span></label
+            >
+            <input
+              type="text"
+              class="pec-champ__ctrl"
+              name="name"
+              id="field_name"
+              data-cy="name"
+              formControlName="name"
+              [attr.aria-invalid]="nameEnErreur ? 'true' : null"
+              [attr.aria-describedby]="nameEnErreur ? 'erreur_name' : null"
+              aria-required="true"
+              [readonly]="editForm.controls.name.disabled"
+            />
+            @if (nameEnErreur) {
+              <span class="pec-champ__err" id="erreur_name" data-cy="erreur-name">
+                @if (nameRef.errors?.required) {
+                  <span jhiTranslate="entity.validation.required">Ce champ est obligatoire.</span>
+                }
+                @if (nameRef.errors?.maxlength) {
+                  <span jhiTranslate="entity.validation.maxlength" [translateValues]="{ max: '50' }">Longueur incorrecte (max 50).</span>
+                }
+              </span>
             }
           </div>
-        }
+        </div>
       </div>
+    </section>
 
-      <div class="jhi-form-actions">
-        <button type="button" id="cancel-save" data-cy="entityCreateCancelButton" class="btn btn-secondary" (click)="previousState()">
-          <fa-icon icon="ban" />&nbsp;<span jhiTranslate="entity.action.cancel">Cancel</span>
-        </button>
+    <div class="pec-form__actions">
+      <button
+        type="button"
+        id="cancel-save"
+        data-cy="entityCreateCancelButton"
+        class="pec-btn pec-btn--secondaire"
+        (click)="previousState()"
+      >
+        <fa-icon class="pec-btn__ico" icon="ban" /><span jhiTranslate="entity.action.cancel">Annuler</span>
+      </button>
 
-        <button
-          type="submit"
-          id="save-entity"
-          data-cy="entityCreateSaveButton"
-          [disabled]="editForm.invalid || isSaving()"
-          class="btn btn-accent"
-        >
-          <fa-icon icon="save" />&nbsp;<span jhiTranslate="entity.action.save">Save</span>
-        </button>
-      </div>
-    </form>
-  </div>
+      <button type="submit" id="save-entity" data-cy="entityCreateSaveButton" [disabled]="isSaving()" class="pec-btn pec-btn--primaire">
+        <fa-icon class="pec-btn__ico" icon="save" /><span jhiTranslate="entity.action.save">Sauvegarder</span>
+      </button>
+    </div>
+  </form>
 </div>

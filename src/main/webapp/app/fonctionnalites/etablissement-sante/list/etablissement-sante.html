@@ -148,7 +148,11 @@
           } @empty {
             <tr>
               <td colspan="7" class="pec-tbl__vide">
-                <span jhiTranslate="peccnssApp.etablissementSante.home.notFound">Aucun établissement de santé</span>
+                @if (isLoading()) {
+                  Chargement…
+                } @else {
+                  <span jhiTranslate="peccnssApp.etablissementSante.home.notFound">Aucun établissement de santé</span>
+                }
               </td>
             </tr>
           }

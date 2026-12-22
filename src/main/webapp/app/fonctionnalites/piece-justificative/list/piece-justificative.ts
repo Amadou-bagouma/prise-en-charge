@@ -17,7 +17,7 @@ import { TranslateDirective } from 'app/shared/language';
 import { ItemCount } from 'app/shared/pagination';
 import { SortByDirective, SortDirective, SortService, type SortState, sortStateSignal } from 'app/shared/sort';
 import { PieceJustificativeDeleteDialog } from '../delete/piece-justificative-delete-dialog';
-import { IPieceJustificative } from '../piece-justificative.model';
+import { IPieceJustificative, pieceModifiable } from '../piece-justificative.model';
 import { PieceJustificativeService } from '../service/piece-justificative.service';
 
 @Component({
@@ -43,6 +43,8 @@ import { PieceJustificativeService } from '../service/piece-justificative.servic
 })
 export class PieceJustificative {
   readonly pieceJustificatives = signal<IPieceJustificative[]>([]);
+
+  readonly modifiable = pieceModifiable;
 
   sortState = sortStateSignal({});
 

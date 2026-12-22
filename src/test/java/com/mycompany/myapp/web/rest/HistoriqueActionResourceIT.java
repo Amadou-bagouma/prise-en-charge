@@ -1,7 +1,5 @@
 package com.mycompany.myapp.web.rest;
 
-import static com.mycompany.myapp.domain.HistoriqueActionAsserts.*;
-import static com.mycompany.myapp.web.rest.TestUtil.createUpdateProxyForBean;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
 import static org.mockito.Mockito.*;
@@ -14,8 +12,8 @@ import com.mycompany.myapp.domain.HistoriqueAction;
 import com.mycompany.myapp.domain.User;
 import com.mycompany.myapp.repository.HistoriqueActionRepository;
 import com.mycompany.myapp.repository.UserRepository;
+import com.mycompany.myapp.security.AuthoritiesConstants;
 import com.mycompany.myapp.service.HistoriqueActionService;
-import com.mycompany.myapp.service.dto.HistoriqueActionDTO;
 import com.mycompany.myapp.service.mapper.HistoriqueActionMapper;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
@@ -159,82 +157,6 @@ class HistoriqueActionResourceIT {
             historiqueActionRepository.delete(insertedHistoriqueAction);
             insertedHistoriqueAction = null;
         }
-    }
-
-    @Test
-    @Transactional
-    void createHistoriqueAction() throws Exception {
-        long databaseSizeBeforeCreate = getRepositoryCount();
-        // Create the HistoriqueAction
-        HistoriqueActionDTO historiqueActionDTO = historiqueActionMapper.toDto(historiqueAction);
-        var returnedHistoriqueActionDTO = om.readValue(
-            restHistoriqueActionMockMvc
-                .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(historiqueActionDTO)))
-                .andExpect(status().isCreated())
-                .andReturn()
-                .getResponse()
-                .getContentAsString(),
-            HistoriqueActionDTO.class
-        );
-
-        // Validate the HistoriqueAction in the database
-        assertIncrementedRepositoryCount(databaseSizeBeforeCreate);
-        var returnedHistoriqueAction = historiqueActionMapper.toEntity(returnedHistoriqueActionDTO);
-        assertHistoriqueActionUpdatableFieldsEquals(returnedHistoriqueAction, getPersistedHistoriqueAction(returnedHistoriqueAction));
-
-        insertedHistoriqueAction = returnedHistoriqueAction;
-    }
-
-    @Test
-    @Transactional
-    void createHistoriqueActionWithExistingId() throws Exception {
-        // Create the HistoriqueAction with an existing ID
-        historiqueAction.setId(1L);
-        HistoriqueActionDTO historiqueActionDTO = historiqueActionMapper.toDto(historiqueAction);
-
-        long databaseSizeBeforeCreate = getRepositoryCount();
-
-        // An entity with an existing ID cannot be created, so this API call must fail
-        restHistoriqueActionMockMvc
-            .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(historiqueActionDTO)))
-            .andExpect(status().isBadRequest());
-
-        // Validate the HistoriqueAction in the database
-        assertSameRepositoryCount(databaseSizeBeforeCreate);
-    }
-
-    @Test
-    @Transactional
-    void checkActionIsRequired() throws Exception {
-        long databaseSizeBeforeTest = getRepositoryCount();
-        // set the field null
-        historiqueAction.setAction(null);
-
-        // Create the HistoriqueAction, which fails.
-        HistoriqueActionDTO historiqueActionDTO = historiqueActionMapper.toDto(historiqueAction);
-
-        restHistoriqueActionMockMvc
-            .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(historiqueActionDTO)))
-            .andExpect(status().isBadRequest());
-
-        assertSameRepositoryCount(databaseSizeBeforeTest);
-    }
-
-    @Test
-    @Transactional
-    void checkDateActionIsRequired() throws Exception {
-        long databaseSizeBeforeTest = getRepositoryCount();
-        // set the field null
-        historiqueAction.setDateAction(null);
-
-        // Create the HistoriqueAction, which fails.
-        HistoriqueActionDTO historiqueActionDTO = historiqueActionMapper.toDto(historiqueAction);
-
-        restHistoriqueActionMockMvc
-            .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(historiqueActionDTO)))
-            .andExpect(status().isBadRequest());
-
-        assertSameRepositoryCount(databaseSizeBeforeTest);
     }
 
     @Test
@@ -538,265 +460,35 @@ class HistoriqueActionResourceIT {
         restHistoriqueActionMockMvc.perform(get(ENTITY_API_URL_ID, Long.MAX_VALUE)).andExpect(status().isNotFound());
     }
 
+    /** L'historique est une trace : meme un administrateur ne peut ni l'ecrire, ni la corriger, ni l'effacer. */
     @Test
     @Transactional
-    void putExistingHistoriqueAction() throws Exception {
-        // Initialize the database
+    @WithMockUser(authorities = AuthoritiesConstants.ADMIN)
+    void historiqueActionIsReadOnly() throws Exception {
         insertedHistoriqueAction = historiqueActionRepository.saveAndFlush(historiqueAction);
-
-        long databaseSizeBeforeUpdate = getRepositoryCount();
-
-        // Update the historiqueAction
-        HistoriqueAction updatedHistoriqueAction = historiqueActionRepository.findById(historiqueAction.getId()).orElseThrow();
-        // Disconnect from session so that the updates on updatedHistoriqueAction are not directly saved in db
-        em.detach(updatedHistoriqueAction);
-        updatedHistoriqueAction.action(UPDATED_ACTION).description(UPDATED_DESCRIPTION).dateAction(UPDATED_DATE_ACTION);
-        HistoriqueActionDTO historiqueActionDTO = historiqueActionMapper.toDto(updatedHistoriqueAction);
+        long databaseSizeBefore = getRepositoryCount();
+        byte[] corps = om.writeValueAsBytes(historiqueActionMapper.toDto(historiqueAction));
+        Long id = historiqueAction.getId();
 
         restHistoriqueActionMockMvc
-            .perform(
-                put(ENTITY_API_URL_ID, historiqueActionDTO.getId())
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(om.writeValueAsBytes(historiqueActionDTO))
-            )
-            .andExpect(status().isOk());
-
-        // Validate the HistoriqueAction in the database
-        assertSameRepositoryCount(databaseSizeBeforeUpdate);
-        assertPersistedHistoriqueActionToMatchAllProperties(updatedHistoriqueAction);
-    }
-
-    @Test
-    @Transactional
-    void putNonExistingHistoriqueAction() throws Exception {
-        long databaseSizeBeforeUpdate = getRepositoryCount();
-        historiqueAction.setId(longCount.incrementAndGet());
-
-        // Create the HistoriqueAction
-        HistoriqueActionDTO historiqueActionDTO = historiqueActionMapper.toDto(historiqueAction);
-
-        // If the entity doesn't have an ID, it will throw BadRequestAlertException
-        restHistoriqueActionMockMvc
-            .perform(
-                put(ENTITY_API_URL_ID, historiqueActionDTO.getId())
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(om.writeValueAsBytes(historiqueActionDTO))
-            )
-            .andExpect(status().isBadRequest());
-
-        // Validate the HistoriqueAction in the database
-        assertSameRepositoryCount(databaseSizeBeforeUpdate);
-    }
-
-    @Test
-    @Transactional
-    void putWithIdMismatchHistoriqueAction() throws Exception {
-        long databaseSizeBeforeUpdate = getRepositoryCount();
-        historiqueAction.setId(longCount.incrementAndGet());
-
-        // Create the HistoriqueAction
-        HistoriqueActionDTO historiqueActionDTO = historiqueActionMapper.toDto(historiqueAction);
-
-        // If url ID doesn't match entity ID, it will throw BadRequestAlertException
-        restHistoriqueActionMockMvc
-            .perform(
-                put(ENTITY_API_URL_ID, longCount.incrementAndGet())
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(om.writeValueAsBytes(historiqueActionDTO))
-            )
-            .andExpect(status().isBadRequest());
-
-        // Validate the HistoriqueAction in the database
-        assertSameRepositoryCount(databaseSizeBeforeUpdate);
-    }
-
-    @Test
-    @Transactional
-    void putWithMissingIdPathParamHistoriqueAction() throws Exception {
-        long databaseSizeBeforeUpdate = getRepositoryCount();
-        historiqueAction.setId(longCount.incrementAndGet());
-
-        // Create the HistoriqueAction
-        HistoriqueActionDTO historiqueActionDTO = historiqueActionMapper.toDto(historiqueAction);
-
-        // If url ID doesn't match entity ID, it will throw BadRequestAlertException
-        restHistoriqueActionMockMvc
-            .perform(put(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(historiqueActionDTO)))
+            .perform(post(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(corps))
             .andExpect(status().isMethodNotAllowed());
-
-        // Validate the HistoriqueAction in the database
-        assertSameRepositoryCount(databaseSizeBeforeUpdate);
-    }
-
-    @Test
-    @Transactional
-    void partialUpdateHistoriqueActionWithPatch() throws Exception {
-        // Initialize the database
-        insertedHistoriqueAction = historiqueActionRepository.saveAndFlush(historiqueAction);
-
-        long databaseSizeBeforeUpdate = getRepositoryCount();
-
-        // Update the historiqueAction using partial update
-        HistoriqueAction partialUpdatedHistoriqueAction = new HistoriqueAction();
-        partialUpdatedHistoriqueAction.setId(historiqueAction.getId());
-
-        partialUpdatedHistoriqueAction.action(UPDATED_ACTION).dateAction(UPDATED_DATE_ACTION);
-
         restHistoriqueActionMockMvc
-            .perform(
-                patch(ENTITY_API_URL_ID, partialUpdatedHistoriqueAction.getId())
-                    .contentType("application/merge-patch+json")
-                    .content(om.writeValueAsBytes(partialUpdatedHistoriqueAction))
-            )
-            .andExpect(status().isOk());
-
-        // Validate the HistoriqueAction in the database
-
-        assertSameRepositoryCount(databaseSizeBeforeUpdate);
-        assertHistoriqueActionUpdatableFieldsEquals(
-            createUpdateProxyForBean(partialUpdatedHistoriqueAction, historiqueAction),
-            getPersistedHistoriqueAction(historiqueAction)
-        );
-    }
-
-    @Test
-    @Transactional
-    void fullUpdateHistoriqueActionWithPatch() throws Exception {
-        // Initialize the database
-        insertedHistoriqueAction = historiqueActionRepository.saveAndFlush(historiqueAction);
-
-        long databaseSizeBeforeUpdate = getRepositoryCount();
-
-        // Update the historiqueAction using partial update
-        HistoriqueAction partialUpdatedHistoriqueAction = new HistoriqueAction();
-        partialUpdatedHistoriqueAction.setId(historiqueAction.getId());
-
-        partialUpdatedHistoriqueAction.action(UPDATED_ACTION).description(UPDATED_DESCRIPTION).dateAction(UPDATED_DATE_ACTION);
-
-        restHistoriqueActionMockMvc
-            .perform(
-                patch(ENTITY_API_URL_ID, partialUpdatedHistoriqueAction.getId())
-                    .contentType("application/merge-patch+json")
-                    .content(om.writeValueAsBytes(partialUpdatedHistoriqueAction))
-            )
-            .andExpect(status().isOk());
-
-        // Validate the HistoriqueAction in the database
-
-        assertSameRepositoryCount(databaseSizeBeforeUpdate);
-        assertHistoriqueActionUpdatableFieldsEquals(
-            partialUpdatedHistoriqueAction,
-            getPersistedHistoriqueAction(partialUpdatedHistoriqueAction)
-        );
-    }
-
-    @Test
-    @Transactional
-    void patchNonExistingHistoriqueAction() throws Exception {
-        long databaseSizeBeforeUpdate = getRepositoryCount();
-        historiqueAction.setId(longCount.incrementAndGet());
-
-        // Create the HistoriqueAction
-        HistoriqueActionDTO historiqueActionDTO = historiqueActionMapper.toDto(historiqueAction);
-
-        // If the entity doesn't have an ID, it will throw BadRequestAlertException
-        restHistoriqueActionMockMvc
-            .perform(
-                patch(ENTITY_API_URL_ID, historiqueActionDTO.getId())
-                    .contentType("application/merge-patch+json")
-                    .content(om.writeValueAsBytes(historiqueActionDTO))
-            )
-            .andExpect(status().isBadRequest());
-
-        // Validate the HistoriqueAction in the database
-        assertSameRepositoryCount(databaseSizeBeforeUpdate);
-    }
-
-    @Test
-    @Transactional
-    void patchWithIdMismatchHistoriqueAction() throws Exception {
-        long databaseSizeBeforeUpdate = getRepositoryCount();
-        historiqueAction.setId(longCount.incrementAndGet());
-
-        // Create the HistoriqueAction
-        HistoriqueActionDTO historiqueActionDTO = historiqueActionMapper.toDto(historiqueAction);
-
-        // If url ID doesn't match entity ID, it will throw BadRequestAlertException
-        restHistoriqueActionMockMvc
-            .perform(
-                patch(ENTITY_API_URL_ID, longCount.incrementAndGet())
-                    .contentType("application/merge-patch+json")
-                    .content(om.writeValueAsBytes(historiqueActionDTO))
-            )
-            .andExpect(status().isBadRequest());
-
-        // Validate the HistoriqueAction in the database
-        assertSameRepositoryCount(databaseSizeBeforeUpdate);
-    }
-
-    @Test
-    @Transactional
-    void patchWithMissingIdPathParamHistoriqueAction() throws Exception {
-        long databaseSizeBeforeUpdate = getRepositoryCount();
-        historiqueAction.setId(longCount.incrementAndGet());
-
-        // Create the HistoriqueAction
-        HistoriqueActionDTO historiqueActionDTO = historiqueActionMapper.toDto(historiqueAction);
-
-        // If url ID doesn't match entity ID, it will throw BadRequestAlertException
-        restHistoriqueActionMockMvc
-            .perform(patch(ENTITY_API_URL).contentType("application/merge-patch+json").content(om.writeValueAsBytes(historiqueActionDTO)))
+            .perform(put(ENTITY_API_URL_ID, id).contentType(MediaType.APPLICATION_JSON).content(corps))
             .andExpect(status().isMethodNotAllowed());
-
-        // Validate the HistoriqueAction in the database
-        assertSameRepositoryCount(databaseSizeBeforeUpdate);
-    }
-
-    @Test
-    @Transactional
-    void deleteHistoriqueAction() throws Exception {
-        // Initialize the database
-        insertedHistoriqueAction = historiqueActionRepository.saveAndFlush(historiqueAction);
-
-        long databaseSizeBeforeDelete = getRepositoryCount();
-
-        // Delete the historiqueAction
         restHistoriqueActionMockMvc
-            .perform(delete(ENTITY_API_URL_ID, historiqueAction.getId()).accept(MediaType.APPLICATION_JSON))
-            .andExpect(status().isNoContent());
+            .perform(patch(ENTITY_API_URL_ID, id).contentType("application/merge-patch+json").content(corps))
+            .andExpect(status().isMethodNotAllowed());
+        restHistoriqueActionMockMvc.perform(delete(ENTITY_API_URL_ID, id)).andExpect(status().isMethodNotAllowed());
 
-        // Validate the database contains one less item
-        assertDecrementedRepositoryCount(databaseSizeBeforeDelete);
+        assertSameRepositoryCount(databaseSizeBefore);
     }
 
     protected long getRepositoryCount() {
         return historiqueActionRepository.count();
     }
 
-    protected void assertIncrementedRepositoryCount(long countBefore) {
-        assertThat(countBefore + 1).isEqualTo(getRepositoryCount());
-    }
-
-    protected void assertDecrementedRepositoryCount(long countBefore) {
-        assertThat(countBefore - 1).isEqualTo(getRepositoryCount());
-    }
-
     protected void assertSameRepositoryCount(long countBefore) {
         assertThat(countBefore).isEqualTo(getRepositoryCount());
-    }
-
-    protected HistoriqueAction getPersistedHistoriqueAction(HistoriqueAction historiqueAction) {
-        return historiqueActionRepository.findById(historiqueAction.getId()).orElseThrow();
-    }
-
-    protected void assertPersistedHistoriqueActionToMatchAllProperties(HistoriqueAction expectedHistoriqueAction) {
-        assertHistoriqueActionAllPropertiesEquals(expectedHistoriqueAction, getPersistedHistoriqueAction(expectedHistoriqueAction));
-    }
-
-    protected void assertPersistedHistoriqueActionToMatchUpdatableProperties(HistoriqueAction expectedHistoriqueAction) {
-        assertHistoriqueActionAllUpdatablePropertiesEquals(
-            expectedHistoriqueAction,
-            getPersistedHistoriqueAction(expectedHistoriqueAction)
-        );
     }
 }

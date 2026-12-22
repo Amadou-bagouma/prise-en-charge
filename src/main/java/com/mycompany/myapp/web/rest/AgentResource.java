@@ -91,6 +91,8 @@ public class AgentResource {
     @PreAuthorize("hasAnyAuthority('" + AuthoritiesConstants.VERIFICATEUR_RH + "', '" + AuthoritiesConstants.ADMIN + "')")
     public ResponseEntity<AgentDTO> validerAgent(@PathVariable("id") Long id) {
         LOG.debug("REST request to validate Agent : {}", id);
+        // Valider un dossier est un geste sur ce dossier : il suit le meme perimetre que sa modification.
+        perimetreAgent.exigerDansLaRegion(id);
         AgentDTO misAJour = agentService.valider(id);
         return ResponseEntity.ok()
             .headers(HeaderUtil.createEntityUpdateAlert(applicationName, true, ENTITY_NAME, id.toString()))
@@ -205,7 +207,9 @@ public class AgentResource {
     public ResponseEntity<List<AgentDTO>> getAllAgents(
         AgentCriteria criteria,
         @org.springdoc.core.annotations.ParameterObject Pageable pageable,
-        @RequestParam(required = false) String motCle
+        @RequestParam(required = false) String motCle,
+        // Une liste ne montre pas les photos : les envoyer alourdit chaque page, et plus encore un export.
+        @RequestParam(defaultValue = "false") boolean sansPhoto
     ) {
         LOG.debug("REST request to get Agents by criteria: {}", criteria);
         // Un agent connecte a son espace ne voit que ce qui le concerne : le critere est impose
@@ -218,7 +222,7 @@ public class AgentResource {
         // Hors administration, un compte ne voit que sa region : meme regle, meme moment.
         perimetreAgent.filtreRegion().ifPresent(criteria::setRegionId);
 
-        Page<AgentDTO> page = agentQueryService.findByCriteria(criteria, pageable, motCle);
+        Page<AgentDTO> page = agentQueryService.findByCriteria(criteria, pageable, motCle, sansPhoto);
         HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), page);
         return ResponseEntity.ok().headers(headers).body(page.getContent());
     }

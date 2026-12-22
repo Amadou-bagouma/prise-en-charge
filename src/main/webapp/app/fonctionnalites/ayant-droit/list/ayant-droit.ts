@@ -1,5 +1,5 @@
 import { NgClass } from '@angular/common';
-import { HttpHeaders } from '@angular/common/http';
+import { HttpHeaders, HttpResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Data, ParamMap, Router, RouterLink } from '@angular/router';
@@ -8,7 +8,7 @@ import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { NgbDropdown, NgbDropdownItem, NgbDropdownMenu, NgbDropdownToggle } from '@ng-bootstrap/ng-bootstrap/dropdown';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap/modal';
 import { NgbPagination } from '@ng-bootstrap/ng-bootstrap/pagination';
-import { combineLatest, filter, map, tap } from 'rxjs';
+import { Observable, combineLatest, filter, map, tap } from 'rxjs';
 
 import { DEFAULT_SORT_DATA, ITEMS_PER_PAGE, ITEM_DELETED_EVENT, PAGE_HEADER, SORT, TOTAL_COUNT_RESPONSE_HEADER } from 'app/config';
 import { Alert, AlertError } from 'app/shared/alert';
@@ -26,12 +26,13 @@ import { IAyantDroit } from '../ayant-droit.model';
 import { enSaisie, libelleValidation, tonValidation } from '../validation-rattachement';
 import { AyantDroitDeleteDialog } from '../delete/ayant-droit-delete-dialog';
 import { AyantDroitService } from '../service/ayant-droit.service';
-import { TableauExportService } from 'app/shared/export/tableau-export.service';
+import { ExportTableau } from 'app/shared/export/export-tableau';
 
 @Component({
   selector: 'jhi-ayant-droit',
   templateUrl: './ayant-droit.html',
   imports: [
+    ExportTableau,
     HasAnyAuthorityDirective,
     NgClass,
     RouterLink,
@@ -81,10 +82,13 @@ export class AyantDroit {
   protected readonly filterOptions = toSignal(this.filters.filterChanges);
   protected modalService = inject(NgbModal);
   protected readonly accountService = inject(AccountService);
-  protected readonly tableauExport = inject(TableauExportService);
 
   /** Le contrôle RH prononce la vérification ; les autres la lisent. */
   readonly peutVerifier = computed(() => this.accountService.hasAnyAuthority([Action.AYANT_DROIT_VALIDER, Authority.ADMIN]));
+
+  /** Les lignes d'une page d'export, avec les mêmes critères que la liste. */
+  readonly chargerPourExport = (criteres: Record<string, unknown>): Observable<HttpResponse<IAyantDroit[]>> =>
+    this.ayantDroitService.query(criteres);
 
   constructor() {
     effect(() => {
@@ -164,14 +168,6 @@ export class AyantDroit {
     this.queryBackend();
   }
 
-  exporterExcel(): void {
-    this.tableauExport.exporterExcel(document.querySelector('#entities table'), 'Liste des ayants droit — page affichée');
-  }
-
-  exporterPdf(): void {
-    this.tableauExport.imprimerPdf(document.querySelector('#entities table'), 'Liste des ayants droit — page affichée');
-  }
-
   navigateToWithComponentValues(event: SortState): void {
     this.handleNavigation(this.page(), event, this.filters.filterOptions);
   }
@@ -210,6 +206,7 @@ export class AyantDroit {
       page: pageToLoad - 1,
       size: this.itemsPerPage(),
       eagerload: true,
+      sansPhoto: true,
       sort: this.sortService.buildSortParam(this.sortState()),
     };
     for (const filterOption of this.filters.filterOptions) {

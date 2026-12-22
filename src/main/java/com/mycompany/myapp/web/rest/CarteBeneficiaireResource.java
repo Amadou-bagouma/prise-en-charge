@@ -142,6 +142,7 @@ public class CarteBeneficiaireResource {
     @PreAuthorize("hasAnyAuthority('" + ActionsConstants.CARTE_VALIDER_DRH_1 + "', '" + ActionsConstants.CARTE_VALIDER_DRH_2 + "')")
     public ResponseEntity<CarteBeneficiaireDTO> validerCarteBeneficiaire(@PathVariable("id") Long id) {
         LOG.debug("REST request to validate CarteBeneficiaire : {}", id);
+        perimetreAgent.exigerCarteDansLaRegion(id);
         return ResponseEntity.ok(carteBeneficiaireService.valider(id));
     }
 

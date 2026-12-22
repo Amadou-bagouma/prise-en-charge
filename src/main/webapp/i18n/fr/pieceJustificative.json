@@ -2,20 +2,36 @@
   "peccnssApp": {
     "pieceJustificative": {
       "home": {
-        "title": "PieceJustificatives",
+        "title": "Pièces justificatives",
         "refreshListLabel": "Actualiser la liste",
-        "createLabel": "Créer un nouveau Piece Justificative",
-        "createOrEditLabel": "Créer un Piece Justificative",
-        "notFound": "Aucun Piece Justificative trouvé"
+        "createLabel": "Créer une pièce justificative",
+        "createOrEditLabel": "Ajouter une pièce justificative",
+        "editLabel": "Modifier une pièce justificative",
+        "notFound": "Aucune pièce justificative"
       },
-      "created": "Un nouveau Piece Justificative a été créé avec l'identifiant {{ param }}",
-      "updated": "Le Piece Justificative avec l'identifiant {{ param }} a été mis à jour",
-      "deleted": "Le Piece Justificative avec l'identifiant {{ param }} a été supprimé",
+      "created": "La pièce justificative a été enregistrée.",
+      "updated": "La pièce justificative a été mise à jour.",
+      "deleted": "La pièce justificative a été supprimée.",
       "delete": {
-        "question": "Êtes-vous certain de vouloir supprimer le Piece Justificative {{ id }} ?"
+        "question": "Voulez-vous vraiment supprimer la pièce justificative {{ id }} ? Cette suppression est définitive."
       },
       "detail": {
-        "title": "Piece Justificative"
+        "title": "Pièce justificative"
+      },
+      "saisie": {
+        "fichier": "Fichier",
+        "formats": "Image, PDF ou document Word, 10 Mo au maximum.",
+        "fichierRequis": "Choisissez le fichier à joindre.",
+        "fichierActuel": "Fichier enregistré",
+        "sansFichier": "Aucun fichier n’est enregistré pour cette pièce.",
+        "remplacer": "Il est conservé, sauf si vous en choisissez un autre.",
+        "lecture": "Lecture du fichier…",
+        "refusType": "Ce format n’est pas accepté. Joignez une image, un PDF ou un document Word.",
+        "refusTaille": "Ce fichier dépasse 10 Mo. Réduisez la résolution du scan.",
+        "refusLecture": "Ce fichier est vide ou n’a pas pu être lu.",
+        "naturePiece": "Catégorie de pièce requise",
+        "natureRequise": "Choisissez la catégorie de la pièce.",
+        "demandeFigee": "Une pièce ne peut pas être déplacée vers un autre dossier."
       },
       "id": "ID",
       "nomFichier": "Nom du fichier",

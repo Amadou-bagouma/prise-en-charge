@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, inject, signal } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 
@@ -9,6 +9,7 @@ import { Observable, finalize } from 'rxjs';
 import { TypeGestion } from 'app/fonctionnalites/enumerations/type-gestion.model';
 import { AlertError } from 'app/shared/alert';
 import { ConfirmService } from 'app/shared/confirm';
+import { focaliserPremierChampEnErreur } from 'app/shared/formulaire/champ-en-erreur';
 import { TranslateDirective } from 'app/shared/language';
 import { IGestion } from '../gestion.model';
 import { GestionService } from '../service/gestion.service';
@@ -22,6 +23,10 @@ import { GestionFormGroup, GestionFormService } from './gestion-form.service';
 })
 export class GestionUpdate implements OnInit {
   readonly isSaving = signal(false);
+
+  /** Vrai dès qu'un enregistrement a été tenté sur un formulaire incomplet. */
+  readonly saisieIncomplete = signal(false);
+
   gestion: IGestion | null = null;
   typeGestionValues = Object.keys(TypeGestion);
 
@@ -29,6 +34,7 @@ export class GestionUpdate implements OnInit {
   protected gestionFormService = inject(GestionFormService);
   protected activatedRoute = inject(ActivatedRoute);
   protected readonly confirmService = inject(ConfirmService);
+  protected readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   // eslint-disable-next-line @typescript-eslint/member-ordering
   editForm: GestionFormGroup = this.gestionFormService.createGestionFormGroup();
@@ -44,6 +50,18 @@ export class GestionUpdate implements OnInit {
 
   previousState(): void {
     globalThis.history.back();
+  }
+
+  /** Enregistre, ou montre ce qui manque : un bouton grisé ne dirait pas pourquoi il l'est. */
+  enregistrer(): void {
+    if (this.editForm.invalid) {
+      this.editForm.markAllAsTouched();
+      this.saisieIncomplete.set(true);
+      focaliserPremierChampEnErreur(this.elementRef.nativeElement);
+      return;
+    }
+    this.saisieIncomplete.set(false);
+    this.save();
   }
 
   save(): void {

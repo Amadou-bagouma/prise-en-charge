@@ -1,274 +1,378 @@
-<div class="d-flex justify-content-center">
-  <div class="col-12 col-xl-8">
-    <form name="editForm" novalidate (ngSubmit)="save()" [formGroup]="editForm" class="jhi-form-panel">
-      <h2 id="jhi-user-management-heading" data-cy="UserManagementCreateUpdateHeading" jhiTranslate="userManagement.home.createOrEditLabel">
-        Create or edit a user
-      </h2>
+<div class="pec-root pec-ecran">
+  <div class="pec-titre-ecran">
+    <h1
+      id="jhi-user-management-heading"
+      data-cy="UserManagementCreateUpdateHeading"
+      [jhiTranslate]="!userManagement ? 'userManagement.home.createOrEditLabel' : 'userManagement.home.editLabel'"
+    >
+      Utilisateur
+    </h1>
+  </div>
 
-      <jhi-alert-error />
+  <form
+    name="editForm"
+    novalidate
+    (ngSubmit)="enregistrer()"
+    [formGroup]="editForm"
+    class="pec-form"
+    aria-labelledby="jhi-user-management-heading"
+  >
+    <jhi-alert-error />
 
-      <div class="jhi-form-grid">
-        @let loginRef = editForm.get('login')!;
-        <div class="jhi-field">
-          <label class="form-label" for="field_login" jhiTranslate="userManagement.login">Login</label>
-          <input type="text" class="form-control" name="login" id="field_login" data-cy="login" formControlName="login" />
-          @if (loginRef.invalid && (loginRef.dirty || loginRef.touched)) {
-            <div>
-              @if (loginRef.errors?.required) {
-                <small class="form-text text-danger" jhiTranslate="entity.validation.required">This field is required.</small>
-              }
-              @if (loginRef.errors?.maxlength) {
-                <small class="form-text text-danger" jhiTranslate="entity.validation.maxlength" [translateValues]="{ max: '50' }"
-                  >This field cannot be longer than 50 characters.</small
-                >
-              }
-              @if (loginRef.errors?.pattern) {
-                <small class="form-text text-danger" jhiTranslate="entity.validation.patternLogin"
-                  >This field can only contain letters, digits and e-mail addresses.</small
-                >
-              }
-            </div>
-          }
+    @if (saisieIncomplete() && (editForm.invalid || regionManquante())) {
+      <div class="pec-alerte pec-alerte--danger" role="alert" data-cy="saisieIncomplete">
+        <fa-icon class="pec-alerte__ico" icon="triangle-exclamation" />
+        <div class="pec-alerte__corps">
+          <span class="pec-alerte__titre" jhiTranslate="entity.saisie.incompleteTitre">L’enregistrement n’est pas possible</span>
+          <span class="pec-alerte__txt" jhiTranslate="entity.saisie.incompleteTexte"
+            >Complétez ou corrigez les champs signalés ci-dessous.</span
+          >
         </div>
+      </div>
+    }
 
-        @if (!userManagement) {
-          @let passwordRef = editForm.get('password')!;
-          <div class="jhi-field">
-            <label class="form-label" for="field_password" jhiTranslate="userManagement.password">Initial password</label>
+    <section class="pec-panneau" aria-labelledby="section-compte">
+      <div class="pec-panneau__tete"><h2 class="pec-panneau__titre mb-0" id="section-compte">Compte</h2></div>
+      <div class="pec-panneau__corps">
+        <div class="pec-form__grille">
+          @let loginRef = editForm.controls.login;
+          @let loginEnErreur = loginRef.invalid && (loginRef.dirty || loginRef.touched);
+          <div class="pec-champ" [class.pec-champ--erreur]="loginEnErreur">
+            <label class="pec-champ__lib" for="field_login"
+              ><span jhiTranslate="userManagement.login">Login</span> <span class="pec-champ__req" aria-hidden="true">*</span></label
+            >
             <input
               type="text"
-              class="form-control"
-              name="password"
-              id="field_password"
-              data-cy="password"
-              formControlName="password"
-              autocomplete="new-password"
+              class="pec-champ__ctrl"
+              name="login"
+              id="field_login"
+              data-cy="login"
+              formControlName="login"
+              [attr.aria-invalid]="loginEnErreur ? 'true' : null"
+              [attr.aria-describedby]="loginEnErreur ? 'erreur_login' : null"
+              aria-required="true"
             />
-            <small class="form-text text-muted" jhiTranslate="userManagement.passwordHelp"
-              >Leave blank to send an activation email instead (requires a working mail server).</small
-            >
-            @if (passwordRef.invalid && (passwordRef.dirty || passwordRef.touched)) {
-              <div>
-                @if (passwordRef.errors?.minlength) {
-                  <small class="form-text text-danger" jhiTranslate="entity.validation.minlength" [translateValues]="{ min: '8' }"
-                    >This field is required to be at least 4 characters.</small
+            @if (loginEnErreur) {
+              <span class="pec-champ__err" id="erreur_login" data-cy="erreur-login">
+                @if (loginRef.errors?.required) {
+                  <span jhiTranslate="entity.validation.required">Ce champ est obligatoire.</span>
+                }
+                @if (loginRef.errors?.maxlength) {
+                  <span jhiTranslate="entity.validation.maxlength" [translateValues]="{ max: '50' }">Longueur incorrecte (max 50).</span>
+                }
+                @if (loginRef.errors?.pattern) {
+                  <span jhiTranslate="entity.validation.patternLogin"
+                    >Ce champ ne peut contenir que des lettres, des chiffres ou des adresses e-mail.</span
                   >
                 }
-                @if (passwordRef.errors?.maxlength) {
-                  <small class="form-text text-danger" jhiTranslate="entity.validation.maxlength" [translateValues]="{ max: '100' }"
-                    >This field cannot be longer than 100 characters.</small
-                  >
-                }
-              </div>
+              </span>
             }
           </div>
-        }
 
-        @let firstNameRef = editForm.get('firstName')!;
-        <div class="jhi-field">
-          <label class="form-label" for="field_firstName" jhiTranslate="userManagement.firstName">First name</label>
-          <input type="text" class="form-control" name="firstName" id="field_firstName" data-cy="firstName" formControlName="firstName" />
-          @if (firstNameRef.invalid && (firstNameRef.dirty || firstNameRef.touched)) {
-            <div>
-              @if (firstNameRef.errors?.maxlength) {
-                <small class="form-text text-danger" jhiTranslate="entity.validation.maxlength" [translateValues]="{ max: '50' }"
-                  >This field cannot be longer than 50 characters.</small
-                >
-              }
-            </div>
-          }
-        </div>
-
-        @let lastNameRef = editForm.get('lastName')!;
-        <div class="jhi-field">
-          <label class="form-label" for="field_lastName" jhiTranslate="userManagement.lastName">Last name</label>
-          <input type="text" class="form-control" name="lastName" id="field_lastName" data-cy="lastName" formControlName="lastName" />
-          @if (lastNameRef.invalid && (lastNameRef.dirty || lastNameRef.touched)) {
-            <div>
-              @if (lastNameRef.errors?.maxlength) {
-                <small class="form-text text-danger" jhiTranslate="entity.validation.maxlength" [translateValues]="{ max: '50' }"
-                  >This field cannot be longer than 50 characters.</small
-                >
-              }
-            </div>
-          }
-        </div>
-
-        @let langKeyRef = editForm.get('langKey')!;
-        <div class="jhi-field">
-          <label class="form-label" for="field_langKey" jhiTranslate="userManagement.langKey">Language</label>
-          <select class="form-control" name="langKey" formControlName="langKey" id="field_langKey" data-cy="langKey">
-            <option [ngValue]="null"></option>
-            @for (langKey of langKeyValues; track $index) {
-              <option [value]="langKey">{{ langKey | findLanguageFromKey }}</option>
-            }
-          </select>
-          @if (langKeyRef.invalid && (langKeyRef.dirty || langKeyRef.touched)) {
-            <div>
-              @if (langKeyRef.errors?.maxlength) {
-                <small class="form-text text-danger" jhiTranslate="entity.validation.maxlength" [translateValues]="{ max: '10' }"
-                  >This field cannot be longer than 10 characters.</small
-                >
-              }
-            </div>
-          }
-        </div>
-
-        <div class="jhi-field">
-          <label class="form-label" for="field_signature" jhiTranslate="userManagement.signature">Signature</label>
-          @if (editForm.get('signature')!.value) {
-            <div>
-              <img
-                [src]="'data:' + editForm.get('signatureContentType')!.value + ';base64,' + editForm.get('signature')!.value"
-                style="max-height: 80px"
-                alt="signature"
+          @if (!userManagement) {
+            @let passwordRef = editForm.controls.password;
+            @let passwordEnErreur = passwordRef.invalid && (passwordRef.dirty || passwordRef.touched);
+            <div class="pec-champ" [class.pec-champ--erreur]="passwordEnErreur">
+              <label class="pec-champ__lib" for="field_password"
+                ><span jhiTranslate="userManagement.password">Mot de passe initial</span></label
+              >
+              <input
+                type="text"
+                class="pec-champ__ctrl"
+                name="password"
+                id="field_password"
+                data-cy="password"
+                formControlName="password"
+                [attr.aria-invalid]="passwordEnErreur ? 'true' : null"
+                [attr.aria-describedby]="passwordEnErreur ? 'erreur_password aide_password' : 'aide_password'"
+                autocomplete="new-password"
               />
-              <div>
-                {{ editForm.get('signatureContentType')!.value }}, {{ byteSize(editForm.get('signature')!.value) }}
+              <span class="pec-champ__aide" id="aide_password"
+                ><span jhiTranslate="userManagement.passwordHelp">Laissez vide pour envoyer un email d’activation à la place.</span></span
+              >
+              @if (passwordEnErreur) {
+                <span class="pec-champ__err" id="erreur_password" data-cy="erreur-password">
+                  @if (passwordRef.errors?.minlength) {
+                    <span jhiTranslate="entity.validation.minlength" [translateValues]="{ min: '8' }">Longueur incorrecte (min 8).</span>
+                  }
+                  @if (passwordRef.errors?.maxlength) {
+                    <span jhiTranslate="entity.validation.maxlength" [translateValues]="{ max: '100' }"
+                      >Longueur incorrecte (max 100).</span
+                    >
+                  }
+                </span>
+              }
+            </div>
+          }
+
+          @let langKeyRef = editForm.controls.langKey;
+          @let langKeyEnErreur = langKeyRef.invalid && (langKeyRef.dirty || langKeyRef.touched);
+          <div class="pec-champ" [class.pec-champ--erreur]="langKeyEnErreur">
+            <label class="pec-champ__lib" for="field_langKey"><span jhiTranslate="userManagement.langKey">Langue</span></label>
+            <select
+              class="pec-champ__ctrl"
+              name="langKey"
+              id="field_langKey"
+              data-cy="langKey"
+              formControlName="langKey"
+              [attr.aria-invalid]="langKeyEnErreur ? 'true' : null"
+              [attr.aria-describedby]="langKeyEnErreur ? 'erreur_langKey' : null"
+            >
+              <option [ngValue]="null"></option>
+              @for (langKey of langKeyValues; track $index) {
+                <option [value]="langKey">{{ langKey | findLanguageFromKey }}</option>
+              }
+            </select>
+            @if (langKeyEnErreur) {
+              <span class="pec-champ__err" id="erreur_langKey" data-cy="erreur-langKey">
+                @if (langKeyRef.errors?.maxlength) {
+                  <span jhiTranslate="entity.validation.maxlength" [translateValues]="{ max: '10' }">Longueur incorrecte (max 10).</span>
+                }
+              </span>
+            }
+          </div>
+
+          @if (editForm.controls.activated.value !== null) {
+            <div class="form-check pec-form__pleine">
+              <input
+                type="checkbox"
+                class="form-check-input"
+                name="activated"
+                id="field_activated"
+                data-cy="activated"
+                formControlName="activated"
+              />
+              <label class="form-check-label" for="field_activated" jhiTranslate="userManagement.activated">Activé</label>
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="pec-panneau" aria-labelledby="section-identite">
+      <div class="pec-panneau__tete"><h2 class="pec-panneau__titre mb-0" id="section-identite">Identité</h2></div>
+      <div class="pec-panneau__corps">
+        <div class="pec-form__grille">
+          @let lastNameRef = editForm.controls.lastName;
+          @let lastNameEnErreur = lastNameRef.invalid && (lastNameRef.dirty || lastNameRef.touched);
+          <div class="pec-champ" [class.pec-champ--erreur]="lastNameEnErreur">
+            <label class="pec-champ__lib" for="field_lastName"><span jhiTranslate="userManagement.lastName">Nom</span></label>
+            <input
+              type="text"
+              class="pec-champ__ctrl"
+              name="lastName"
+              id="field_lastName"
+              data-cy="lastName"
+              formControlName="lastName"
+              [attr.aria-invalid]="lastNameEnErreur ? 'true' : null"
+              [attr.aria-describedby]="lastNameEnErreur ? 'erreur_lastName' : null"
+            />
+            @if (lastNameEnErreur) {
+              <span class="pec-champ__err" id="erreur_lastName" data-cy="erreur-lastName">
+                @if (lastNameRef.errors?.maxlength) {
+                  <span jhiTranslate="entity.validation.maxlength" [translateValues]="{ max: '50' }">Longueur incorrecte (max 50).</span>
+                }
+              </span>
+            }
+          </div>
+
+          @let firstNameRef = editForm.controls.firstName;
+          @let firstNameEnErreur = firstNameRef.invalid && (firstNameRef.dirty || firstNameRef.touched);
+          <div class="pec-champ" [class.pec-champ--erreur]="firstNameEnErreur">
+            <label class="pec-champ__lib" for="field_firstName"><span jhiTranslate="userManagement.firstName">Prénom</span></label>
+            <input
+              type="text"
+              class="pec-champ__ctrl"
+              name="firstName"
+              id="field_firstName"
+              data-cy="firstName"
+              formControlName="firstName"
+              [attr.aria-invalid]="firstNameEnErreur ? 'true' : null"
+              [attr.aria-describedby]="firstNameEnErreur ? 'erreur_firstName' : null"
+            />
+            @if (firstNameEnErreur) {
+              <span class="pec-champ__err" id="erreur_firstName" data-cy="erreur-firstName">
+                @if (firstNameRef.errors?.maxlength) {
+                  <span jhiTranslate="entity.validation.maxlength" [translateValues]="{ max: '50' }">Longueur incorrecte (max 50).</span>
+                }
+              </span>
+            }
+          </div>
+
+          <div class="pec-champ pec-form__pleine">
+            <label class="pec-champ__lib" for="file_signature"><span jhiTranslate="userManagement.signature">Signature</span></label>
+            @if (editForm.controls.signature.value) {
+              <div class="pec-form__photo">
+                <img
+                  [src]="'data:' + editForm.controls.signatureContentType.value + ';base64,' + editForm.controls.signature.value"
+                  alt="Signature enregistrée"
+                />
+                <span class="pec-muted"
+                  >{{ editForm.controls.signatureContentType.value }}, {{ byteSize(editForm.controls.signature.value) }}</span
+                >
                 <button
                   type="button"
+                  class="pec-btn pec-btn--discret pec-btn--sm"
                   (click)="clearInputImage('signature', 'signatureContentType', 'file_signature')"
-                  class="btn btn-secondary btn-sm"
                 >
-                  <fa-icon icon="times" />
+                  <fa-icon class="pec-btn__ico" icon="times" /><span>Retirer la signature</span>
                 </button>
               </div>
-            </div>
-          }
-          <input type="file" (change)="setFileData($event, 'signature', true)" accept="image/*" id="file_signature" data-cy="signature" />
-          <input type="hidden" class="form-control" name="signature" id="field_signature" data-cy="signature" formControlName="signature" />
-          <input
-            type="hidden"
-            class="form-control"
-            name="signatureContentType"
-            id="field_signatureContentType"
-            formControlName="signatureContentType"
-          />
-          <small class="form-text text-muted" jhiTranslate="userManagement.signatureHelp"
-            >Printed on the demande PDF report for DRH/infirmerie validators only.</small
-          >
-        </div>
-
-        @if (editForm.controls.activated.value !== null) {
-          <div class="jhi-field form-check">
-            <input
-              type="checkbox"
-              class="form-check-input"
-              name="activated"
-              id="field_activated"
-              data-cy="activated"
-              formControlName="activated"
-            />
-            <label class="form-check-label" for="field_activated" jhiTranslate="userManagement.activated">Activated</label>
-          </div>
-        }
-
-        @let profilRef = editForm.get('profil')!;
-        <div class="jhi-field jhi-field-full">
-          <label class="form-label" for="field_profil" jhiTranslate="userManagement.profil">Profil</label>
-          <select
-            class="form-control"
-            id="field_profil"
-            data-cy="profil"
-            name="profil"
-            formControlName="profil"
-            [compareWith]="compareProfil"
-          >
-            <option [ngValue]="null"></option>
-            @for (profilOption of profils(); track $index) {
-              <option [ngValue]="profilOption">{{ profilOption.nom }}</option>
             }
-          </select>
-          <small class="form-text text-muted" jhiTranslate="userManagement.profilHelp">Determines this user's authorities. Required.</small>
-          @if (profilRef.invalid && (profilRef.dirty || profilRef.touched)) {
-            <div>
-              @if (profilRef.errors?.required) {
-                <small class="form-text text-danger" jhiTranslate="entity.validation.required">This field is required.</small>
-              }
-            </div>
-          }
+            <input
+              type="file"
+              class="pec-champ__ctrl"
+              (change)="setFileData($event, 'signature', true)"
+              accept="image/*"
+              id="file_signature"
+              data-cy="signature"
+              aria-describedby="aide_signature"
+            />
+            <input type="hidden" name="signature" id="field_signature" data-cy="signature" formControlName="signature" />
+            <input type="hidden" name="signatureContentType" id="field_signatureContentType" formControlName="signatureContentType" />
+            <span class="pec-champ__aide" id="aide_signature" jhiTranslate="userManagement.signatureHelp"
+              >Imprimée sur le rapport PDF, pour les validateurs uniquement.</span
+            >
+          </div>
         </div>
+      </div>
+    </section>
 
-        <!--
+    <section class="pec-panneau" aria-labelledby="section-droits">
+      <div class="pec-panneau__tete"><h2 class="pec-panneau__titre mb-0" id="section-droits">Droits et périmètre</h2></div>
+      <div class="pec-panneau__corps">
+        <div class="pec-form__grille">
+          @let profilRef = editForm.controls.profil;
+          @let profilEnErreur = profilRef.invalid && (profilRef.dirty || profilRef.touched);
+          <div class="pec-champ pec-form__pleine" [class.pec-champ--erreur]="profilEnErreur">
+            <label class="pec-champ__lib" for="field_profil"
+              ><span jhiTranslate="userManagement.profil">Profil</span> <span class="pec-champ__req" aria-hidden="true">*</span></label
+            >
+            <select
+              class="pec-champ__ctrl"
+              name="profil"
+              id="field_profil"
+              data-cy="profil"
+              formControlName="profil"
+              [compareWith]="compareProfil"
+              [attr.aria-invalid]="profilEnErreur ? 'true' : null"
+              [attr.aria-describedby]="profilEnErreur ? 'erreur_profil aide_profil' : 'aide_profil'"
+              aria-required="true"
+            >
+              <option [ngValue]="null"></option>
+              @for (profilOption of profils(); track $index) {
+                <option [ngValue]="profilOption">{{ profilOption.nom }}</option>
+              }
+            </select>
+            <span class="pec-champ__aide" id="aide_profil"
+              ><span jhiTranslate="userManagement.profilHelp">Détermine les droits de cet utilisateur. Obligatoire.</span></span
+            >
+            @if (profilEnErreur) {
+              <span class="pec-champ__err" id="erreur_profil" data-cy="erreur-profil" jhiTranslate="entity.validation.required"
+                >Ce champ est obligatoire.</span
+              >
+            }
+          </div>
+
+          <!--
           Le rattachement à un agent, facultatif : il ne concerne que les comptes ouverts aux
           agents eux-mêmes. C'est lui qui décide de ce que l'espace personnel montre — sans lui,
           un compte au profil « Agent » se connecte sur un espace vide.
         -->
-        <div class="jhi-field jhi-field-full">
-          <label class="form-label" for="field_agent">Agent rattaché</label>
-          <select class="form-control" id="field_agent" data-cy="agent" name="agent" formControlName="agent" [compareWith]="compareAgent">
-            <option [ngValue]="null">Aucun — compte du personnel administratif</option>
-            @for (agentOption of agents(); track agentOption.id) {
-              <option [ngValue]="agentOption">{{ agentOption.matricule }} — {{ agentOption.nom }} {{ agentOption.prenom }}</option>
-            }
-          </select>
-          <small class="form-text text-muted">
-            À renseigner pour un compte ouvert à un agent : son espace personnel ne montrera que ses dossiers, ses ayants droit et sa carte.
-            Un agent n'a qu'un accès.
-          </small>
-        </div>
+          <div class="pec-champ pec-form__pleine">
+            <label class="pec-champ__lib" for="field_agent"><span>Agent rattaché</span></label>
+            <select
+              class="pec-champ__ctrl"
+              name="agent"
+              id="field_agent"
+              data-cy="agent"
+              formControlName="agent"
+              aria-describedby="aide_agent"
+              [compareWith]="compareAgent"
+            >
+              <option [ngValue]="null">Aucun — compte du personnel administratif</option>
+              @for (agentOption of agents(); track agentOption.id) {
+                <option [ngValue]="agentOption">{{ agentOption.matricule }} — {{ agentOption.nom }} {{ agentOption.prenom }}</option>
+              }
+            </select>
+            <span class="pec-champ__aide" id="aide_agent"
+              >À renseigner pour un compte ouvert à un agent : son espace personnel ne montrera que ses dossiers, ses ayants droit et sa
+              carte. Un agent n'a qu'un accès.</span
+            >
+          </div>
 
-        <!--
+          <!--
           La région borne ce que le compte voit : les agents des directions de cette région, et
           leurs dossiers. Pour un compte d'agent, le serveur la reprend de la direction de l'agent.
         -->
-        <div class="jhi-field jhi-field-full">
-          <label class="form-label" for="field_region">Région</label>
-          @if (regionReprise()) {
-            <input
-              type="text"
-              class="form-control"
-              id="field_region"
-              data-cy="regionReprise"
-              [value]="editForm.controls.region.value?.nom ?? 'Celle de la direction de l’agent'"
-              [readonly]="true"
-            />
-            <small class="form-text text-muted">
-              Reprise de la direction de l'agent rattaché, à l'enregistrement. Si l'agent n'a pas de direction, choisissez d'abord « Aucun »
-              comme agent pour saisir la région.
-            </small>
-          } @else {
-            <select
-              class="form-control"
-              id="field_region"
-              data-cy="region"
-              name="region"
-              formControlName="region"
-              [compareWith]="compareRegion"
-            >
-              <option [ngValue]="null">{{ estAdministrateur() ? 'Aucune — portée nationale' : '' }}</option>
-              @for (regionOption of regions(); track regionOption.id) {
-                <option [ngValue]="regionOption">{{ regionOption.nom }}</option>
+          @let regionEnErreur = regionManquante() && (saisieIncomplete() || editForm.controls.region.dirty);
+          <div class="pec-champ pec-form__pleine" [class.pec-champ--erreur]="regionEnErreur">
+            <label class="pec-champ__lib" for="field_region"
+              >Région
+              @if (!estAdministrateur() && !regionReprise()) {
+                <span class="pec-champ__req" aria-hidden="true">*</span>
               }
-            </select>
-            @if (regionManquante()) {
-              <small class="form-text text-danger" data-cy="regionObligatoire">
-                La région est obligatoire, sauf pour un administrateur : sans elle, le compte ne verrait aucun dossier.
-              </small>
-            } @else {
-              <small class="form-text text-muted"
-                >Le compte ne verra que les agents, ayants droit, cartes et demandes de cette région.</small
+            </label>
+            @if (regionReprise()) {
+              <input
+                type="text"
+                class="pec-champ__ctrl"
+                id="field_region"
+                data-cy="regionReprise"
+                [value]="editForm.controls.region.value?.nom ?? 'Celle de la direction de l’agent'"
+                [readonly]="true"
+                aria-describedby="aide_region"
+              />
+              <span class="pec-champ__aide" id="aide_region"
+                >Reprise de la direction de l'agent rattaché, à l'enregistrement. Si l'agent n'a pas de direction, choisissez d'abord «
+                Aucun » comme agent pour saisir la région.</span
               >
+            } @else {
+              <select
+                class="pec-champ__ctrl"
+                name="region"
+                id="field_region"
+                data-cy="region"
+                formControlName="region"
+                [compareWith]="compareRegion"
+                [attr.aria-invalid]="regionEnErreur ? 'true' : null"
+                [attr.aria-describedby]="regionEnErreur ? 'erreur_region' : 'aide_region'"
+                [attr.aria-required]="estAdministrateur() ? null : 'true'"
+              >
+                <option [ngValue]="null">{{ estAdministrateur() ? 'Aucune — portée nationale' : '' }}</option>
+                @for (regionOption of regions(); track regionOption.id) {
+                  <option [ngValue]="regionOption">{{ regionOption.nom }}</option>
+                }
+              </select>
+              @if (regionEnErreur) {
+                <span class="pec-champ__err" id="erreur_region" data-cy="regionObligatoire"
+                  >La région est obligatoire, sauf pour un administrateur : sans elle, le compte ne verrait aucun dossier.</span
+                >
+              } @else {
+                <span class="pec-champ__aide" id="aide_region"
+                  >Le compte ne verra que les agents, ayants droit, cartes et demandes de cette région.</span
+                >
+              }
             }
-          }
+          </div>
         </div>
       </div>
+    </section>
 
-      <div class="jhi-form-actions">
-        <button type="button" id="cancel-save" data-cy="entityCreateCancelButton" class="btn btn-secondary" (click)="previousState()">
-          <fa-icon icon="ban" />&nbsp;<span jhiTranslate="entity.action.cancel">Cancel</span>
-        </button>
+    <div class="pec-form__actions">
+      <button
+        type="button"
+        id="cancel-save"
+        data-cy="entityCreateCancelButton"
+        class="pec-btn pec-btn--secondaire"
+        (click)="previousState()"
+      >
+        <fa-icon class="pec-btn__ico" icon="ban" /><span jhiTranslate="entity.action.cancel">Annuler</span>
+      </button>
 
-        <button
-          type="submit"
-          id="save-entity"
-          data-cy="entityCreateSaveButton"
-          [disabled]="editForm.invalid || isSaving() || regionManquante()"
-          class="btn btn-accent"
-        >
-          <fa-icon icon="save" />&nbsp;<span jhiTranslate="entity.action.save">Save</span>
-        </button>
-      </div>
-    </form>
-  </div>
+      <button type="submit" id="save-entity" data-cy="entityCreateSaveButton" [disabled]="isSaving()" class="pec-btn pec-btn--primaire">
+        <fa-icon class="pec-btn__ico" icon="save" /><span jhiTranslate="entity.action.save">Sauvegarder</span>
+      </button>
+    </div>
+  </form>
 </div>

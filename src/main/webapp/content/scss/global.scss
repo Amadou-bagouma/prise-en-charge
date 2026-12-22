@@ -61,7 +61,7 @@ Generic styles
   border-left: 5px solid green;
 }
 
-.ng-invalid:not(form) {
+.ng-invalid.ng-touched:not(form, .pec-champ__ctrl) {
   border-left: 5px solid red;
 }
 
@@ -111,48 +111,6 @@ Generic styles
 .hand,
 [jhisortby] {
   cursor: pointer;
-}
-
-/* ==========================================================================
-Custom alerts for notification
-========================================================================== */
-.alerts {
-  .alert {
-    text-overflow: ellipsis;
-    pre {
-      background: none;
-      border: none;
-      font: inherit;
-      color: inherit;
-      padding: 0;
-      margin: 0;
-    }
-    .popover pre {
-      font-size: 10px;
-    }
-  }
-  .jhi-toast {
-    position: fixed;
-    width: 100%;
-    &.left {
-      left: 5px;
-    }
-    &.right {
-      right: 5px;
-    }
-    &.top {
-      top: 55px;
-    }
-    &.bottom {
-      bottom: 55px;
-    }
-  }
-}
-
-@media screen and (min-width: 480px) {
-  .alerts .jhi-toast {
-    width: 50%;
-  }
 }
 
 /* ==========================================================================
@@ -972,6 +930,23 @@ que CadreApplication soit adapté à l'étape 3. Toute valeur vient de tokens.cs
   min-height: 100%;
 }
 
+/* La coquille porte déjà la marge : la redonner ici repoussait chaque titre à 80 px du bord. */
+.app-content .pec-ecran {
+  padding: 0;
+}
+
+/* Un bandeau d'alerte sans message n'occupe pas d'intervalle. */
+.pec-ecran > jhi-alert:not(:has(ngb-alert)),
+.pec-ecran > jhi-alert-error:not(:has(ngb-alert)) {
+  display: none;
+}
+
+/* Sous-titre d'écran : ce que la page permet de faire, en une phrase. */
+.pec-titre-ecran__aide {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-500);
+}
+
 /* --------------------------------------------------------------------------
    Fiches de détail : une même hiérarchie visuelle dans chaque module.
 
@@ -987,13 +962,19 @@ que CadreApplication soit adapté à l'étape 3. Toute valeur vient de tokens.cs
 .pec-detail > .pec-titre-ecran {
   flex-wrap: wrap;
   align-items: center;
+  /* L'état se lit contre le nom ; les gestes, eux, se rangent à droite. */
+  justify-content: flex-start;
+  gap: var(--space-3);
   padding-bottom: var(--space-4);
   border-bottom: 1px solid var(--border-100);
 }
 
 .pec-detail > .pec-titre-ecran h1 {
-  min-width: min(100%, 18rem);
   overflow-wrap: anywhere;
+}
+
+.pec-detail > .pec-titre-ecran > :nth-child(1 of .pec-btn) {
+  margin-left: auto;
 }
 
 .pec-detail .pec-panneau {
@@ -1007,7 +988,12 @@ que CadreApplication soit adapté à l'étape 3. Toute valeur vient de tokens.cs
 
 .pec-detail .pec-defs {
   grid-template-columns: minmax(150px, 0.34fr) minmax(0, 1fr);
-  gap: 0 var(--space-5);
+  gap: 0;
+}
+
+/* Le filet court d'un bord à l'autre : interrompu entre l'intitulé et la valeur, il séparait ce qu'il relie. */
+.pec-detail .pec-defs dd {
+  padding-left: var(--space-5);
 }
 
 .pec-detail .pec-defs dt,
@@ -1018,7 +1004,7 @@ que CadreApplication soit adapté à l'étape 3. Toute valeur vient de tokens.cs
 }
 
 .pec-detail .pec-defs dt {
-  align-self: start;
+  align-self: stretch;
   letter-spacing: 0.04em;
 }
 
@@ -1131,6 +1117,7 @@ que CadreApplication soit adapté à l'étape 3. Toute valeur vient de tokens.cs
 
   .pec-detail .pec-defs dd {
     padding: 2px 0 var(--space-3);
+    padding-left: 0;
   }
 
   .pec-detail .pec-dossier__actions > .pec-btn {
@@ -1399,7 +1386,151 @@ que CadreApplication soit adapté à l'étape 3. Toute valeur vient de tokens.cs
 /* Le tri reste utilisable : l'icône suit la couleur de l'en-tête, sans l'alourdir. */
 .pec-tbl th fa-icon {
   margin-left: var(--space-1);
+  padding: 0 !important;
+  font-size: 11px;
   opacity: 0.6;
+}
+
+/* Triables ou non, les intitulés s'alignent. */
+.pec-tbl th {
+  vertical-align: middle;
+}
+
+.pec-tbl th .d-flex {
+  align-items: center;
+}
+
+/* Sans repère, un texte réservé aux lecteurs d'écran échappait à la zone défilante et élargissait la page. */
+.pec-tbl-zone {
+  position: relative;
+}
+
+/* Un lien habillé en bouton est un bouton : le souligner le fait passer pour du texte. */
+a.pec-btn,
+a.pec-btn:hover {
+  text-decoration: none;
+}
+
+/* Une barre de filtres qui ne porte que des actions n'a pas besoin de cadre. */
+.pec-filtres:not(:has(.pec-filtres__rech, .pec-puce, select)) {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.pec-pied .pagination {
+  margin: 0;
+}
+
+/* Sans filtre posé, le récapitulatif est vide : il ne creuse pas d'intervalle. */
+.pec-ecran > jhi-filter:not(:has(*)) {
+  display: none;
+}
+
+/* Une seule page : les flèches n'ont nulle part où mener. */
+.pec-pied ngb-pagination:not(:has(li:nth-child(6))) {
+  display: none;
+}
+
+.pec-pied--seul {
+  padding-inline: 0;
+  border-top: 0;
+}
+
+/* L'état se lit contre le titre, pas au milieu de l'écran. */
+.pec-titre-ecran:has(> .pec-badge) {
+  justify-content: flex-start;
+}
+
+/* Les champs du compte se suivaient sans respirer. */
+:is(jhi-settings, jhi-password) .pec-champ + :is(.pec-champ, jhi-password-strength-bar) {
+  margin-top: var(--space-3);
+}
+
+/* Sur un téléphone, un tableau de huit colonnes ne se lit pas : chaque ligne devient une fiche. */
+@media (max-width: 767.98px) {
+  .pec-filtres > :not(.pec-puce) {
+    flex: 1 1 100%;
+  }
+
+  .pec-filtres__actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    margin-left: 0;
+  }
+
+  .pec-pied {
+    flex-wrap: wrap;
+    justify-content: center;
+
+    .pagination {
+      flex-wrap: wrap;
+      justify-content: center;
+
+      /* Première et dernière page : la place manque, et les numéros suffisent. */
+      > li:first-child,
+      > li:last-child {
+        display: none;
+      }
+    }
+  }
+
+  .pec-tbl {
+    display: block;
+
+    thead {
+      display: none;
+    }
+
+    tbody,
+    tr {
+      display: block;
+    }
+
+    tr {
+      padding: var(--space-3);
+      border-bottom: 1px solid var(--border-100);
+    }
+
+    tr:last-child {
+      border-bottom: 0;
+    }
+
+    td,
+    td.pec-tbl__droite {
+      display: block;
+      padding: var(--space-1) 0;
+      border: 0;
+      text-align: left;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    td[data-lib]:not([data-lib='']) {
+      position: relative;
+      min-height: 27px;
+      padding-left: 8.5rem;
+
+      &::before {
+        content: attr(data-lib);
+        position: absolute;
+        left: 0;
+        width: 8rem;
+        color: var(--ink-500);
+        font: 400 12px/19px var(--font-sans);
+      }
+    }
+
+    .pec-champ__ctrl {
+      width: 100% !important;
+      min-width: 0 !important;
+    }
+
+    td.pec-tbl__vide {
+      padding: var(--space-6) var(--space-3);
+      text-align: center;
+    }
+  }
 }
 
 .pec-tbl th[jhisortby] {
@@ -1973,7 +2104,7 @@ Formulaires : lecture en deux colonnes, champs groupés, barre d'actions collant
   flex-direction: column;
   padding: 0;
   overflow: hidden;
-  background: var(--pec-fond-2, #f1f3f5);
+  background: var(--surface-200);
 }
 
 .pec-visionneuse__cadre {
@@ -2015,15 +2146,15 @@ Formulaires : lecture en deux colonnes, champs groupés, barre d'actions collant
   gap: 1rem;
   margin: 1rem 0;
   padding: 0.75rem 1rem;
-  border: 1px solid var(--pec-bord, #ced4da);
+  border: 1px solid var(--border-100);
   border-radius: 0.5rem;
-  background: var(--pec-fond-2, #f1f3f5);
+  background: var(--surface-200);
 }
 
 .pec-motdepasse code {
   font-size: 1.25rem;
   letter-spacing: 0.08em;
-  color: var(--pec-texte, #212529);
+  color: var(--ink-900);
   word-break: break-all;
 }
 
@@ -2063,12 +2194,12 @@ Formulaires : lecture en deux colonnes, champs groupés, barre d'actions collant
   border: 0;
   background: none;
   padding: 0.25rem 0.4rem;
-  color: var(--pec-texte-2, #6c757d);
+  color: var(--ink-500);
   cursor: pointer;
 }
 
 .pec-champ__oeil:hover {
-  color: var(--pec-texte, #212529);
+  color: var(--ink-900);
 }
 
 .pec-champ__wrap {
@@ -2088,12 +2219,12 @@ Formulaires : lecture en deux colonnes, champs groupés, barre d'actions collant
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  color: var(--pec-texte-2, #6c757d);
+  color: var(--ink-500);
 }
 
 /* La règle satisfaite change de couleur ET d'icône : la couleur seule ne se lit pas. */
 .pec-regles--ok {
-  color: var(--pec-ok, #198754);
+  color: var(--ok-600);
   font-weight: 600;
 }
 
@@ -2104,8 +2235,13 @@ Formulaires : lecture en deux colonnes, champs groupés, barre d'actions collant
    personne, et non du travail en cours. Carrée comme ses voisines, pour que la
    rangée de l'en-tête se lise comme une rangée.
  * ------------------------------------------------------------------------- */
+/* `.topbar-link` est propre à la barre et n'atteint pas la cloche : sans remise à zéro, le bouton
+   gardait le cadre en relief du navigateur. */
 .cloche {
   position: relative;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
   width: 34px;
   height: 34px;
   padding: 0;
@@ -2126,7 +2262,7 @@ Formulaires : lecture en deux colonnes, champs groupés, barre d'actions collant
 }
 
 .cloche:focus-visible {
-  outline: 2px solid var(--pec-accent, #0d6efd);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -2151,8 +2287,8 @@ Formulaires : lecture en deux colonnes, champs groupés, barre d'actions collant
   padding: 0 4px;
   border: 2px solid var(--surface-100, #fff);
   border-radius: 999px;
-  background: var(--pec-danger, #dc3545);
-  color: #fff;
+  background: var(--danger-600);
+  color: var(--on-danger);
   font-size: 10px;
   font-weight: 700;
   line-height: 12px;
@@ -2172,7 +2308,7 @@ Formulaires : lecture en deux colonnes, champs groupés, barre d'actions collant
   justify-content: space-between;
   gap: 1rem;
   padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--pec-bord, #dee2e6);
+  border-bottom: 1px solid var(--border-100);
 }
 
 .cloche__titre {
@@ -2183,7 +2319,7 @@ Formulaires : lecture en deux colonnes, champs groupés, barre d'actions collant
   border: 0;
   background: none;
   padding: 0;
-  color: var(--pec-accent, #0d6efd);
+  color: var(--brand-600);
   font-size: 0.82rem;
   cursor: pointer;
 }
@@ -2198,9 +2334,9 @@ Formulaires : lecture en deux colonnes, champs groupés, barre d'actions collant
   gap: 0.15rem;
   width: 100%;
   border: 0;
-  border-bottom: 1px solid var(--pec-bord, #dee2e6);
+  border-bottom: 1px solid var(--border-100);
   /* Un liseré à gauche : l'avis est non lu, et la liste ne contient que ceux-là. */
-  border-left: 3px solid var(--pec-accent, #0d6efd);
+  border-left: 3px solid var(--brand-600);
   background: none;
   padding: 0.7rem 1rem;
   text-align: left;
@@ -2208,7 +2344,7 @@ Formulaires : lecture en deux colonnes, champs groupés, barre d'actions collant
 }
 
 .cloche__item:hover {
-  background: var(--pec-fond-2, #f1f3f5);
+  background: var(--surface-200);
 }
 
 .cloche__objet {
@@ -2216,7 +2352,7 @@ Formulaires : lecture en deux colonnes, champs groupés, barre d'actions collant
 }
 
 .cloche__texte {
-  color: var(--pec-texte-2, #6c757d);
+  color: var(--ink-500);
   font-size: 0.85rem;
   /* Deux lignes au plus : un avis long ne doit pas repousser les suivants hors de vue. */
   display: -webkit-box;
@@ -2226,7 +2362,7 @@ Formulaires : lecture en deux colonnes, champs groupés, barre d'actions collant
 }
 
 .cloche__date {
-  color: var(--pec-texte-2, #6c757d);
+  color: var(--ink-500);
   font-size: 0.75rem;
 }
 
@@ -2234,7 +2370,7 @@ Formulaires : lecture en deux colonnes, champs groupés, barre d'actions collant
 .cloche__reste {
   margin: 0;
   padding: 1rem;
-  color: var(--pec-texte-2, #6c757d);
+  color: var(--ink-500);
   font-size: 0.85rem;
   text-align: center;
 }
@@ -2242,7 +2378,7 @@ Formulaires : lecture en deux colonnes, champs groupés, barre d'actions collant
 .cloche__pied {
   display: block;
   padding: 0.7rem 1rem;
-  border-top: 1px solid var(--pec-bord, #dee2e6);
+  border-top: 1px solid var(--border-100);
   text-align: center;
   font-size: 0.85rem;
 }
@@ -2264,15 +2400,15 @@ Formulaires : lecture en deux colonnes, champs groupés, barre d'actions collant
   gap: 0.75rem;
   width: min(30rem, calc(100vw - 2rem));
   padding: 0.85rem 1rem;
-  border: 1px solid var(--pec-bord, #dee2e6);
-  border-left: 4px solid var(--pec-accent, #0d6efd);
+  border: 1px solid var(--border-100);
+  border-left: 4px solid var(--brand-600);
   border-radius: 0.5rem;
-  background: #fff;
-  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 15%);
+  background: var(--surface-100);
+  box-shadow: var(--shadow-lg);
 }
 
 .avis-bandeau__ico {
-  color: var(--pec-accent, #0d6efd);
+  color: var(--brand-600);
 }
 
 .avis-bandeau__corps {
@@ -2288,7 +2424,7 @@ Formulaires : lecture en deux colonnes, champs groupés, barre d'actions collant
 }
 
 .avis-bandeau__texte {
-  color: var(--pec-texte-2, #6c757d);
+  color: var(--ink-500);
   font-size: 0.85rem;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -2300,7 +2436,7 @@ Formulaires : lecture en deux colonnes, champs groupés, barre d'actions collant
   border: 0;
   background: none;
   padding: 0.25rem;
-  color: var(--pec-texte-2, #6c757d);
+  color: var(--ink-500);
   cursor: pointer;
 }
 
@@ -2346,7 +2482,7 @@ Formulaires : lecture en deux colonnes, champs groupés, barre d'actions collant
 .pec-compte__droits {
   margin: 0 0 0.5rem;
   padding-left: 1.1rem;
-  color: var(--pec-texte-2, #6c757d);
+  color: var(--ink-500);
 }
 
 .pec-compte__droits li {
@@ -2383,7 +2519,18 @@ Formulaires : lecture en deux colonnes, champs groupés, barre d'actions collant
    période, émission — est posé par le serveur.
  * ------------------------------------------------------------------------- */
 .pec-carte-ecran {
-  max-width: 46rem;
+  width: 100%;
+
+  .pec-panneau__corps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    gap: var(--space-4) var(--space-6);
+
+    > :not(.pec-champ) {
+      grid-column: 1 / -1;
+      margin: 0;
+    }
+  }
 }
 
 .pec-carte-actions {
@@ -2435,7 +2582,7 @@ Formulaires : lecture en deux colonnes, champs groupés, barre d'actions collant
  * ------------------------------------------------------------------------- */
 .pec-param__code {
   font-size: 0.72rem;
-  color: var(--pec-texte-2, #6c757d);
+  color: var(--ink-500);
 }
 
 .pec-param__valeur {
@@ -2459,7 +2606,7 @@ Formulaires : lecture en deux colonnes, champs groupés, barre d'actions collant
   max-height: 5rem;
   object-fit: contain;
   padding: 0.25rem;
-  border: 1px solid var(--pec-bord, #dee2e6);
+  border: 1px solid var(--border-100);
   border-radius: 0.25rem;
   background-image:
     linear-gradient(45deg, #eee 25%, transparent 25%), linear-gradient(-45deg, #eee 25%, transparent 25%),
@@ -2472,6 +2619,19 @@ Formulaires : lecture en deux colonnes, champs groupés, barre d'actions collant
     -6px 0;
 }
 
+/* Dans l'en-tête du calendrier, les listes se partagent la place disponible au lieu d'élargir la fenêtre. */
+ngb-datepicker .ngb-dp-navigation-select > .pec-select-recherche {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+
+  .pec-select-recherche__champ {
+    width: 100%;
+    height: 2rem;
+    padding: 0 var(--space-2);
+  }
+}
+
 /* Calendrier : listes mois / annee. Le style global des listes (8px de marge) ne tient pas
    dans la hauteur fixe que leur donne ng-bootstrap et coupe le texte. */
 ngb-datepicker .ngb-dp-navigation-select > .form-select {
@@ -2480,4 +2640,242 @@ ngb-datepicker .ngb-dp-navigation-select > .form-select {
   padding-bottom: 0;
   padding-left: 0.5rem;
   line-height: 2rem;
+}
+
+/* ------------------------------------------------------------------------- *
+   Formulaires de saisie du design system
+
+   Sections en panneaux, champs sur deux colonnes, actions toujours atteignables.
+   À employer avec pec-champ : chaque écran « update » migré s'appuie dessus.
+ * ------------------------------------------------------------------------- */
+.pec-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  width: 100%;
+}
+
+.pec-form__grille {
+  /* L'écran décide du nombre de colonnes : un champ étiré sur toute la largeur se lit mal. */
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: var(--space-5) var(--space-6);
+}
+
+.pec-form__pleine {
+  grid-column: 1 / -1;
+}
+
+.pec-form__choix {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}
+
+.pec-form__choix .form-check-input:not(:checked) {
+  border-color: var(--border-200);
+}
+
+.pec-form__date {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.pec-form__photo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+
+  img {
+    max-height: 100px;
+    border: 1px solid var(--border-100);
+    border-radius: var(--radius-sm);
+  }
+}
+
+.pec-form__actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-100);
+  border: 1px solid var(--border-100);
+  border-radius: var(--radius-md);
+}
+
+/* La barre rouge de JHipster signalait un champ avant même qu'on l'ait touché :
+   ici l'erreur n'apparaît qu'avec son message, une fois la saisie tentée. */
+.pec-form .pec-champ__ctrl.ng-invalid {
+  border-left: 1px solid var(--border-200);
+}
+
+.pec-form .pec-champ--erreur .pec-champ__ctrl {
+  border-color: var(--danger-600);
+}
+
+/* ==========================================================================
+Écrans techniques de l'administration (métriques, configuration)
+
+Leurs blocs gardent le balisage de JHipster : on les ramène ici à l'échelle du reste.
+========================================================================== */
+
+.pec-technique h3,
+.pec-technique h4 {
+  margin: 0 0 var(--space-3);
+  color: var(--ink-900);
+  font: 600 14px/20px var(--font-sans);
+}
+
+.pec-technique
+  :is(jhi-metrics-garbagecollector, jhi-metrics-request, jhi-metrics-endpoints-requests, jhi-metrics-cache, jhi-metrics-datasource) {
+  display: block;
+  padding: var(--space-4);
+  border: 1px solid var(--border-100);
+  border-radius: var(--radius-lg);
+  background: var(--surface-100);
+}
+
+.pec-tbl.pec-technique td {
+  white-space: normal;
+  vertical-align: top;
+}
+
+/* ==========================================================================
+Dossier de prise en charge
+========================================================================== */
+
+/* Ce que le dossier attend, sous le circuit. */
+.pec-suite {
+  margin: var(--space-4) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-100);
+  color: var(--ink-900);
+  font-weight: 500;
+}
+
+/* Les gestes restent à portée sans défiler jusqu'au bas du dossier. */
+@media (min-width: 768px) {
+  .pec-dossier__actions--collantes {
+    position: sticky;
+    bottom: var(--space-3);
+    z-index: 5;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border-100);
+    border-radius: var(--radius-lg);
+    background: var(--surface-100);
+    box-shadow: var(--shadow-md);
+  }
+}
+
+.pec-exigences {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--danger-600);
+    border-radius: var(--radius-pill);
+    background: var(--danger-100);
+    color: var(--danger-600);
+    font-weight: 600;
+  }
+
+  .pec-exigences__fournie {
+    border-color: var(--ok-600);
+    background: var(--ok-100);
+    color: var(--ok-600);
+  }
+}
+
+/* Un bouton qui ouvre un document se lit comme un lien : c'est son nom que l'on suit. */
+.pec-lien {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand-600);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.pec-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+
+/* Un choix entre deux réponses, toutes deux visibles. */
+.pec-bascule {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-3);
+}
+
+.pec-bascule__choix {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-200);
+  border-radius: var(--radius-sm);
+  background: var(--surface-100);
+  color: var(--ink-900);
+  cursor: pointer;
+
+  input {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border: 0 !important;
+    accent-color: var(--brand-600);
+  }
+
+  &:hover {
+    background: var(--surface-200);
+  }
+
+  &:has(input:checked) {
+    border-color: var(--brand-600);
+    background: var(--brand-100);
+    font-weight: 600;
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+.pec-champ--erreur .pec-bascule__choix {
+  border-color: var(--danger-600);
+}
+
+/* Sur téléphone, un statut long passe à la ligne, et les intitulés des étapes ne se touchent pas. */
+@media (max-width: 767.98px) {
+  .pec-badge {
+    white-space: normal;
+  }
+
+  .pec-etape__lib {
+    padding-right: var(--space-1);
+    font-size: 11px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
 }

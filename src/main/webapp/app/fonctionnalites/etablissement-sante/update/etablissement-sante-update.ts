@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 
@@ -11,6 +11,7 @@ import { RegionService } from 'app/fonctionnalites/region/service/region.service
 import { AlertError } from 'app/shared/alert';
 import { Authority } from 'app/shared/jhipster/constants';
 import { ConfirmService } from 'app/shared/confirm';
+import { focaliserPremierChampEnErreur } from 'app/shared/formulaire/champ-en-erreur';
 import { TranslateDirective } from 'app/shared/language';
 import { IEtablissementSante } from '../etablissement-sante.model';
 import { EtablissementSanteService } from '../service/etablissement-sante.service';
@@ -24,12 +25,17 @@ import { EtablissementSanteFormGroup, EtablissementSanteFormService } from './et
 })
 export class EtablissementSanteUpdate implements OnInit {
   readonly isSaving = signal(false);
+
+  /** Vrai dès qu'un enregistrement a été tenté sur un formulaire incomplet. */
+  readonly saisieIncomplete = signal(false);
+
   etablissementSante: IEtablissementSante | null = null;
 
   protected etablissementSanteService = inject(EtablissementSanteService);
   protected etablissementSanteFormService = inject(EtablissementSanteFormService);
   protected activatedRoute = inject(ActivatedRoute);
   protected readonly confirmService = inject(ConfirmService);
+  protected readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly regionService = inject(RegionService);
   private readonly accountService = inject(AccountService);
 
@@ -63,6 +69,18 @@ export class EtablissementSanteUpdate implements OnInit {
 
   previousState(): void {
     globalThis.history.back();
+  }
+
+  /** Enregistre, ou montre ce qui manque : un bouton grisé ne dirait pas pourquoi il l'est. */
+  enregistrer(): void {
+    if (this.editForm.invalid) {
+      this.editForm.markAllAsTouched();
+      this.saisieIncomplete.set(true);
+      focaliserPremierChampEnErreur(this.elementRef.nativeElement);
+      return;
+    }
+    this.saisieIncomplete.set(false);
+    this.save();
   }
 
   save(): void {

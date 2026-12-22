@@ -1,0 +1,16 @@
+<div ngbDropdown container="body" class="d-inline-block">
+  <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" ngbDropdownToggle [disabled]="enCours()" data-cy="exporter">
+    {{ enCours() ? 'Export en cours…' : 'Exporter' }}
+  </button>
+  <div ngbDropdownMenu>
+    <h6 class="dropdown-header">Tous les résultats ({{ total() }})</h6>
+    <button ngbDropdownItem type="button" (click)="exporterTout('excel')" data-cy="exporterToutExcel">Excel (CSV)</button>
+    <button ngbDropdownItem type="button" (click)="exporterTout('pdf')" data-cy="exporterToutPdf">PDF</button>
+    @if (plusieursPages()) {
+      <div class="dropdown-divider"></div>
+      <h6 class="dropdown-header">Page affichée seulement</h6>
+      <button ngbDropdownItem type="button" (click)="exporterPage('excel')" data-cy="exporterPageExcel">Excel (CSV)</button>
+      <button ngbDropdownItem type="button" (click)="exporterPage('pdf')" data-cy="exporterPagePdf">PDF</button>
+    }
+  </div>
+</div>

@@ -49,17 +49,19 @@
     }
 
     @if (finDroitProgrammee(); as programmee) {
-      <section class="pec-panneau" data-cy="finDroitProgrammeeAgent">
-        <div class="pec-panneau__corps">
-          <span class="pec-muted">
-            <fa-icon icon="flag" /> Fin de droit programmée : <strong>{{ programmee.libelleType }}</strong> le
-            <strong>{{ programmee.dateEffet | formatMediumDate }}</strong>
+      <div class="pec-alerte pec-alerte--warn" data-cy="finDroitProgrammeeAgent">
+        <fa-icon class="pec-alerte__ico" icon="flag" />
+        <div class="pec-alerte__corps">
+          <span class="pec-alerte__titre">Fin de droit le {{ programmee.dateEffet | formatMediumDate }}</span>
+          <span class="pec-alerte__txt">
+            {{ programmee.libelleType }}
             @if (programmee.reference) {
               · réf. {{ programmee.reference }}
             }
+            · ses ayants droit perdront leur couverture le même jour.
           </span>
         </div>
-      </section>
+      </div>
     }
 
     <jhi-alert-error />
@@ -231,7 +233,11 @@
                                 <fa-icon icon="eye" class="me-1" />
                                 <span jhiTranslate="entity.action.view">Voir</span>
                               </a>
-                              <a ngbDropdownItem [routerLink]="['/ayant-droit', ayantDroit.id, 'edit']">
+                              <a
+                                ngbDropdownItem
+                                [routerLink]="['/ayant-droit', ayantDroit.id, 'edit']"
+                                *jhiHasAnyAuthority="['ROLE_AYANT_DROIT_MODIFIER', 'ROLE_ADMIN']"
+                              >
                                 <fa-icon icon="pencil-alt" class="me-1" />
                                 <span jhiTranslate="entity.action.edit">Editer</span>
                               </a>
@@ -273,13 +279,19 @@
               [finsDroit]="finsDroit()"
               [avecBeneficiaire]="true"
               [peutAnnuler]="peutDeciderFinDroit()"
+              [peutAnnulerAyantsDroit]="peutDeciderFinDroitAyantDroit()"
               (annuler)="annulerFinDroit($event)"
             />
           </div>
         </section>
 
         <div class="pec-dossier__actions">
-          <button type="button" [routerLink]="['/agent', agentRef.id, 'edit']" class="pec-btn pec-btn--secondaire">
+          <button
+            type="button"
+            [routerLink]="['/agent', agentRef.id, 'edit']"
+            *jhiHasAnyAuthority="['ROLE_AGENT_MODIFIER', 'ROLE_ADMIN']"
+            class="pec-btn pec-btn--secondaire"
+          >
             <fa-icon class="pec-btn__ico" icon="pencil-alt" />
             <span jhiTranslate="entity.action.edit">Edit</span>
           </button>

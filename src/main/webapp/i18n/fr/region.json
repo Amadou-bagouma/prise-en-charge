@@ -5,17 +5,18 @@
         "title": "Régions",
         "refreshListLabel": "Actualiser",
         "createLabel": "Créer une région",
-        "createOrEditLabel": "Créer un Region",
+        "createOrEditLabel": "Créer une région",
+        "editLabel": "Modifier une région",
         "notFound": "Aucune région"
       },
-      "created": "Un nouveau Region a été créé avec l'identifiant {{ param }}",
-      "updated": "Le Region avec l'identifiant {{ param }} a été mis à jour",
-      "deleted": "Le Region avec l'identifiant {{ param }} a été supprimé",
+      "created": "La région a été enregistrée.",
+      "updated": "La région a été mise à jour.",
+      "deleted": "La région a été supprimée.",
       "delete": {
-        "question": "Êtes-vous certain de vouloir supprimer le Region {{ id }} ?"
+        "question": "Voulez-vous vraiment supprimer la région {{ id }} ? Cette suppression est définitive."
       },
       "detail": {
-        "title": "Region"
+        "title": "Région"
       },
       "id": "ID",
       "nom": "Nom"

@@ -85,37 +85,13 @@ public class SecurityConfiguration {
                     .requestMatchers("/api/account/reset-password/init").permitAll()
                     .requestMatchers("/api/account/reset-password/finish").permitAll()
                     .requestMatchers("/api/admin/**").hasAuthority(AuthoritiesConstants.ADMIN)
-                    // Gestion, Region, Direction and Profil are reference/master data: any authenticated
-                    // user may read them (e.g. to populate pickers on Agent/DemandePriseEnCharge/User
-                    // forms), but only admins may create, update or delete them.
-                    .requestMatchers(
-                        HttpMethod.POST,
-                        "/api/gestions/**",
-                        "/api/regions/**",
-                        "/api/directions/**",
-                        "/api/profils/**"
-                    ).hasAuthority(AuthoritiesConstants.ADMIN)
-                    .requestMatchers(
-                        HttpMethod.PUT,
-                        "/api/gestions/**",
-                        "/api/regions/**",
-                        "/api/directions/**",
-                        "/api/profils/**"
-                    ).hasAuthority(AuthoritiesConstants.ADMIN)
-                    .requestMatchers(
-                        HttpMethod.PATCH,
-                        "/api/gestions/**",
-                        "/api/regions/**",
-                        "/api/directions/**",
-                        "/api/profils/**"
-                    ).hasAuthority(AuthoritiesConstants.ADMIN)
-                    .requestMatchers(
-                        HttpMethod.DELETE,
-                        "/api/gestions/**",
-                        "/api/regions/**",
-                        "/api/directions/**",
-                        "/api/profils/**"
-                    ).hasAuthority(AuthoritiesConstants.ADMIN)
+                    // Les profils decident des droits : seule l'administration les compose. Les referentiels
+                    // (regions, directions, gestions, types de soin...) suivent, methode par methode, les droits
+                    // REFERENTIEL_* : une regle par adresse les refusait a qui ces droits etaient pourtant accordes.
+                    .requestMatchers(HttpMethod.POST, "/api/profils/**").hasAuthority(AuthoritiesConstants.ADMIN)
+                    .requestMatchers(HttpMethod.PUT, "/api/profils/**").hasAuthority(AuthoritiesConstants.ADMIN)
+                    .requestMatchers(HttpMethod.PATCH, "/api/profils/**").hasAuthority(AuthoritiesConstants.ADMIN)
+                    .requestMatchers(HttpMethod.DELETE, "/api/profils/**").hasAuthority(AuthoritiesConstants.ADMIN)
                     .requestMatchers("/api/**").authenticated()
                     .requestMatchers("/v3/api-docs/**").hasAuthority(AuthoritiesConstants.ADMIN)
                     .requestMatchers("/management/health").permitAll()
@@ -130,7 +106,11 @@ public class SecurityConfiguration {
                     .authenticationEntryPoint(new BearerTokenAuthenticationEntryPoint())
                     .accessDeniedHandler(new BearerTokenAccessDeniedHandler())
             )
-            .oauth2ResourceServer(oauth2 -> oauth2.jwt(withDefaults()).bearerTokenResolver(resolveurJeton()));
+            .oauth2ResourceServer(oauth2 ->
+                oauth2
+                    .jwt(jwt -> jwt.jwtAuthenticationConverter(new DroitsEnVigueurConverter(userRepository)))
+                    .bearerTokenResolver(resolveurJeton())
+            );
         return http.build();
     }
 

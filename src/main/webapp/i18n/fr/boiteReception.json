@@ -2,20 +2,20 @@
   "peccnssApp": {
     "boiteReception": {
       "home": {
-        "title": "BoiteReceptions",
+        "title": "Boîtes de réception",
         "refreshListLabel": "Actualiser la liste",
-        "createLabel": "Créer un nouveau Boite Reception",
-        "createOrEditLabel": "Créer un Boite Reception",
-        "notFound": "Aucun Boite Reception trouvé"
+        "createLabel": "Créer une boîte de réception",
+        "createOrEditLabel": "Créer une boîte de réception",
+        "notFound": "Aucune boîte de réception"
       },
-      "created": "Un nouveau Boite Reception a été créé avec l'identifiant {{ param }}",
-      "updated": "Le Boite Reception avec l'identifiant {{ param }} a été mis à jour",
-      "deleted": "Le Boite Reception avec l'identifiant {{ param }} a été supprimé",
+      "created": "La boîte de réception a été enregistrée.",
+      "updated": "La boîte de réception a été mise à jour.",
+      "deleted": "La boîte de réception a été supprimée.",
       "delete": {
-        "question": "Êtes-vous certain de vouloir supprimer le Boite Reception {{ id }} ?"
+        "question": "Voulez-vous vraiment supprimer la boîte de réception {{ id }} ? Cette suppression est définitive."
       },
       "detail": {
-        "title": "Boite Reception"
+        "title": "Boîte de réception"
       },
       "id": "ID",
       "dateCreation": "Date de création",

@@ -6,6 +6,7 @@
         "refreshListLabel": "Refresh list",
         "createLabel": "Create a new Agent",
         "createOrEditLabel": "Create or edit a Agent",
+        "editLabel": "Edit an employee",
         "notFound": "No Agents found"
       },
       "created": "A new Agent is created with identifier {{ param }}",

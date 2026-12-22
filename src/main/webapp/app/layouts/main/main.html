@@ -3,6 +3,7 @@
 @if (account()) {
   <div class="app-shell" [class.app-shell--rail]="layoutService.rail()">
     <router-outlet name="navbar" />
+    <jhi-toasts />
 
     <div class="app-content">
       <router-outlet />

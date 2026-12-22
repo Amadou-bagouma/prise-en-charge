@@ -5,7 +5,8 @@
         "title": "Job titles",
         "refreshListLabel": "Refresh list",
         "createLabel": "Create a new job title",
-        "createOrEditLabel": "Create or edit a job title",
+        "createOrEditLabel": "Create a position",
+        "editLabel": "Edit a position",
         "notFound": "No job titles found"
       },
       "created": "A new job title is created with identifier {{ param }}",

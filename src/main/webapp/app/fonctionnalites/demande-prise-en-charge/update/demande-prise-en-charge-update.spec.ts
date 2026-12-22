@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpResponse } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 
+import { FaIconLibrary } from '@fortawesome/angular-fontawesome';
+import { faBan, faInfoCircle, faSave, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Subject, from, of } from 'rxjs';
 
@@ -220,7 +222,7 @@ describe('DemandePriseEnCharge Management Update Component', () => {
       const demandePriseEnCharge = { id: 17525 };
       vi.spyOn(demandePriseEnChargeFormService, 'getDemandePriseEnCharge').mockReturnValue({ id: null });
       vi.spyOn(demandePriseEnChargeService, 'create').mockReturnValue(saveSubject);
-      vi.spyOn(comp, 'previousState');
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
       activatedRoute.data = of({ demandePriseEnCharge: null });
       comp.ngOnInit();
 
@@ -234,7 +236,8 @@ describe('DemandePriseEnCharge Management Update Component', () => {
       expect(demandePriseEnChargeFormService.getDemandePriseEnCharge).toHaveBeenCalled();
       expect(demandePriseEnChargeService.create).toHaveBeenCalled();
       expect(comp.isSaving()).toEqual(false);
-      expect(comp.previousState).toHaveBeenCalled();
+      // La suite se passe sur la fiche : joindre les pièces, puis soumettre.
+      expect(navigate).toHaveBeenCalledWith(['/demande-prise-en-charge', 17525, 'view'], { replaceUrl: true });
     });
 
     it('should set isSaving to false on error', () => {
@@ -256,6 +259,53 @@ describe('DemandePriseEnCharge Management Update Component', () => {
       expect(comp.isSaving()).toEqual(false);
       expect(comp.previousState).not.toHaveBeenCalled();
     });
+  });
+
+  describe('enregistrer', () => {
+    beforeEach(() => {
+      TestBed.inject(FaIconLibrary).addIcons(faBan, faInfoCircle, faSave, faTriangleExclamation);
+      vi.spyOn(demandePriseEnChargeService, 'create').mockReturnValue(new Subject<IDemandePriseEnCharge>());
+      activatedRoute.data = of({ demandePriseEnCharge: null });
+    });
+
+    it('révèle les erreurs sans rien envoyer quand la saisie est incomplète', () => {
+      fixture.detectChanges();
+
+      comp.enregistrer();
+      fixture.detectChanges();
+
+      const page = fixture.nativeElement as HTMLElement;
+      expect(demandePriseEnChargeService.create).not.toHaveBeenCalled();
+      expect(page.querySelector('[data-cy="saisieIncomplete"]')).not.toBeNull();
+      for (const champ of ['typeBeneficiaire', 'agent', 'typeSoins']) {
+        expect(page.querySelector(`#erreur_${champ}`)).not.toBeNull();
+      }
+      expect(page.querySelector('#field_agent')?.getAttribute('aria-describedby')).toBe('erreur_agent');
+      expect(comp.editForm.controls.priorite.value).toBe('NORMALE');
+    });
+
+    it('enregistre quand les champs obligatoires sont remplis', () => {
+      fixture.detectChanges();
+      comp.editForm.patchValue({
+        typeBeneficiaire: 'AGENT',
+        agent: { id: 25235 },
+        priorite: 'NORMALE',
+        typeSoins: [{ id: 1, code: 'CONSULTATIONS', libelle: 'Consultations' }],
+      });
+
+      comp.enregistrer();
+      fixture.detectChanges();
+
+      expect(demandePriseEnChargeService.create).toHaveBeenCalled();
+      expect((fixture.nativeElement as HTMLElement).querySelector('[data-cy="saisieIncomplete"]')).toBeNull();
+    });
+  });
+
+  it('annonce les pièces exigées par les soins cochés, sans les répéter', () => {
+    comp.toggleTypeSoin({ id: 1, piecesRequises: ['Ordonnance', 'Devis'] }, true);
+    comp.toggleTypeSoin({ id: 2, piecesRequises: ['Ordonnance'] }, true);
+
+    expect(comp.piecesAPrevoir()).toEqual(['Ordonnance', 'Devis']);
   });
 
   describe('Compare relationships', () => {

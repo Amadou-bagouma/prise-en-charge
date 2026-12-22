@@ -10,7 +10,6 @@ import com.mycompany.myapp.service.PieceJustificativeService;
 import com.mycompany.myapp.service.dto.PieceJustificativeDTO;
 import com.mycompany.myapp.service.mapper.PieceJustificativeMapper;
 import com.mycompany.myapp.web.rest.errors.BadRequestAlertException;
-import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
@@ -43,7 +42,7 @@ public class PieceJustificativeServiceImpl implements PieceJustificativeService 
     private static final String ENTITY_NAME = "pieceJustificative";
 
     /**
-     * Les etapes ou les pieces deja jointes a un dossier peuvent encore etre modifiees ou retirees.
+     * La seule etape ou les pieces deja jointes a un dossier peuvent etre modifiees ou retirees.
      *
      * <p>Joindre une piece supplementaire reste permis a toute etape : un ajout ne retire rien a
      * ce qui a deja ete examine.
@@ -51,7 +50,7 @@ public class PieceJustificativeServiceImpl implements PieceJustificativeService 
      * <p>Au-dela, le dossier est soumis a l'examen de quelqu'un : en modifier les pieces
      * reviendrait a changer sous ses yeux ce sur quoi il se prononce.
      */
-    private static final List<StatutDemande> STATUTS_MODIFIABLES = List.of(StatutDemande.EN_SAISIE, StatutDemande.NOUVELLE);
+    private static final StatutDemande STATUT_MODIFIABLE = StatutDemande.EN_SAISIE;
 
     /**
      * Les types de fichier acceptes comme piece justificative.
@@ -143,7 +142,7 @@ public class PieceJustificativeServiceImpl implements PieceJustificativeService 
      */
     private void exigerDossierEnSaisie(Long demandeId) {
         DemandePriseEnCharge demande = exigerDossier(demandeId);
-        if (!STATUTS_MODIFIABLES.contains(demande.getStatut())) {
+        if (demande.getStatut() != STATUT_MODIFIABLE) {
             throw new BadRequestAlertException(
                 "Le dossier %s n'est plus en saisie (%s) : ses pieces ne peuvent plus etre modifiees.".formatted(
                     demande.getReference(),
@@ -183,6 +182,24 @@ public class PieceJustificativeServiceImpl implements PieceJustificativeService 
             );
         }
         return nature;
+    }
+
+    /**
+     * Garde le document deja depose quand la mise a jour n'en apporte pas de nouveau.
+     *
+     * <p>L'enregistrement remplace la piece entiere : un appel qui ne change que le nom, sans
+     * renvoyer le contenu, effacerait le fichier sans que personne ne l'ait demande.
+     *
+     * <p>Appele apres le controle du fichier recu : un document accepte hier ne doit pas empecher
+     * de renommer la piece si la taille maximale a ete abaissee depuis.
+     */
+    private void conserverDocument(PieceJustificative existante, PieceJustificativeDTO miseAJour) {
+        boolean sansNouveauFichier = miseAJour.getContenu() == null || miseAJour.getContenu().length == 0;
+        if (sansNouveauFichier && existante.getContenu() != null) {
+            miseAJour.setContenu(existante.getContenu());
+            miseAJour.setContenuContentType(existante.getContenuContentType());
+            miseAJour.setTailleFichier(existante.getTailleFichier());
+        }
     }
 
     private void exigerMemeDossier(Long demandeOrigineId, Long demandeCibleId) {
@@ -227,6 +244,7 @@ public class PieceJustificativeServiceImpl implements PieceJustificativeService 
         );
         pieceJustificativeDTO.setNaturePiece(normaliserNaturePiece(pieceJustificativeDTO.getNaturePiece(), demande));
         exigerFichierRecevable(pieceJustificativeDTO);
+        existante.ifPresent(piece -> conserverDocument(piece, pieceJustificativeDTO));
         PieceJustificative pieceJustificative = pieceJustificativeMapper.toEntity(pieceJustificativeDTO);
         pieceJustificative = pieceJustificativeRepository.save(pieceJustificative);
         return pieceJustificativeMapper.toDto(pieceJustificative);

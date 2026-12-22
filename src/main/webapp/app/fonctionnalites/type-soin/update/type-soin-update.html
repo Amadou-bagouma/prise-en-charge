@@ -1,133 +1,251 @@
-<div class="d-flex justify-content-center">
-  <div class="col-12 col-xl-7">
-    <form name="editForm" novalidate (ngSubmit)="save()" [formGroup]="editForm" class="jhi-form-panel">
-      <h2 id="jhi-type-soin-heading" data-cy="TypeSoinCreateUpdateHeading" jhiTranslate="peccnssApp.typeSoin.home.createOrEditLabel">
-        Create or edit a TypeSoin
-      </h2>
-
-      <jhi-alert-error />
-
-      @if (editForm.controls.id.value !== null) {
-        <div class="jhi-field mb-3">
-          <label class="form-label" for="field_id" jhiTranslate="global.field.id">ID</label>
-          <input type="number" class="form-control" name="id" id="field_id" data-cy="id" formControlName="id" [readonly]="true" />
-        </div>
-      }
-
-      @let libelleRef = editForm.controls.libelle;
-      <div class="jhi-field">
-        <label class="form-label" for="field_libelle" jhiTranslate="peccnssApp.typeSoin.libelle">Libellé</label>
-        <input type="text" class="form-control" name="libelle" id="field_libelle" data-cy="libelle" formControlName="libelle" />
-        @if (libelleRef.invalid && (libelleRef.dirty || libelleRef.touched)) {
-          <div>
-            @if (libelleRef.errors?.required) {
-              <small class="form-text text-danger" jhiTranslate="entity.validation.required">This field is required.</small>
-            }
-            @if (libelleRef.errors?.maxlength) {
-              <small class="form-text text-danger">Le libellé ne peut pas dépasser 100 caractères.</small>
-            }
-          </div>
-        }
-      </div>
-
-      @let codeRef = editForm.controls.code;
-      <div class="jhi-field">
-        <label class="form-label" for="field_code" jhiTranslate="peccnssApp.typeSoin.code">Code</label>
-        <input type="text" class="form-control" name="code" id="field_code" data-cy="code" formControlName="code" />
-        <!-- Le code sert de clé : il figure sur l'imprimé officiel et ne se change plus ensuite
-             sans risque. On le dit avant la saisie, pas après le refus. -->
-        <small class="form-text text-muted">
-          En majuscules, sans espace ni accent (par exemple SOINS_DENTAIRES). C'est la clé du type de soin : évitez de la modifier une fois
-          des demandes enregistrées.
-        </small>
-        @if (codeRef.invalid && (codeRef.dirty || codeRef.touched)) {
-          <div>
-            @if (codeRef.errors?.required) {
-              <small class="form-text text-danger" jhiTranslate="entity.validation.required">This field is required.</small>
-            }
-            @if (codeRef.errors?.pattern) {
-              <small class="form-text text-danger">Le code doit être en majuscules, sans espace ni accent.</small>
-            }
-          </div>
-        }
-      </div>
-
-      <div class="jhi-field">
-        <label class="form-label" for="field_description" jhiTranslate="peccnssApp.typeSoin.description">Description</label>
-        <textarea
-          class="form-control"
-          rows="2"
-          name="description"
-          id="field_description"
-          data-cy="description"
-          formControlName="description"
-        ></textarea>
-      </div>
-
-      <div class="jhi-field">
-        <label class="form-label" for="field_piecesRequises">Pièces justificatives requises</label>
-        @let piecesRef = editForm.controls.piecesRequisesTexte;
-        <textarea
-          class="form-control"
-          rows="4"
-          name="piecesRequisesTexte"
-          id="field_piecesRequises"
-          data-cy="piecesRequises"
-          formControlName="piecesRequisesTexte"
-        ></textarea>
-        <small class="form-text text-muted">
-          Une catégorie par ligne, 100 caractères au maximum. Laissez vide si aucune catégorie n'est configurée.
-        </small>
-        @if (piecesRef.errors?.tropDePieces) {
-          <small class="form-text text-danger">Vous pouvez configurer 30 catégories au maximum.</small>
-        }
-        @if (piecesRef.errors?.pieceTropLongue) {
-          <small class="form-text text-danger">Chaque catégorie doit contenir au plus 100 caractères.</small>
-        }
-      </div>
-
-      @let ordreRef = editForm.controls.ordre;
-      <div class="jhi-field">
-        <label class="form-label" for="field_ordre" jhiTranslate="peccnssApp.typeSoin.ordre">Ordre</label>
-        <input type="number" class="form-control" name="ordre" id="field_ordre" data-cy="ordre" formControlName="ordre" />
-        <small class="form-text text-muted">Rang d'affichage dans la liste des types de soin, du plus petit au plus grand.</small>
-        @if (ordreRef.invalid && (ordreRef.dirty || ordreRef.touched)) {
-          <div>
-            @if (ordreRef.errors?.required) {
-              <small class="form-text text-danger" jhiTranslate="entity.validation.required">This field is required.</small>
-            }
-            @if (ordreRef.errors?.min) {
-              <small class="form-text text-danger">L'ordre ne peut pas être négatif.</small>
-            }
-          </div>
-        }
-      </div>
-
-      <div class="jhi-field">
-        <div class="form-check">
-          <input class="form-check-input" type="checkbox" name="actif" id="field_actif" data-cy="actif" formControlName="actif" />
-          <label class="form-check-label" for="field_actif" jhiTranslate="peccnssApp.typeSoin.actif">En service</label>
-        </div>
-        <small class="form-text text-muted">
-          Un type retiré du service reste sur les demandes où il figure déjà, mais n'est plus proposé à la saisie.
-        </small>
-      </div>
-
-      <div class="jhi-form-actions">
-        <button type="button" id="cancel-save" data-cy="entityCreateCancelButton" class="btn btn-secondary" (click)="previousState()">
-          <fa-icon icon="ban" />&nbsp;<span jhiTranslate="entity.action.cancel">Cancel</span>
-        </button>
-
-        <button
-          type="submit"
-          id="save-entity"
-          data-cy="entityCreateSaveButton"
-          [disabled]="editForm.invalid || isSaving()"
-          class="btn btn-accent"
-        >
-          <fa-icon icon="save" />&nbsp;<span jhiTranslate="entity.action.save">Save</span>
-        </button>
-      </div>
-    </form>
+<div class="pec-root pec-ecran">
+  <div class="pec-titre-ecran">
+    <h1
+      id="jhi-type-soin-heading"
+      data-cy="TypeSoinCreateUpdateHeading"
+      [jhiTranslate]="
+        editForm.controls.id.value === null ? 'peccnssApp.typeSoin.home.createOrEditLabel' : 'peccnssApp.typeSoin.home.editLabel'
+      "
+    >
+      Type de soin
+    </h1>
   </div>
+
+  <form
+    name="editForm"
+    novalidate
+    (ngSubmit)="enregistrer()"
+    [formGroup]="editForm"
+    class="pec-form"
+    aria-labelledby="jhi-type-soin-heading"
+  >
+    <jhi-alert-error />
+
+    @if (saisieIncomplete() && editForm.invalid) {
+      <div class="pec-alerte pec-alerte--danger" role="alert" data-cy="saisieIncomplete">
+        <fa-icon class="pec-alerte__ico" icon="triangle-exclamation" />
+        <div class="pec-alerte__corps">
+          <span class="pec-alerte__titre" jhiTranslate="entity.saisie.incompleteTitre">L’enregistrement n’est pas possible</span>
+          <span class="pec-alerte__txt" jhiTranslate="entity.saisie.incompleteTexte"
+            >Complétez ou corrigez les champs signalés ci-dessous.</span
+          >
+        </div>
+      </div>
+    }
+
+    <section class="pec-panneau" aria-labelledby="section-fiche">
+      <div class="pec-panneau__tete"><h2 class="pec-panneau__titre mb-0" id="section-fiche">Identification</h2></div>
+      <div class="pec-panneau__corps">
+        <div class="pec-form__grille">
+          @let libelleRef = editForm.controls.libelle;
+          @let libelleEnErreur = libelleRef.invalid && (libelleRef.dirty || libelleRef.touched);
+          <div class="pec-champ" [class.pec-champ--erreur]="libelleEnErreur">
+            <label class="pec-champ__lib" for="field_libelle"
+              ><span jhiTranslate="peccnssApp.typeSoin.libelle">Libellé</span>
+              <span class="pec-champ__req" aria-hidden="true">*</span></label
+            >
+            <input
+              type="text"
+              class="pec-champ__ctrl"
+              name="libelle"
+              id="field_libelle"
+              data-cy="libelle"
+              formControlName="libelle"
+              [attr.aria-invalid]="libelleEnErreur ? 'true' : null"
+              [attr.aria-describedby]="libelleEnErreur ? 'erreur_libelle' : null"
+              aria-required="true"
+            />
+            @if (libelleEnErreur) {
+              <span class="pec-champ__err" id="erreur_libelle" data-cy="erreur-libelle">
+                @if (libelleRef.errors?.required) {
+                  <span jhiTranslate="entity.validation.required">Ce champ est obligatoire.</span>
+                }
+                @if (libelleRef.errors?.maxlength) {
+                  <span jhiTranslate="entity.validation.maxlength" [translateValues]="{ max: '100' }">Longueur incorrecte (max 100).</span>
+                }
+              </span>
+            }
+          </div>
+
+          @let codeRef = editForm.controls.code;
+          @let codeEnErreur = codeRef.invalid && (codeRef.dirty || codeRef.touched);
+          <div class="pec-champ pec-champ--mono" [class.pec-champ--erreur]="codeEnErreur">
+            <label class="pec-champ__lib" for="field_code"
+              ><span jhiTranslate="peccnssApp.typeSoin.code">Code</span> <span class="pec-champ__req" aria-hidden="true">*</span></label
+            >
+            <input
+              type="text"
+              class="pec-champ__ctrl"
+              name="code"
+              id="field_code"
+              data-cy="code"
+              formControlName="code"
+              [attr.aria-invalid]="codeEnErreur ? 'true' : null"
+              [attr.aria-describedby]="codeEnErreur ? 'erreur_code aide_code' : 'aide_code'"
+              aria-required="true"
+            />
+            <!-- Le code sert de clé : il figure sur l'imprimé officiel et ne se change plus ensuite
+     sans risque. On le dit avant la saisie, pas après le refus. -->
+            <span class="pec-champ__aide" id="aide_code"
+              >En majuscules, sans espace ni accent (par exemple SOINS_DENTAIRES). C'est la clé du type de soin : évitez de la modifier une
+              fois des demandes enregistrées.</span
+            >
+            @if (codeEnErreur) {
+              <span class="pec-champ__err" id="erreur_code" data-cy="erreur-code">
+                @if (codeRef.errors?.required) {
+                  <span jhiTranslate="entity.validation.required">Ce champ est obligatoire.</span>
+                }
+                @if (codeRef.errors?.pattern) {
+                  <span>Le code doit être en majuscules, sans espace ni accent.</span>
+                }
+                @if (codeRef.errors?.maxlength) {
+                  <span jhiTranslate="entity.validation.maxlength" [translateValues]="{ max: '50' }">Longueur incorrecte (max 50).</span>
+                }
+              </span>
+            }
+          </div>
+
+          @let descriptionRef = editForm.controls.description;
+          @let descriptionEnErreur = descriptionRef.invalid && (descriptionRef.dirty || descriptionRef.touched);
+          <div class="pec-champ pec-form__pleine" [class.pec-champ--erreur]="descriptionEnErreur">
+            <label class="pec-champ__lib" for="field_description"
+              ><span jhiTranslate="peccnssApp.typeSoin.description">Description</span></label
+            >
+            <textarea
+              class="pec-champ__ctrl"
+              name="description"
+              id="field_description"
+              data-cy="description"
+              formControlName="description"
+              [attr.aria-invalid]="descriptionEnErreur ? 'true' : null"
+              [attr.aria-describedby]="descriptionEnErreur ? 'erreur_description' : null"
+              rows="2"
+            ></textarea>
+            @if (descriptionEnErreur) {
+              <span class="pec-champ__err" id="erreur_description" data-cy="erreur-description">
+                @if (descriptionRef.errors?.maxlength) {
+                  <span jhiTranslate="entity.validation.maxlength" [translateValues]="{ max: '500' }">Longueur incorrecte (max 500).</span>
+                }
+              </span>
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pec-panneau" aria-labelledby="section-pieces">
+      <div class="pec-panneau__tete"><h2 class="pec-panneau__titre mb-0" id="section-pieces">Pièces justificatives</h2></div>
+      <div class="pec-panneau__corps">
+        <div class="pec-form__grille">
+          @let piecesRequisesTexteRef = editForm.controls.piecesRequisesTexte;
+          @let piecesRequisesTexteEnErreur =
+            piecesRequisesTexteRef.invalid && (piecesRequisesTexteRef.dirty || piecesRequisesTexteRef.touched);
+          <div class="pec-champ pec-form__pleine" [class.pec-champ--erreur]="piecesRequisesTexteEnErreur">
+            <label class="pec-champ__lib" for="field_piecesRequises"><span>Pièces justificatives requises</span></label>
+            <textarea
+              class="pec-champ__ctrl"
+              name="piecesRequisesTexte"
+              id="field_piecesRequises"
+              data-cy="piecesRequises"
+              formControlName="piecesRequisesTexte"
+              [attr.aria-invalid]="piecesRequisesTexteEnErreur ? 'true' : null"
+              [attr.aria-describedby]="
+                piecesRequisesTexteEnErreur ? 'erreur_piecesRequisesTexte aide_piecesRequisesTexte' : 'aide_piecesRequisesTexte'
+              "
+              rows="4"
+            ></textarea>
+            <span class="pec-champ__aide" id="aide_piecesRequisesTexte"
+              >Une catégorie par ligne, 100 caractères au maximum. Laissez vide si aucune catégorie n'est configurée.</span
+            >
+            @if (piecesRequisesTexteEnErreur) {
+              <span class="pec-champ__err" id="erreur_piecesRequisesTexte" data-cy="erreur-piecesRequisesTexte">
+                @if (piecesRequisesTexteRef.errors?.tropDePieces) {
+                  <span>Vous pouvez configurer 30 catégories au maximum.</span>
+                }
+                @if (piecesRequisesTexteRef.errors?.pieceTropLongue) {
+                  <span>Chaque catégorie doit contenir au plus 100 caractères.</span>
+                }
+                @if (piecesRequisesTexteRef.errors?.maxlength) {
+                  <span jhiTranslate="entity.validation.maxlength" [translateValues]="{ max: '3029' }"
+                    >Longueur incorrecte (max 3029).</span
+                  >
+                }
+              </span>
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pec-panneau" aria-labelledby="section-affichage">
+      <div class="pec-panneau__tete"><h2 class="pec-panneau__titre mb-0" id="section-affichage">Affichage</h2></div>
+      <div class="pec-panneau__corps">
+        <div class="pec-form__grille">
+          @let ordreRef = editForm.controls.ordre;
+          @let ordreEnErreur = ordreRef.invalid && (ordreRef.dirty || ordreRef.touched);
+          <div class="pec-champ pec-champ--mono" [class.pec-champ--erreur]="ordreEnErreur">
+            <label class="pec-champ__lib" for="field_ordre"
+              ><span jhiTranslate="peccnssApp.typeSoin.ordre">Ordre</span> <span class="pec-champ__req" aria-hidden="true">*</span></label
+            >
+            <input
+              type="number"
+              class="pec-champ__ctrl"
+              name="ordre"
+              id="field_ordre"
+              data-cy="ordre"
+              formControlName="ordre"
+              [attr.aria-invalid]="ordreEnErreur ? 'true' : null"
+              [attr.aria-describedby]="ordreEnErreur ? 'erreur_ordre aide_ordre' : 'aide_ordre'"
+              aria-required="true"
+            />
+            <span class="pec-champ__aide" id="aide_ordre"
+              >Rang d'affichage dans la liste des types de soin, du plus petit au plus grand.</span
+            >
+            @if (ordreEnErreur) {
+              <span class="pec-champ__err" id="erreur_ordre" data-cy="erreur-ordre">
+                @if (ordreRef.errors?.required) {
+                  <span jhiTranslate="entity.validation.required">Ce champ est obligatoire.</span>
+                }
+                @if (ordreRef.errors?.min) {
+                  <span>L'ordre ne peut pas être négatif.</span>
+                }
+              </span>
+            }
+          </div>
+
+          <div class="form-check pec-form__pleine">
+            <input
+              type="checkbox"
+              class="form-check-input"
+              name="actif"
+              id="field_actif"
+              data-cy="actif"
+              formControlName="actif"
+              aria-describedby="aide_actif"
+            />
+            <label class="form-check-label" for="field_actif" jhiTranslate="peccnssApp.typeSoin.actif">En service</label
+            ><span class="pec-champ__aide d-block" id="aide_actif"
+              >Un type retiré du service reste sur les demandes où il figure déjà, mais n'est plus proposé à la saisie.</span
+            >
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="pec-form__actions">
+      <button
+        type="button"
+        id="cancel-save"
+        data-cy="entityCreateCancelButton"
+        class="pec-btn pec-btn--secondaire"
+        (click)="previousState()"
+      >
+        <fa-icon class="pec-btn__ico" icon="ban" /><span jhiTranslate="entity.action.cancel">Annuler</span>
+      </button>
+
+      <button type="submit" id="save-entity" data-cy="entityCreateSaveButton" [disabled]="isSaving()" class="pec-btn pec-btn--primaire">
+        <fa-icon class="pec-btn__ico" icon="save" /><span jhiTranslate="entity.action.save">Sauvegarder</span>
+      </button>
+    </div>
+  </form>
 </div>

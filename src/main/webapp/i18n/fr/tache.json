@@ -2,20 +2,21 @@
   "peccnssApp": {
     "tache": {
       "home": {
-        "title": "Taches",
+        "title": "Tâches",
         "refreshListLabel": "Actualiser la liste",
-        "createLabel": "Créer un nouveau Tache",
-        "createOrEditLabel": "Créer un Tache",
-        "notFound": "Aucun Tache trouvé"
+        "createLabel": "Créer une tâche",
+        "createOrEditLabel": "Créer une tâche",
+        "editLabel": "Modifier une tâche",
+        "notFound": "Aucune tâche"
       },
-      "created": "Un nouveau Tache a été créé avec l'identifiant {{ param }}",
-      "updated": "Le Tache avec l'identifiant {{ param }} a été mis à jour",
-      "deleted": "Le Tache avec l'identifiant {{ param }} a été supprimé",
+      "created": "La tâche a été enregistrée.",
+      "updated": "La tâche a été mise à jour.",
+      "deleted": "La tâche a été supprimée.",
       "delete": {
-        "question": "Êtes-vous certain de vouloir supprimer le Tache {{ id }} ?"
+        "question": "Voulez-vous vraiment supprimer la tâche {{ id }} ? Cette suppression est définitive."
       },
       "detail": {
-        "title": "Tache"
+        "title": "Tâche"
       },
       "id": "ID",
       "titre": "Titre",

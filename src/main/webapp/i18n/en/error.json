@@ -15,10 +15,36 @@
     },
     "concurrencyFailure": "Another user modified this data at the same time as you. Your changes were rejected.",
     "validation": {
-      "dejafaite": "Ce rattachement a déjà été vérifié."
+      "dejafaite": "Ce rattachement a déjà été vérifié.",
+      "supprime": {
+        "interdite": "This record has been validated and can no longer be deleted."
+      },
+      "dejaeffectuee": "This card has already received both validations."
     },
     "carte": {
-      "dejavalide": "Une carte valide existe déjà pour ce bénéficiaire. Abrégez la validité de la précédente avant d'en établir une autre."
+      "dejavalide": "Une carte valide existe déjà pour ce bénéficiaire. Abrégez la validité de la précédente avant d'en établir une autre.",
+      "rang": "No card number is left for this dependant.",
+      "validationencours": "A card is already being validated for this beneficiary.",
+      "validee": {
+        "nonmodifiable": "A validated card can no longer be changed or deleted."
+      },
+      "age": {
+        "limite": "This child has reached the coverage age limit."
+      },
+      "agent": {
+        "incoherent": "The dependant is not linked to this agent.",
+        "non": {
+          "couvert": "The agent has no active entitlement, or an end of entitlement is in progress."
+        }
+      },
+      "ayant-droit": {
+        "non": {
+          "couvert": "The dependant has no active entitlement, or an end of entitlement is in progress."
+        }
+      },
+      "droit": {
+        "expire": "This beneficiary's entitlement has ended."
+      }
     },
     "beneficiaire": {
       "obligatoire": "Choisissez le bénéficiaire de la carte."
@@ -26,7 +52,13 @@
     "agent": {
       "introuvable": "Cet agent n'existe pas.",
       "dejarattache": "Cet agent a déjà un accès à l'application.",
-      "inactif": "La situation de cet agent n'est pas « Actif » : il n'ouvre pas droit à la prise en charge, ni pour lui ni pour ses ayants droit."
+      "inactif": "La situation de cet agent n'est pas « Actif » : il n'ouvre pas droit à la prise en charge, ni pour lui ni pour ses ayants droit.",
+      "obligatoire": "Link the dependant to an agent first.",
+      "matricule": "This agent has no staff number.",
+      "nonvalide": "This agent's record has not been validated yet.",
+      "non": {
+        "couvert": "This dependant's agent is not covered: reinstate the agent instead."
+      }
     },
     "ayantdroit": {
       "introuvable": "Cet ayant droit n'existe pas.",
@@ -39,12 +71,17 @@
     "suppression": {
       "instruite": "Ce dossier porte déjà des décisions et ne peut plus être supprimé. Il peut être annulé."
     },
+    "completude": {
+      "incomplete": "This request is incomplete and was not submitted. The missing items are listed above the action buttons."
+    },
     "workflow": {
       "expiree": "Ce dossier a dépassé son délai de validité et ne peut plus être traité.",
-      "invalidstatus": "Ce dossier n'est pas à l'étape où cette action se fait."
+      "invalidstatus": "Ce dossier n'est pas à l'étape où cette action se fait.",
+      "motifrequired": "State the reason for the rejection."
     },
     "rapport": {
-      "expiree": "Ce dossier a expiré : son imprimé n'est plus délivré."
+      "expiree": "Ce dossier a expiré : son imprimé n'est plus délivré.",
+      "agentintrouvable": "The agent covered by this request cannot be found."
     },
     "region": {
       "obligatoire": "La région est obligatoire pour ce compte : seul un administrateur a une portée nationale.",
@@ -60,8 +97,90 @@
       "soi-meme": "Vous ne pouvez pas fermer votre propre compte."
     },
     "piece": {
-      "dossierverrouille": "Le dossier n'est plus en saisie : ses pièces ne peuvent plus être modifiées ni supprimées."
+      "dossierverrouille": "The request is no longer being entered: its documents can no longer be changed or deleted.",
+      "natureinvalide": "Choose one of the document categories required for this request.",
+      "typerefuse": "This file type is not accepted. Allowed formats: image, PDF or Word document.",
+      "troplourd": "This file exceeds the maximum allowed size."
     },
-    "idnotfound": "Cet élément n'existe pas, ou n'existe plus."
+    "idnotfound": "Cet élément n'existe pas, ou n'existe plus.",
+    "idexists": "This item already exists.",
+    "idinvalid": "This item does not match the one displayed. Reload the page.",
+    "idnull": "This item has no identifier. Reload the page.",
+    "decede": "A deceased person cannot be reinstated.",
+    "findroit": {
+      "workflow": {
+        "requis": "An agent's status changes through an end of entitlement or a reinstatement."
+      }
+    },
+    "motif": {
+      "requis": "State the reason for this decision."
+    },
+    "tache": {
+      "dejaprise": "A colleague is already handling this task."
+    },
+    "duplicata": {
+      "expiree": "This card is no longer valid: issue a new one instead of a duplicate.",
+      "motif": "State the reason for the duplicate.",
+      "nonvalidee": "Only a validated card can be replaced by a duplicate."
+    },
+    "dateperiode": {
+      "invalide": "The start date must come before the end date."
+    },
+    "typesoin": {
+      "introuvable": "One of the selected care types no longer exists.",
+      "invalide": "One of the selected care types is not valid.",
+      "codeexiste": "Another care type already uses this code.",
+      "utilise": "This care type is used by requests. Deactivate it so it is no longer offered."
+    },
+    "piecesrequis": {
+      "limite": "A care type accepts at most 30 document categories of 100 characters each."
+    },
+    "annulation": {
+      "impossible": "Only a scheduled end of entitlement can be cancelled. Once applied, use a reinstatement."
+    },
+    "deja": {
+      "actif": "This person is already active.",
+      "programmee": "An end of entitlement is already scheduled for this person. Cancel it first.",
+      "sans": {
+        "droit": "This person is no longer covered. Reinstate them first."
+      }
+    },
+    "observation": {
+      "requise": "Specify the cause in the comment."
+    },
+    "reintegration": {
+      "age": {
+        "limite": "A child who has reached the age limit cannot be reinstated."
+      },
+      "disponibilite": "This agent is not on leave of absence."
+    },
+    "type": {
+      "invalide": "This cause does not apply to this person."
+    },
+    "fonction": {
+      "existe": "This job title already exists.",
+      "utilisee": "Agents hold this job title: change theirs first."
+    },
+    "code": {
+      "sequenceepuisee": "This agent has reached the maximum number of dependants for this relationship."
+    },
+    "lien": {
+      "obligatoire": "State the relationship."
+    },
+    "matricule": {
+      "format": "The agent's staff number has an unexpected length: no dependant code can be assigned."
+    },
+    "notification": {
+      "agentintrouvable": "The agent this notification is for cannot be found."
+    },
+    "parametre": {
+      "entier": "This setting expects a whole number.",
+      "positif": "This setting expects a positive number."
+    },
+    "demande": {
+      "incompatible": "A document cannot be moved to another request.",
+      "introuvable": "This request does not exist, or no longer exists.",
+      "requise": "Link the document to a request."
+    }
   }
 }

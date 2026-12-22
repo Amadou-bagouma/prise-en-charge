@@ -1,47 +1,74 @@
-<div class="d-flex justify-content-center">
-  <div class="col-12 col-xl-5">
-    <form name="editForm" novalidate (ngSubmit)="save()" [formGroup]="editForm" class="jhi-form-panel">
-      <h2 id="jhi-region-heading" data-cy="RegionCreateUpdateHeading" jhiTranslate="peccnssApp.region.home.createOrEditLabel">
-        Create or edit a Region
-      </h2>
+<div class="pec-root pec-ecran">
+  <div class="pec-titre-ecran">
+    <h1
+      id="jhi-region-heading"
+      data-cy="RegionCreateUpdateHeading"
+      [jhiTranslate]="editForm.controls.id.value === null ? 'peccnssApp.region.home.createOrEditLabel' : 'peccnssApp.region.home.editLabel'"
+    >
+      Région
+    </h1>
+  </div>
 
-      <jhi-alert-error />
+  <form name="editForm" novalidate (ngSubmit)="enregistrer()" [formGroup]="editForm" class="pec-form" aria-labelledby="jhi-region-heading">
+    <jhi-alert-error />
 
-      @if (editForm.controls.id.value !== null) {
-        <div class="jhi-field mb-3">
-          <label class="form-label" for="field_id" jhiTranslate="global.field.id">ID</label>
-          <input type="number" class="form-control" name="id" id="field_id" data-cy="id" formControlName="id" [readonly]="true" />
+    @if (saisieIncomplete() && editForm.invalid) {
+      <div class="pec-alerte pec-alerte--danger" role="alert" data-cy="saisieIncomplete">
+        <fa-icon class="pec-alerte__ico" icon="triangle-exclamation" />
+        <div class="pec-alerte__corps">
+          <span class="pec-alerte__titre" jhiTranslate="entity.saisie.incompleteTitre">L’enregistrement n’est pas possible</span>
+          <span class="pec-alerte__txt" jhiTranslate="entity.saisie.incompleteTexte"
+            >Complétez ou corrigez les champs signalés ci-dessous.</span
+          >
         </div>
-      }
+      </div>
+    }
 
-      @let nomRef = editForm.get('nom')!;
-      <div class="jhi-field">
-        <label class="form-label" for="field_nom" jhiTranslate="peccnssApp.region.nom">Nom</label>
-        <input type="text" class="form-control" name="nom" id="field_nom" data-cy="nom" formControlName="nom" />
-        @if (nomRef.invalid && (nomRef.dirty || nomRef.touched)) {
-          <div>
-            @if (nomRef.errors?.required) {
-              <small class="form-text text-danger" jhiTranslate="entity.validation.required">This field is required.</small>
+    <section class="pec-panneau" aria-labelledby="section-fiche">
+      <div class="pec-panneau__tete"><h2 class="pec-panneau__titre mb-0" id="section-fiche">Identification</h2></div>
+      <div class="pec-panneau__corps">
+        <div class="pec-form__grille">
+          @let nomRef = editForm.controls.nom;
+          @let nomEnErreur = nomRef.invalid && (nomRef.dirty || nomRef.touched);
+          <div class="pec-champ pec-form__pleine" [class.pec-champ--erreur]="nomEnErreur">
+            <label class="pec-champ__lib" for="field_nom"
+              ><span jhiTranslate="peccnssApp.region.nom">Nom</span> <span class="pec-champ__req" aria-hidden="true">*</span></label
+            >
+            <input
+              type="text"
+              class="pec-champ__ctrl"
+              name="nom"
+              id="field_nom"
+              data-cy="nom"
+              formControlName="nom"
+              [attr.aria-invalid]="nomEnErreur ? 'true' : null"
+              [attr.aria-describedby]="nomEnErreur ? 'erreur_nom' : null"
+              aria-required="true"
+            />
+            @if (nomEnErreur) {
+              <span class="pec-champ__err" id="erreur_nom" data-cy="erreur-nom" jhiTranslate="entity.validation.required"
+                >Ce champ est obligatoire.</span
+              >
             }
           </div>
-        }
+        </div>
       </div>
+    </section>
 
-      <div class="jhi-form-actions">
-        <button type="button" id="cancel-save" data-cy="entityCreateCancelButton" class="btn btn-secondary" (click)="previousState()">
-          <fa-icon icon="ban" />&nbsp;<span jhiTranslate="entity.action.cancel">Cancel</span>
-        </button>
+    <div class="pec-form__actions">
+      <button
+        type="button"
+        id="cancel-save"
+        data-cy="entityCreateCancelButton"
+        class="pec-btn pec-btn--secondaire"
+        (click)="previousState()"
+      >
+        <fa-icon class="pec-btn__ico" icon="ban" /><span jhiTranslate="entity.action.cancel">Annuler</span>
+      </button>
 
-        <button
-          type="submit"
-          id="save-entity"
-          data-cy="entityCreateSaveButton"
-          [disabled]="editForm.invalid || isSaving()"
-          class="btn btn-accent"
-        >
-          <fa-icon icon="save" />&nbsp;<span jhiTranslate="entity.action.save">Save</span>
-        </button>
-      </div>
-    </form>
-  </div>
+      <button type="submit" id="save-entity" data-cy="entityCreateSaveButton" [disabled]="isSaving()" class="pec-btn pec-btn--primaire">
+        <fa-icon class="pec-btn__ico" icon="save" /><span jhiTranslate="entity.action.save">Sauvegarder</span>
+      </button>
+    </div>
+  </form>
 </div>

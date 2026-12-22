@@ -77,7 +77,14 @@ public class ControleCompletudeDemande {
     public void exigerCompletude(DemandePriseEnCharge demande) {
         List<String> manquants = elementsManquants(demande);
         if (!manquants.isEmpty()) {
-            throw new BadRequestAlertException("Dossier incomplet : " + String.join(", ", manquants), ENTITY_NAME, "completude.incomplete");
+            BadRequestAlertException refus = new BadRequestAlertException(
+                "Dossier incomplet : " + String.join(", ", manquants),
+                ENTITY_NAME,
+                "completude.incomplete"
+            );
+            // La liste voyage a part du message : l'ecran doit pouvoir dire exactement quoi ajouter.
+            refus.getBody().setProperty("elementsManquants", manquants);
+            throw refus;
         }
     }
 }

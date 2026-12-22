@@ -5,6 +5,7 @@ import com.mycompany.myapp.security.ActionsConstants;
 import com.mycompany.myapp.security.AuthoritiesConstants;
 import com.mycompany.myapp.service.DirectionQueryService;
 import com.mycompany.myapp.service.DirectionService;
+import com.mycompany.myapp.service.PerimetreAgent;
 import com.mycompany.myapp.service.criteria.DirectionCriteria;
 import com.mycompany.myapp.service.dto.DirectionDTO;
 import com.mycompany.myapp.web.rest.errors.BadRequestAlertException;
@@ -49,11 +50,15 @@ public class DirectionResource {
 
     private final DirectionQueryService directionQueryService;
 
+    private final PerimetreAgent perimetreAgent;
+
     public DirectionResource(
         DirectionService directionService,
         DirectionRepository directionRepository,
-        DirectionQueryService directionQueryService
+        DirectionQueryService directionQueryService,
+        PerimetreAgent perimetreAgent
     ) {
+        this.perimetreAgent = perimetreAgent;
         this.directionService = directionService;
         this.directionRepository = directionRepository;
         this.directionQueryService = directionQueryService;
@@ -81,6 +86,7 @@ public class DirectionResource {
         if (directionDTO.getId() != null) {
             throw new BadRequestAlertException("A new direction cannot already have an ID", ENTITY_NAME, "idexists");
         }
+        perimetreAgent.exigerRegionDuCompte(regionDe(directionDTO));
         directionDTO = directionService.save(directionDTO);
         return ResponseEntity.created(new URI("/api/directions/" + directionDTO.getId()))
             .headers(HeaderUtil.createEntityCreationAlert(applicationName, true, ENTITY_NAME, directionDTO.getId().toString()))
@@ -115,6 +121,9 @@ public class DirectionResource {
             throw new BadRequestAlertException("Entity not found", ENTITY_NAME, "idnotfound");
         }
 
+        // Celle d'ou elle part et celle ou elle va : ne verifier que l'une laisserait passer un transfert.
+        perimetreAgent.exigerRegionDuCompte(regionEnregistree(id));
+        perimetreAgent.exigerRegionDuCompte(regionDe(directionDTO));
         directionDTO = directionService.update(directionDTO);
         return ResponseEntity.ok()
             .headers(HeaderUtil.createEntityUpdateAlert(applicationName, true, ENTITY_NAME, directionDTO.getId().toString()))
@@ -150,6 +159,10 @@ public class DirectionResource {
             throw new BadRequestAlertException("Entity not found", ENTITY_NAME, "idnotfound");
         }
 
+        perimetreAgent.exigerRegionDuCompte(regionEnregistree(id));
+        if (directionDTO.getRegion() != null) {
+            perimetreAgent.exigerRegionDuCompte(regionDe(directionDTO));
+        }
         Optional<DirectionDTO> result = directionService.partialUpdate(directionDTO);
 
         return ResponseUtil.wrapOrNotFound(
@@ -215,9 +228,18 @@ public class DirectionResource {
     @PreAuthorize("hasAnyAuthority('" + ActionsConstants.REFERENTIEL_SUPPRIMER + "', '" + AuthoritiesConstants.ADMIN + "')")
     public ResponseEntity<Void> deleteDirection(@PathVariable("id") Long id) {
         LOG.debug("REST request to delete Direction : {}", id);
+        perimetreAgent.exigerRegionDuCompte(regionEnregistree(id));
         directionService.delete(id);
         return ResponseEntity.noContent()
             .headers(HeaderUtil.createEntityDeletionAlert(applicationName, true, ENTITY_NAME, id.toString()))
             .build();
+    }
+
+    private static Long regionDe(DirectionDTO direction) {
+        return direction.getRegion() == null ? null : direction.getRegion().getId();
+    }
+
+    private Long regionEnregistree(Long directionId) {
+        return directionService.findOne(directionId).map(DirectionResource::regionDe).orElse(null);
     }
 }

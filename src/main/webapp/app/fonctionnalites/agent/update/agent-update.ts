@@ -21,6 +21,7 @@ import { IGestion } from 'app/fonctionnalites/gestion/gestion.model';
 import { GestionService } from 'app/fonctionnalites/gestion/service/gestion.service';
 import { AlertError } from 'app/shared/alert';
 import { ConfirmService } from 'app/shared/confirm';
+import { focaliserPremierChampEnErreur } from 'app/shared/formulaire/champ-en-erreur';
 import { TranslateDirective } from 'app/shared/language';
 import { IAgent } from '../agent.model';
 import { AgentService } from '../service/agent.service';
@@ -34,6 +35,10 @@ import { AgentFormGroup, AgentFormService } from './agent-form.service';
 })
 export class AgentUpdate implements OnInit {
   readonly isSaving = signal(false);
+
+  /** Vrai dès qu'un enregistrement a été tenté sur un formulaire incomplet. */
+  readonly saisieIncomplete = signal(false);
+
   agent: IAgent | null = null;
   sexeValues = Object.keys(Sexe);
   groupeAgentValues = Object.keys(GroupeAgent);
@@ -106,6 +111,18 @@ export class AgentUpdate implements OnInit {
     }
   }
 
+  /** Enregistre, ou montre ce qui manque : un bouton grisé ne dirait pas pourquoi il l'est. */
+  enregistrer(): void {
+    if (this.editForm.invalid) {
+      this.editForm.markAllAsTouched();
+      this.saisieIncomplete.set(true);
+      focaliserPremierChampEnErreur(this.elementRef.nativeElement);
+      return;
+    }
+    this.saisieIncomplete.set(false);
+    this.save();
+  }
+
   save(): void {
     const agent = this.agentFormService.getAgent(this.editForm);
     this.confirmService.confirmerEnregistrement(agent.id === null, agent.id === null ? 'un agent' : 'cet agent').subscribe(() => {
@@ -154,7 +171,7 @@ export class AgentUpdate implements OnInit {
 
   protected loadRelationshipsOptions(): void {
     this.directionService
-      .query()
+      .query({ size: 1000, sort: ['nom,asc'] })
       .pipe(map((res: HttpResponse<IDirection[]>) => res.body ?? []))
       .pipe(
         map((directions: IDirection[]) =>
@@ -164,7 +181,7 @@ export class AgentUpdate implements OnInit {
       .subscribe((directions: IDirection[]) => this.directionsSharedCollection.set(directions));
 
     this.gestionService
-      .query()
+      .query({ size: 1000, sort: ['nom,asc'] })
       .pipe(map((res: HttpResponse<IGestion[]>) => res.body ?? []))
       .pipe(map((gestions: IGestion[]) => this.gestionService.addGestionToCollectionIfMissing<IGestion>(gestions, this.agent?.gestion)))
       .subscribe((gestions: IGestion[]) => this.gestionsSharedCollection.set(gestions));

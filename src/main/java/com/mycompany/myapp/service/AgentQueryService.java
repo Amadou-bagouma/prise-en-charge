@@ -45,14 +45,16 @@ public class AgentQueryService extends QueryService<Agent> {
      */
     @Transactional(readOnly = true)
     public Page<AgentDTO> findByCriteria(AgentCriteria criteria, Pageable page) {
-        return findByCriteria(criteria, page, null);
+        return findByCriteria(criteria, page, null, false);
     }
 
     @Transactional(readOnly = true)
-    public Page<AgentDTO> findByCriteria(AgentCriteria criteria, Pageable page, String motCle) {
+    public Page<AgentDTO> findByCriteria(AgentCriteria criteria, Pageable page, String motCle, boolean sansPhoto) {
         LOG.debug("find by criteria : {}, page: {}", criteria, page);
         final Specification<Agent> specification = createSpecification(criteria).and(specificationMotCle(motCle));
-        return agentRepository.findAll(specification, page).map(agentMapper::toDto);
+        return agentRepository
+            .findAll(specification, page)
+            .map(agent -> sansPhoto ? agentMapper.toDtoSansPhoto(agent) : agentMapper.toDto(agent));
     }
 
     /**

@@ -1,125 +1,190 @@
-<div class="d-flex justify-content-center">
-  <div class="col-12 col-xl-6">
-    <form name="editForm" novalidate (ngSubmit)="save()" [formGroup]="editForm" class="jhi-form-panel">
-      <h2
-        id="jhi-etablissement-sante-heading"
-        data-cy="EtablissementSanteCreateUpdateHeading"
-        jhiTranslate="peccnssApp.etablissementSante.home.createOrEditLabel"
-      >
-        Create or edit a Etablissement Sante
-      </h2>
+<div class="pec-root pec-ecran">
+  <div class="pec-titre-ecran">
+    <h1
+      id="jhi-etablissement-sante-heading"
+      data-cy="EtablissementSanteCreateUpdateHeading"
+      [jhiTranslate]="
+        editForm.controls.id.value === null
+          ? 'peccnssApp.etablissementSante.home.createOrEditLabel'
+          : 'peccnssApp.etablissementSante.home.editLabel'
+      "
+    >
+      Créer un établissement de santé
+    </h1>
+  </div>
 
-      <jhi-alert-error />
+  <form
+    name="editForm"
+    novalidate
+    (ngSubmit)="enregistrer()"
+    [formGroup]="editForm"
+    class="pec-form"
+    aria-labelledby="jhi-etablissement-sante-heading"
+  >
+    <jhi-alert-error />
 
-      @if (editForm.controls.id.value !== null) {
-        <div class="jhi-field mb-3">
-          <label class="form-label" for="field_id" jhiTranslate="global.field.id">ID</label>
-          <input type="number" class="form-control" name="id" id="field_id" data-cy="id" formControlName="id" [readonly]="true" />
+    @if (saisieIncomplete() && editForm.invalid) {
+      <div class="pec-alerte pec-alerte--danger" role="alert" data-cy="saisieIncomplete">
+        <fa-icon class="pec-alerte__ico" icon="triangle-exclamation" />
+        <div class="pec-alerte__corps">
+          <span class="pec-alerte__titre" jhiTranslate="entity.saisie.incompleteTitre">L’enregistrement n’est pas possible</span>
+          <span class="pec-alerte__txt" jhiTranslate="entity.saisie.incompleteTexte"
+            >Complétez ou corrigez les champs signalés ci-dessous.</span
+          >
         </div>
-      }
+      </div>
+    }
 
-      <div class="jhi-form-grid">
-        @let codeRef = editForm.get('code')!;
-        <div class="jhi-field">
-          <label class="form-label" for="field_code" jhiTranslate="peccnssApp.etablissementSante.code">Code</label>
-          <input type="text" class="form-control" name="code" id="field_code" data-cy="code" formControlName="code" />
-          @if (codeRef.invalid && (codeRef.dirty || codeRef.touched)) {
-            <div>
-              @if (codeRef.errors?.required) {
-                <small class="form-text text-danger" jhiTranslate="entity.validation.required">This field is required.</small>
-              }
-            </div>
-          }
-        </div>
-
-        @let nomRef = editForm.get('nom')!;
-        <div class="jhi-field">
-          <label class="form-label" for="field_nom" jhiTranslate="peccnssApp.etablissementSante.nom">Nom</label>
-          <input type="text" class="form-control" name="nom" id="field_nom" data-cy="nom" formControlName="nom" />
-          @if (nomRef.invalid && (nomRef.dirty || nomRef.touched)) {
-            <div>
-              @if (nomRef.errors?.required) {
-                <small class="form-text text-danger" jhiTranslate="entity.validation.required">This field is required.</small>
-              }
-            </div>
-          }
-        </div>
-
-        <div class="jhi-field">
-          <label class="form-label" for="field_telephone" jhiTranslate="peccnssApp.etablissementSante.telephone">Telephone</label>
-          <input type="text" class="form-control" name="telephone" id="field_telephone" data-cy="telephone" formControlName="telephone" />
-        </div>
-
-        <div class="jhi-field jhi-field-full">
-          <label class="form-label" for="field_adresse" jhiTranslate="peccnssApp.etablissementSante.adresse">Adresse</label>
-          <input type="text" class="form-control" name="adresse" id="field_adresse" data-cy="adresse" formControlName="adresse" />
-        </div>
-
-        <!-- Chaque région ne voit et ne gère que ses établissements ; l'administration les voit tous. -->
-        <div class="jhi-field jhi-field-full">
-          <label class="form-label" for="field_region">Région</label>
-          @if (estAdministrateur()) {
-            @let regionRef = editForm.get('region')!;
-            <select
-              class="form-select"
-              id="field_region"
-              data-cy="region"
-              name="region"
-              formControlName="region"
-              [compareWith]="compareRegion"
+    <section class="pec-panneau" aria-labelledby="section-identification">
+      <div class="pec-panneau__tete"><h2 class="pec-panneau__titre mb-0" id="section-identification">Identification</h2></div>
+      <div class="pec-panneau__corps">
+        <div class="pec-form__grille">
+          @let codeRef = editForm.controls.code;
+          @let codeEnErreur = codeRef.invalid && (codeRef.dirty || codeRef.touched);
+          <div class="pec-champ pec-champ--mono" [class.pec-champ--erreur]="codeEnErreur">
+            <label class="pec-champ__lib" for="field_code"
+              ><span jhiTranslate="peccnssApp.etablissementSante.code">Code</span>
+              <span class="pec-champ__req" aria-hidden="true">*</span></label
             >
-              <option [ngValue]="null">— Choisir une région —</option>
-              @for (regionOption of regions(); track regionOption.id) {
-                <option [ngValue]="regionOption">{{ regionOption.nom }}</option>
-              }
-            </select>
-            @if (regionRef.invalid && (regionRef.dirty || regionRef.touched)) {
-              <small class="form-text text-danger"
-                >La région est obligatoire : sans elle, l'établissement ne serait visible d'aucune région.</small
-              >
-            }
-          } @else {
             <input
               type="text"
-              class="form-control"
-              id="field_region"
-              data-cy="regionDuCompte"
-              [value]="regionDuCompte() ?? 'Celle de votre compte'"
-              [readonly]="true"
+              class="pec-champ__ctrl"
+              name="code"
+              id="field_code"
+              data-cy="code"
+              formControlName="code"
+              [attr.aria-invalid]="codeEnErreur ? 'true' : null"
+              [attr.aria-describedby]="codeEnErreur ? 'erreur_code' : null"
+              aria-required="true"
             />
-            <small class="form-text text-muted">L'établissement est rattaché à la région de votre compte.</small>
-          }
-        </div>
+            @if (codeEnErreur) {
+              <span class="pec-champ__err" id="erreur_code" data-cy="erreur-code" jhiTranslate="entity.validation.required"
+                >Ce champ est obligatoire.</span
+              >
+            }
+          </div>
 
-        @let actifRef = editForm.get('actif')!;
-        <div class="jhi-field form-check">
-          <input type="checkbox" class="form-check-input" name="actif" id="field_actif" data-cy="actif" formControlName="actif" />
-          <label class="form-check-label" for="field_actif" jhiTranslate="peccnssApp.etablissementSante.actif">Actif</label>
-          @if (actifRef.invalid && (actifRef.dirty || actifRef.touched)) {
-            <div>
-              @if (actifRef.errors?.required) {
-                <small class="form-text text-danger" jhiTranslate="entity.validation.required">This field is required.</small>
+          @let nomRef = editForm.controls.nom;
+          @let nomEnErreur = nomRef.invalid && (nomRef.dirty || nomRef.touched);
+          <div class="pec-champ" [class.pec-champ--erreur]="nomEnErreur">
+            <label class="pec-champ__lib" for="field_nom"
+              ><span jhiTranslate="peccnssApp.etablissementSante.nom">Nom</span>
+              <span class="pec-champ__req" aria-hidden="true">*</span></label
+            >
+            <input
+              type="text"
+              class="pec-champ__ctrl"
+              name="nom"
+              id="field_nom"
+              data-cy="nom"
+              formControlName="nom"
+              [attr.aria-invalid]="nomEnErreur ? 'true' : null"
+              [attr.aria-describedby]="nomEnErreur ? 'erreur_nom' : null"
+              aria-required="true"
+            />
+            @if (nomEnErreur) {
+              <span class="pec-champ__err" id="erreur_nom" data-cy="erreur-nom" jhiTranslate="entity.validation.required"
+                >Ce champ est obligatoire.</span
+              >
+            }
+          </div>
+
+          @let regionRef = editForm.controls.region;
+          @let regionEnErreur = regionRef.invalid && (regionRef.dirty || regionRef.touched);
+          <!-- Chaque région ne voit et ne gère que ses établissements ; l'administration les voit tous. -->
+          <div class="pec-champ" [class.pec-champ--erreur]="estAdministrateur() && regionEnErreur">
+            <label class="pec-champ__lib" for="field_region"
+              >Région
+              @if (estAdministrateur()) {
+                <span class="pec-champ__req" aria-hidden="true">*</span>
               }
-            </div>
-          }
+            </label>
+            @if (estAdministrateur()) {
+              <select
+                class="pec-champ__ctrl"
+                name="region"
+                id="field_region"
+                data-cy="region"
+                formControlName="region"
+                [compareWith]="compareRegion"
+                [attr.aria-invalid]="regionEnErreur ? 'true' : null"
+                [attr.aria-describedby]="regionEnErreur ? 'erreur_region' : null"
+                aria-required="true"
+              >
+                <option [ngValue]="null">— Choisir une région —</option>
+                @for (regionOption of regions(); track regionOption.id) {
+                  <option [ngValue]="regionOption">{{ regionOption.nom }}</option>
+                }
+              </select>
+              @if (regionEnErreur) {
+                <span class="pec-champ__err" id="erreur_region" data-cy="erreur-region"
+                  >La région est obligatoire : sans elle, l'établissement ne serait visible d'aucune région.</span
+                >
+              }
+            } @else {
+              <input
+                type="text"
+                class="pec-champ__ctrl"
+                id="field_region"
+                data-cy="regionDuCompte"
+                [value]="regionDuCompte() ?? 'Celle de votre compte'"
+                [readonly]="true"
+                aria-describedby="aide_region"
+              />
+              <span class="pec-champ__aide" id="aide_region">L'établissement est rattaché à la région de votre compte.</span>
+            }
+          </div>
+
+          <div class="form-check pec-form__pleine">
+            <input type="checkbox" class="form-check-input" name="actif" id="field_actif" data-cy="actif" formControlName="actif" />
+            <label class="form-check-label" for="field_actif" jhiTranslate="peccnssApp.etablissementSante.actif">Actif</label>
+          </div>
         </div>
       </div>
+    </section>
 
-      <div class="jhi-form-actions">
-        <button type="button" id="cancel-save" data-cy="entityCreateCancelButton" class="btn btn-secondary" (click)="previousState()">
-          <fa-icon icon="ban" />&nbsp;<span jhiTranslate="entity.action.cancel">Cancel</span>
-        </button>
+    <section class="pec-panneau" aria-labelledby="section-contact">
+      <div class="pec-panneau__tete"><h2 class="pec-panneau__titre mb-0" id="section-contact">Coordonnées</h2></div>
+      <div class="pec-panneau__corps">
+        <div class="pec-form__grille">
+          <div class="pec-champ pec-champ--mono">
+            <label class="pec-champ__lib" for="field_telephone"
+              ><span jhiTranslate="peccnssApp.etablissementSante.telephone">Téléphone</span></label
+            >
+            <input
+              type="text"
+              class="pec-champ__ctrl"
+              name="telephone"
+              id="field_telephone"
+              data-cy="telephone"
+              formControlName="telephone"
+            />
+          </div>
 
-        <button
-          type="submit"
-          id="save-entity"
-          data-cy="entityCreateSaveButton"
-          [disabled]="editForm.invalid || isSaving()"
-          class="btn btn-accent"
-        >
-          <fa-icon icon="save" />&nbsp;<span jhiTranslate="entity.action.save">Save</span>
-        </button>
+          <div class="pec-champ pec-form__pleine">
+            <label class="pec-champ__lib" for="field_adresse"
+              ><span jhiTranslate="peccnssApp.etablissementSante.adresse">Adresse</span></label
+            >
+            <input type="text" class="pec-champ__ctrl" name="adresse" id="field_adresse" data-cy="adresse" formControlName="adresse" />
+          </div>
+        </div>
       </div>
-    </form>
-  </div>
+    </section>
+
+    <div class="pec-form__actions">
+      <button
+        type="button"
+        id="cancel-save"
+        data-cy="entityCreateCancelButton"
+        class="pec-btn pec-btn--secondaire"
+        (click)="previousState()"
+      >
+        <fa-icon class="pec-btn__ico" icon="ban" /><span jhiTranslate="entity.action.cancel">Annuler</span>
+      </button>
+
+      <button type="submit" id="save-entity" data-cy="entityCreateSaveButton" [disabled]="isSaving()" class="pec-btn pec-btn--primaire">
+        <fa-icon class="pec-btn__ico" icon="save" /><span jhiTranslate="entity.action.save">Sauvegarder</span>
+      </button>
+    </div>
+  </form>
 </div>

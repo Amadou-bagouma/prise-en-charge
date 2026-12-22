@@ -31,7 +31,7 @@ type TacheFormRawValue = FormValueOf<ITache>;
 
 type NewTacheFormRawValue = FormValueOf<NewTache>;
 
-type TacheFormDefaults = Pick<NewTache, 'id' | 'dateCreation' | 'dateAssignation' | 'dateEcheance' | 'dateTerminaison' | 'lu'>;
+type TacheFormDefaults = Pick<NewTache, 'id' | 'dateCreation' | 'dateAssignation' | 'dateEcheance' | 'lu'>;
 
 type TacheFormGroupContent = {
   id: FormControl<TacheFormRawValue['id'] | NewTache['id']>;
@@ -94,9 +94,8 @@ export class TacheFormService {
       droitRequis: new FormControl(tacheRawValue.droitRequis, {
         validators: [Validators.required],
       }),
-      utilisateur: new FormControl(tacheRawValue.utilisateur, {
-        validators: [Validators.required],
-      }),
+      // Nul tant que personne ne s'en est saisi : une tâche s'adresse à un droit, pas à une personne.
+      utilisateur: new FormControl(tacheRawValue.utilisateur),
     });
   }
 
@@ -120,7 +119,6 @@ export class TacheFormService {
       dateCreation: currentTime,
       dateAssignation: currentTime,
       dateEcheance: currentTime,
-      dateTerminaison: currentTime,
       lu: false,
     };
   }
@@ -131,7 +129,8 @@ export class TacheFormService {
       dateCreation: dayjs(rawTache.dateCreation, DATE_TIME_FORMAT),
       dateAssignation: dayjs(rawTache.dateAssignation, DATE_TIME_FORMAT),
       dateEcheance: dayjs(rawTache.dateEcheance, DATE_TIME_FORMAT),
-      dateTerminaison: dayjs(rawTache.dateTerminaison, DATE_TIME_FORMAT),
+      // Vide tant que la tâche n'est pas terminée : `dayjs()` lirait une valeur absente comme « maintenant ».
+      dateTerminaison: rawTache.dateTerminaison ? dayjs(rawTache.dateTerminaison, DATE_TIME_FORMAT) : null,
     };
   }
 

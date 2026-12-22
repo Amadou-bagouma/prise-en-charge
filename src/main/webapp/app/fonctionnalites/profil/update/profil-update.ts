@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 
@@ -8,6 +8,7 @@ import { Observable, finalize } from 'rxjs';
 import { AuthorityService } from 'app/fonctionnalites/admin/authority/service/authority.service';
 import { AlertError } from 'app/shared/alert';
 import { ConfirmService } from 'app/shared/confirm';
+import { focaliserPremierChampEnErreur } from 'app/shared/formulaire/champ-en-erreur';
 import { TranslateDirective } from 'app/shared/language';
 import { IProfil } from '../profil.model';
 import { ProfilService } from '../service/profil.service';
@@ -21,12 +22,17 @@ import { ProfilFormGroup, ProfilFormService } from './profil-form.service';
 })
 export class ProfilUpdate implements OnInit {
   readonly isSaving = signal(false);
+
+  /** Vrai dès qu'un enregistrement a été tenté sur un formulaire incomplet. */
+  readonly saisieIncomplete = signal(false);
+
   profil: IProfil | null = null;
 
   protected profilService = inject(ProfilService);
   protected profilFormService = inject(ProfilFormService);
   protected activatedRoute = inject(ActivatedRoute);
   protected readonly confirmService = inject(ConfirmService);
+  protected readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly authorityService = inject(AuthorityService);
 
   /**
@@ -80,6 +86,22 @@ export class ProfilUpdate implements OnInit {
 
   previousState(): void {
     globalThis.history.back();
+  }
+
+  /** Enregistre, ou montre ce qui manque : un bouton grisé ne dirait pas pourquoi il l'est. */
+  enregistrer(): void {
+    if (this.editForm.invalid) {
+      this.editForm.markAllAsTouched();
+      this.saisieIncomplete.set(true);
+      if (this.editForm.controls.nom.invalid) {
+        focaliserPremierChampEnErreur(this.elementRef.nativeElement);
+      } else {
+        this.elementRef.nativeElement.querySelector<HTMLElement>('#droits_profil input')?.focus();
+      }
+      return;
+    }
+    this.saisieIncomplete.set(false);
+    this.save();
   }
 
   save(): void {

@@ -1,11 +1,13 @@
 package com.mycompany.myapp.web.rest;
 
+import com.mycompany.myapp.service.PerimetreAgent;
 import com.mycompany.myapp.service.UserService;
 import com.mycompany.myapp.service.dto.UserDTO;
 import java.util.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpHeaders;
@@ -33,12 +35,15 @@ public class PublicUserResource {
 
     private final UserService userService;
 
-    public PublicUserResource(UserService userService) {
+    private final PerimetreAgent perimetreAgent;
+
+    public PublicUserResource(UserService userService, PerimetreAgent perimetreAgent) {
         this.userService = userService;
+        this.perimetreAgent = perimetreAgent;
     }
 
     /**
-     * {@code GET /users} : get all users with only public information - calling this method is allowed for anyone.
+     * {@code GET /users} : get all users with only public information. An account limited to its own space only gets itself.
      *
      * @param pageable the pagination information.
      * @return the {@link ResponseEntity} with status {@code 200 (OK)} and with body all users.
@@ -50,7 +55,10 @@ public class PublicUserResource {
             return ResponseEntity.badRequest().build();
         }
 
-        final Page<UserDTO> page = userService.getAllPublicUsers(pageable);
+        // Un compte borne a son espace personnel n'a pas a lire la liste des comptes : il n'y trouve que le sien.
+        final Page<UserDTO> page = perimetreAgent.estBorne()
+            ? new PageImpl<>(userService.getUserWithAuthorities().map(UserDTO::new).stream().toList())
+            : userService.getAllPublicUsers(pageable);
         HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), page);
         return new ResponseEntity<>(page.getContent(), headers, HttpStatus.OK);
     }

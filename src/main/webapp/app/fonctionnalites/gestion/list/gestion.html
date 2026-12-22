@@ -97,7 +97,11 @@
           } @empty {
             <tr>
               <td colspan="3" class="pec-tbl__vide">
-                <span jhiTranslate="peccnssApp.gestion.home.notFound">Aucune gestion</span>
+                @if (isLoading()) {
+                  Chargement…
+                } @else {
+                  <span jhiTranslate="peccnssApp.gestion.home.notFound">Aucune gestion</span>
+                }
               </td>
             </tr>
           }

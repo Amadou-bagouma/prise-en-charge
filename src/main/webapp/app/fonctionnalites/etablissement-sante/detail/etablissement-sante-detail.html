@@ -45,6 +45,7 @@
       <button
         type="button"
         [routerLink]="['/etablissement-sante', etablissementSanteRef.id, 'edit']"
+        *jhiHasAnyAuthority="['ROLE_REFERENTIEL_MODIFIER', 'ROLE_ADMIN']"
         class="pec-btn pec-btn--primaire"
         data-cy="entityEditButton"
       >

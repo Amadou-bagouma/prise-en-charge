@@ -6,6 +6,7 @@ import com.mycompany.myapp.repository.AyantDroitRepository;
 import com.mycompany.myapp.repository.FinDroitRepository;
 import com.mycompany.myapp.security.ActionsConstants;
 import com.mycompany.myapp.security.AuthoritiesConstants;
+import com.mycompany.myapp.security.SecurityUtils;
 import com.mycompany.myapp.service.FinDroitService;
 import com.mycompany.myapp.service.PerimetreAgent;
 import com.mycompany.myapp.service.dto.DecisionFinDroitDTO;
@@ -18,6 +19,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -123,7 +125,10 @@ public class FinDroitResource {
     @PostMapping("/fins-droit/{id}/annulation")
     @PreAuthorize(DECIDER)
     public ResponseEntity<FinDroitDTO> annuler(@PathVariable("id") Long id, @Valid @RequestBody(required = false) MotifDTO motif) {
-        finDroitRepository.findOneById(id).ifPresent(fin -> perimetreAgent.exigerDansLePerimetre(agentIdDeFinDroit(fin)));
+        finDroitRepository.findOneById(id).ifPresent(fin -> {
+            exigerDroitDeDecider(fin);
+            perimetreAgent.exigerDansLePerimetre(agentIdDeFinDroit(fin));
+        });
         return ResponseEntity.ok(finDroitService.annuler(id, motif == null ? null : motif.motif()));
     }
 
@@ -158,6 +163,17 @@ public class FinDroitResource {
     @PreAuthorize(CONSULTER)
     public int ageLimite() {
         return finDroitService.ageLimite();
+    }
+
+    /**
+     * Annuler demande le meme droit que decider : celui des agents pour un agent, celui des ayants
+     * droit pour un ayant droit. L'annotation, qui ne sait pas encore de qui il s'agit, admet les deux.
+     */
+    private static void exigerDroitDeDecider(FinDroit fin) {
+        String droit = fin.getAyantDroit() == null ? ActionsConstants.AGENT_CHANGER_STATUT : ActionsConstants.AYANT_DROIT_CHANGER_STATUT;
+        if (!SecurityUtils.hasCurrentUserAnyOfAuthorities(droit, AuthoritiesConstants.ADMIN)) {
+            throw new AccessDeniedException("L'utilisateur courant n'a pas l'autorite " + droit);
+        }
     }
 
     /** L'agent dont releve une fin de droit : le sien, ou celui de l'ayant droit qu'elle vise. */

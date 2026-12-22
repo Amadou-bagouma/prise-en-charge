@@ -8,15 +8,15 @@
         "createOrEditLabel": "Saisir une demande de prise en charge",
         "notFound": "Aucune demande de prise en charge"
       },
-      "created": "La demande {{ param }} a été enregistrée",
-      "updated": "La demande {{ param }} a été mise à jour",
-      "deleted": "La demande {{ param }} a été supprimée",
+      "created": "La demande a été enregistrée.",
+      "updated": "La demande a été mise à jour.",
+      "deleted": "La demande a été supprimée.",
       "delete": {
-        "question": "Êtes-vous certain de vouloir supprimer le Demande Prise En Charge {{ id }} ?"
+        "question": "Voulez-vous vraiment supprimer la demande {{ id }} ? Cette suppression est définitive."
       },
       "reject": {
         "title": "Retourner la demande à l'auteur",
-        "question": "Êtes-vous certain de vouloir retourner la Demande Prise En Charge {{ id }} à son auteur pour correction ?",
+        "question": "Êtes-vous certain de vouloir retourner la demande de prise en charge {{ id }} à son auteur pour correction ?",
         "motifLabel": "Motif",
         "confirm": "Retourner"
       },
@@ -25,8 +25,17 @@
         "rejeter": "Retourner à l'auteur",
         "resoumettre": "Resoumettre pour validation"
       },
+      "saisie": {
+        "incompleteTitre": "La demande ne peut pas être enregistrée",
+        "incompleteTexte": "Complétez les champs signalés ci-dessous.",
+        "obligatoire": "obligatoire",
+        "typeBeneficiaireRequis": "Choisissez si la demande concerne l’agent ou un ayant droit.",
+        "agentRequis": "Choisissez l’agent qui ouvre le droit à la prise en charge.",
+        "typeSoinsRequis": "Cochez au moins un type de soin.",
+        "prioriteRequise": "Choisissez une priorité."
+      },
       "detail": {
-        "title": "Demande Prise En Charge"
+        "title": "Demande de prise en charge"
       },
       "id": "ID",
       "reference": "Référence",

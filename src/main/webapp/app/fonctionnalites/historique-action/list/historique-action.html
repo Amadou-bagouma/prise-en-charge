@@ -27,22 +27,13 @@
 
     <div class="pec-filtres__actions">
       @if (peutExporter) {
-        <button
-          type="button"
-          class="pec-btn pec-btn--discret pec-btn--sm"
-          (click)="exporterExcel()"
-          title="Exporter la page affichée au format CSV pour Excel"
-        >
-          Excel (CSV)
-        </button>
-        <button
-          type="button"
-          class="pec-btn pec-btn--discret pec-btn--sm"
-          (click)="exporterPdf()"
-          title="Imprimer ou enregistrer la page affichée en PDF"
-        >
-          PDF
-        </button>
+        <jhi-export-tableau
+          titre="Historique des actions"
+          [total]="totalItems()"
+          [lignes]="historiqueActions"
+          [criteres]="historiqueActionService.historiqueActionsParams()"
+          [charger]="chargerPourExport"
+        />
       }
       <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" (click)="load()" [disabled]="isLoading()" data-cy="actualiser">
         <fa-icon class="pec-btn__ico" icon="sync" [animation]="isLoading() ? 'spin' : undefined" />
@@ -88,7 +79,7 @@
             <tr data-cy="entityTable">
               <td class="pec-num">{{ historiqueAction.dateAction | formatMediumDatetime }}</td>
               <td>
-                <span class="pec-strong">{{ historiqueAction.action }}</span>
+                <span class="pec-strong">{{ libelleAction(historiqueAction.action) }}</span>
               </td>
               <td>
                 @if (historiqueAction.demande) {
@@ -101,32 +92,18 @@
               </td>
               <td>{{ historiqueAction.utilisateur?.login || '—' }}</td>
               <td class="pec-tbl__droite">
-                <div ngbDropdown container="body" class="d-inline-block">
-                  <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" ngbDropdownToggle data-cy="entityActionsButton">
-                    <span jhiTranslate="entity.action.actions">Actions</span>
-                  </button>
-                  <div ngbDropdownMenu>
-                    <a ngbDropdownItem [routerLink]="['/historique-action', historiqueAction.id, 'view']" data-cy="entityDetailsButton">
-                      <fa-icon icon="eye" class="me-1" />
-                      <span jhiTranslate="entity.action.view">Voir</span>
-                    </a>
-                    @if (canManageHistoriqueActions) {
-                      <a ngbDropdownItem [routerLink]="['/historique-action', historiqueAction.id, 'edit']" data-cy="entityEditButton">
-                        <fa-icon icon="pencil-alt" class="me-1" />
-                        <span jhiTranslate="entity.action.edit">Editer</span>
-                      </a>
-                      <button ngbDropdownItem type="button" (click)="delete(historiqueAction)" data-cy="entityDeleteButton">
-                        <fa-icon icon="times" class="me-1" />
-                        <span jhiTranslate="entity.action.delete">Supprimer</span>
-                      </button>
-                    }
-                  </div>
-                </div>
+                <a
+                  class="pec-btn pec-btn--discret pec-btn--sm"
+                  [routerLink]="['/historique-action', historiqueAction.id, 'view']"
+                  data-cy="entityDetailsButton"
+                  [attr.aria-label]="'Voir l’action ' + libelleAction(historiqueAction.action)"
+                  ><span jhiTranslate="entity.action.view">Voir</span></a
+                >
               </td>
             </tr>
           } @empty {
             <tr>
-              <td colspan="5" class="pec-tbl__vide">Aucune action enregistrée</td>
+              <td colspan="5" class="pec-tbl__vide">{{ isLoading() ? 'Chargement…' : 'Aucune action enregistrée' }}</td>
             </tr>
           }
         </tbody>

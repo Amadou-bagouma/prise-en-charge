@@ -1,135 +1,258 @@
-<div class="d-flex justify-content-center">
-  <div class="col-12 col-xl-6">
-    <form name="editForm" novalidate (ngSubmit)="save()" [formGroup]="editForm" class="jhi-form-panel">
-      <h2
-        id="jhi-piece-justificative-heading"
-        data-cy="PieceJustificativeCreateUpdateHeading"
-        jhiTranslate="peccnssApp.pieceJustificative.home.createOrEditLabel"
-      >
-        Create or edit a Piece Justificative
-      </h2>
+<div class="pec-root pec-ecran">
+  <div class="pec-titre-ecran">
+    <h1
+      id="jhi-piece-justificative-heading"
+      data-cy="PieceJustificativeCreateUpdateHeading"
+      [jhiTranslate]="
+        editForm.controls.id.value === null
+          ? 'peccnssApp.pieceJustificative.home.createOrEditLabel'
+          : 'peccnssApp.pieceJustificative.home.editLabel'
+      "
+    >
+      Ajouter une pièce justificative
+    </h1>
+  </div>
 
-      <jhi-alert-error />
+  <form
+    name="editForm"
+    novalidate
+    (ngSubmit)="enregistrer()"
+    [formGroup]="editForm"
+    class="pec-form"
+    aria-labelledby="jhi-piece-justificative-heading"
+  >
+    <jhi-alert-error />
 
-      @if (editForm.controls.id.value !== null) {
-        <div class="jhi-field mb-3">
-          <label class="form-label" for="field_id" jhiTranslate="global.field.id">ID</label>
-          <input type="number" class="form-control" name="id" id="field_id" data-cy="id" formControlName="id" [readonly]="true" />
+    @if (verrouillee()) {
+      <div class="pec-alerte pec-alerte--warn" role="alert" data-cy="pieceVerrouillee">
+        <fa-icon class="pec-alerte__ico" icon="lock" />
+        <span class="pec-alerte__txt" jhiTranslate="error.piece.dossierverrouille"
+          >Le dossier n'est plus en saisie : ses pièces ne peuvent plus être modifiées ni supprimées.</span
+        >
+      </div>
+    }
+
+    @if (saisieIncomplete() && (editForm.invalid || fichierInvalide())) {
+      <div class="pec-alerte pec-alerte--danger" role="alert" data-cy="saisieIncomplete">
+        <fa-icon class="pec-alerte__ico" icon="triangle-exclamation" />
+        <div class="pec-alerte__corps">
+          <span class="pec-alerte__titre" jhiTranslate="entity.saisie.incompleteTitre">L’enregistrement n’est pas possible</span>
+          <span class="pec-alerte__txt" jhiTranslate="entity.saisie.incompleteTexte"
+            >Complétez ou corrigez les champs signalés ci-dessous.</span
+          >
         </div>
-      }
+      </div>
+    }
 
-      <div class="jhi-form-grid">
-        @let nomFichierRef = editForm.get('nomFichier')!;
-        <div class="jhi-field">
-          <label class="form-label" for="field_nomFichier" jhiTranslate="peccnssApp.pieceJustificative.nomFichier">Nom Fichier</label>
-          <input
-            type="text"
-            class="form-control"
-            name="nomFichier"
-            id="field_nomFichier"
-            data-cy="nomFichier"
-            formControlName="nomFichier"
-          />
-          @if (nomFichierRef.invalid && (nomFichierRef.dirty || nomFichierRef.touched)) {
-            <div>
-              @if (nomFichierRef.errors?.required) {
-                <small class="form-text text-danger" jhiTranslate="entity.validation.required">This field is required.</small>
+    <section class="pec-panneau" aria-labelledby="section-fiche">
+      <div class="pec-panneau__tete"><h2 class="pec-panneau__titre mb-0" id="section-fiche">Pièce</h2></div>
+      <div class="pec-panneau__corps">
+        <div class="pec-form__grille">
+          @let fichierEnErreur = !!refus() || (saisieIncomplete() && fichierInvalide() && !lectureEnCours());
+          <div class="pec-champ pec-form__pleine" [class.pec-champ--erreur]="fichierEnErreur">
+            <label class="pec-champ__lib" for="field_fichier"
+              ><span jhiTranslate="peccnssApp.pieceJustificative.saisie.fichier">Fichier</span>
+              @if (fichierObligatoire()) {
+                <span class="pec-champ__req" aria-hidden="true">*</span>
               }
-            </div>
-          }
-        </div>
-
-        <div class="jhi-field">
-          <label class="form-label" for="field_dateAjout" jhiTranslate="peccnssApp.pieceJustificative.dateAjout">Date Ajout</label>
-          <input
-            id="field_dateAjout"
-            data-cy="dateAjout"
-            type="datetime-local"
-            class="form-control"
-            name="dateAjout"
-            formControlName="dateAjout"
-            placeholder="YYYY-MM-DD HH:mm"
-          />
-          @let dateAjoutRef = editForm.get('dateAjout')!;
-          @if (dateAjoutRef.invalid && (dateAjoutRef.dirty || dateAjoutRef.touched)) {
-            <div>
-              @if (dateAjoutRef.errors?.required) {
-                <small class="form-text text-danger" jhiTranslate="entity.validation.required">This field is required.</small>
+            </label>
+            <input
+              type="file"
+              [disabled]="verrouillee()"
+              class="pec-champ__ctrl"
+              id="field_fichier"
+              name="fichier"
+              data-cy="fichier"
+              [attr.accept]="accept"
+              (change)="choisirFichier($event)"
+              [attr.aria-invalid]="fichierEnErreur ? 'true' : null"
+              [attr.aria-describedby]="fichierEnErreur ? 'erreur_fichier aide_fichier' : 'aide_fichier'"
+              [attr.aria-required]="fichierObligatoire() ? 'true' : null"
+            />
+            <span class="pec-champ__aide" id="aide_fichier"
+              ><span jhiTranslate="peccnssApp.pieceJustificative.saisie.formats">Image, PDF ou document Word, 10 Mo au maximum.</span>
+              @if (!fichierObligatoire() && !fichier()) {
+                @if (pieceJustificative?.contenu) {
+                  <span data-cy="fichierActuel"
+                    ><span jhiTranslate="peccnssApp.pieceJustificative.saisie.fichierActuel">Fichier enregistré</span> :
+                    {{ pieceJustificative.contenuContentType }} · {{ tailleLisible(pieceJustificative.tailleFichier) }}.
+                    <span jhiTranslate="peccnssApp.pieceJustificative.saisie.remplacer"
+                      >Il est conservé, sauf si vous en choisissez un autre.</span
+                    ></span
+                  >
+                } @else {
+                  <span jhiTranslate="peccnssApp.pieceJustificative.saisie.sansFichier"
+                    >Aucun fichier n’est enregistré pour cette pièce.</span
+                  >
+                }
               }
-              <small
-                class="form-text text-danger"
-                [hidden]="!dateAjoutRef.errors?.datetimelocal"
-                jhiTranslate="entity.validation.datetimelocal"
-                >This field should be a date and time.</small
+            </span>
+            @if (lectureEnCours()) {
+              <span class="pec-champ__aide" role="status" jhiTranslate="peccnssApp.pieceJustificative.saisie.lecture"
+                >Lecture du fichier…</span
               >
-            </div>
-          }
-        </div>
+            }
+            @if (fichier(); as choisi) {
+              <span class="pec-champ__aide" role="status" data-cy="fichierChoisi"
+                >{{ choisi.nom }} · {{ tailleLisible(choisi.tailleFichier) }}</span
+              >
+            }
+            @if (fichierEnErreur) {
+              <span
+                class="pec-champ__err"
+                id="erreur_fichier"
+                data-cy="erreur-fichier"
+                [jhiTranslate]="'peccnssApp.pieceJustificative.saisie.' + (refus() ?? 'fichierRequis')"
+                >Choisissez le fichier à joindre.</span
+              >
+            }
+          </div>
 
-        @let cheminFichierRef = editForm.get('cheminFichier')!;
-        <div class="jhi-field jhi-field-full">
-          <label class="form-label" for="field_cheminFichier" jhiTranslate="peccnssApp.pieceJustificative.cheminFichier"
-            >Chemin Fichier</label
-          >
-          <input
-            type="file"
-            class="form-control"
-            name="cheminFichier"
-            id="field_cheminFichier"
-            data-cy="cheminFichier"
-            formControlName="cheminFichier"
-          />
-          @if (cheminFichierRef.invalid && (cheminFichierRef.dirty || cheminFichierRef.touched)) {
-            <div>
-              @if (cheminFichierRef.errors?.required) {
-                <small class="form-text text-danger" jhiTranslate="entity.validation.required">This field is required.</small>
+          @let nomFichierRef = editForm.controls.nomFichier;
+          @let nomFichierEnErreur = nomFichierRef.invalid && (nomFichierRef.dirty || nomFichierRef.touched);
+          <div class="pec-champ" [class.pec-champ--erreur]="nomFichierEnErreur">
+            <label class="pec-champ__lib" for="field_nomFichier"
+              ><span jhiTranslate="peccnssApp.pieceJustificative.nomFichier">Nom du fichier</span>
+              <span class="pec-champ__req" aria-hidden="true">*</span></label
+            >
+            <input
+              type="text"
+              class="pec-champ__ctrl"
+              name="nomFichier"
+              id="field_nomFichier"
+              data-cy="nomFichier"
+              formControlName="nomFichier"
+              [attr.aria-invalid]="nomFichierEnErreur ? 'true' : null"
+              [attr.aria-describedby]="nomFichierEnErreur ? 'erreur_nomFichier' : null"
+              aria-required="true"
+            />
+            @if (nomFichierEnErreur) {
+              <span class="pec-champ__err" id="erreur_nomFichier" data-cy="erreur-nomFichier" jhiTranslate="entity.validation.required"
+                >Ce champ est obligatoire.</span
+              >
+            }
+          </div>
+
+          @let dateAjoutRef = editForm.controls.dateAjout;
+          @let dateAjoutEnErreur = dateAjoutRef.invalid && (dateAjoutRef.dirty || dateAjoutRef.touched);
+          <div class="pec-champ pec-champ--mono" [class.pec-champ--erreur]="dateAjoutEnErreur">
+            <label class="pec-champ__lib" for="field_dateAjout"
+              ><span jhiTranslate="peccnssApp.pieceJustificative.dateAjout">Date d’ajout</span>
+              <span class="pec-champ__req" aria-hidden="true">*</span></label
+            >
+            <input
+              type="datetime-local"
+              class="pec-champ__ctrl"
+              name="dateAjout"
+              id="field_dateAjout"
+              data-cy="dateAjout"
+              formControlName="dateAjout"
+              [attr.aria-invalid]="dateAjoutEnErreur ? 'true' : null"
+              [attr.aria-describedby]="dateAjoutEnErreur ? 'erreur_dateAjout' : null"
+              aria-required="true"
+            />
+            @if (dateAjoutEnErreur) {
+              <span class="pec-champ__err" id="erreur_dateAjout" data-cy="erreur-dateAjout" jhiTranslate="entity.validation.required"
+                >Ce champ est obligatoire.</span
+              >
+            }
+          </div>
+
+          @let demandeRef = editForm.controls.demande;
+          @let demandeEnErreur = demandeRef.invalid && (demandeRef.dirty || demandeRef.touched);
+          <div class="pec-champ pec-form__pleine" [class.pec-champ--erreur]="demandeEnErreur">
+            <label class="pec-champ__lib" for="field_demande"
+              ><span jhiTranslate="peccnssApp.pieceJustificative.demande">Demande</span>
+              <span class="pec-champ__req" aria-hidden="true">*</span></label
+            >
+            <select
+              class="pec-champ__ctrl"
+              name="demande"
+              id="field_demande"
+              data-cy="demande"
+              formControlName="demande"
+              [compareWith]="compareDemandePriseEnCharge"
+              [attr.aria-invalid]="demandeEnErreur ? 'true' : null"
+              [attr.aria-describedby]="demandeEnErreur ? 'erreur_demande' : null"
+              aria-required="true"
+            >
+              <option [ngValue]="null"></option>
+              @for (demandePriseEnChargeOption of demandePriseEnChargesSharedCollection(); track $index) {
+                <option [ngValue]="demandePriseEnChargeOption">{{ demandePriseEnChargeOption.reference }}</option>
               }
-            </div>
-          }
-        </div>
+            </select>
+            @if (editForm.controls.demande.disabled) {
+              <span class="pec-champ__aide" jhiTranslate="peccnssApp.pieceJustificative.saisie.demandeFigee"
+                >Une pièce ne peut pas être déplacée vers un autre dossier.</span
+              >
+            }
+            @if (demandeEnErreur) {
+              <span class="pec-champ__err" id="erreur_demande" data-cy="erreur-demande" jhiTranslate="entity.validation.required"
+                >Ce champ est obligatoire.</span
+              >
+            }
+          </div>
 
-        <div class="jhi-field jhi-field-full">
-          <label class="form-label" for="field_demande" jhiTranslate="peccnssApp.pieceJustificative.demande">Demande</label>
-          <select
-            class="form-control"
-            id="field_demande"
-            data-cy="demande"
-            name="demande"
-            formControlName="demande"
-            [compareWith]="compareDemandePriseEnCharge"
-          >
-            @if (!editForm.get('demande')!.value) {
-              <option [ngValue]="null" selected></option>
-            }
-            @for (demandePriseEnChargeOption of demandePriseEnChargesSharedCollection(); track $index) {
-              <option [ngValue]="demandePriseEnChargeOption">{{ demandePriseEnChargeOption.reference }}</option>
-            }
-          </select>
-          @if (editForm.get(['demande'])!.invalid && (editForm.get(['demande'])!.dirty || editForm.get(['demande'])!.touched)) {
-            <div>
-              @if (editForm.get(['demande'])?.errors?.required) {
-                <small class="form-text text-danger" jhiTranslate="entity.validation.required">This field is required.</small>
+          @if (naturesRequises().length > 0) {
+            @let naturePieceRef = editForm.controls.naturePiece;
+            @let naturePieceEnErreur = naturePieceRef.invalid && (naturePieceRef.dirty || naturePieceRef.touched);
+            <div class="pec-champ pec-form__pleine" [class.pec-champ--erreur]="naturePieceEnErreur">
+              <label class="pec-champ__lib" for="field_naturePiece"
+                ><span jhiTranslate="peccnssApp.pieceJustificative.saisie.naturePiece">Catégorie de pièce requise</span>
+                <span class="pec-champ__req" aria-hidden="true">*</span></label
+              >
+              <select
+                class="pec-champ__ctrl"
+                name="naturePiece"
+                id="field_naturePiece"
+                data-cy="naturePiece"
+                formControlName="naturePiece"
+                [attr.aria-invalid]="naturePieceEnErreur ? 'true' : null"
+                [attr.aria-describedby]="naturePieceEnErreur ? 'erreur_naturePiece' : null"
+                aria-required="true"
+              >
+                <option [ngValue]="null"></option>
+                @for (nature of naturesRequises(); track nature) {
+                  <option [ngValue]="nature">{{ nature }}</option>
+                }
+              </select>
+              @if (naturePieceEnErreur) {
+                <span
+                  class="pec-champ__err"
+                  id="erreur_naturePiece"
+                  data-cy="erreur-naturePiece"
+                  jhiTranslate="peccnssApp.pieceJustificative.saisie.natureRequise"
+                  >Choisissez la catégorie de la pièce.</span
+                >
               }
             </div>
           }
         </div>
       </div>
+    </section>
 
-      <div class="jhi-form-actions">
-        <button type="button" id="cancel-save" data-cy="entityCreateCancelButton" class="btn btn-secondary" (click)="previousState()">
-          <fa-icon icon="ban" />&nbsp;<span jhiTranslate="entity.action.cancel">Cancel</span>
-        </button>
+    <div class="pec-form__actions">
+      <button
+        type="button"
+        id="cancel-save"
+        data-cy="entityCreateCancelButton"
+        class="pec-btn pec-btn--secondaire"
+        (click)="previousState()"
+      >
+        <fa-icon class="pec-btn__ico" icon="ban" /><span jhiTranslate="entity.action.cancel">Annuler</span>
+      </button>
 
+      @if (!verrouillee()) {
         <button
           type="submit"
           id="save-entity"
           data-cy="entityCreateSaveButton"
-          [disabled]="editForm.invalid || isSaving()"
-          class="btn btn-accent"
+          [disabled]="isSaving() || lectureEnCours()"
+          class="pec-btn pec-btn--primaire"
         >
-          <fa-icon icon="save" />&nbsp;<span jhiTranslate="entity.action.save">Save</span>
+          <fa-icon class="pec-btn__ico" icon="save" /><span jhiTranslate="entity.action.save">Sauvegarder</span>
         </button>
-      </div>
-    </form>
-  </div>
+      }
+    </div>
+  </form>
 </div>

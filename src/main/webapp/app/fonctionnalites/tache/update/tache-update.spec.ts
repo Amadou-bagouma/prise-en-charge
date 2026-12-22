@@ -4,6 +4,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
 
+import { FaIconLibrary } from '@fortawesome/angular-fontawesome';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Subject, from, of } from 'rxjs';
 
@@ -11,6 +12,7 @@ import { IDemandePriseEnCharge } from 'app/fonctionnalites/demande-prise-en-char
 import { DemandePriseEnChargeService } from 'app/fonctionnalites/demande-prise-en-charge/service/demande-prise-en-charge.service';
 import { UserService } from 'app/fonctionnalites/user/service/user.service';
 import { IUser } from 'app/fonctionnalites/user/user.model';
+import { fontAwesomeIcons } from 'app/config/font-awesome-icons';
 import { ConfirmService } from 'app/shared/confirm';
 
 import { TacheService } from '../service/tache.service';
@@ -203,6 +205,37 @@ describe('Tache Management Update Component', () => {
         comp.compareUser(entity, entity2);
         expect(userService.compareUser).toHaveBeenCalledWith(entity, entity2);
       });
+    });
+  });
+
+  describe('enregistrer', () => {
+    beforeEach(() => {
+      TestBed.inject(FaIconLibrary).addIcons(...fontAwesomeIcons);
+      vi.spyOn(tacheService, 'create').mockReturnValue(new Subject<ITache>());
+      activatedRoute.data = of({ tache: null });
+      fixture.detectChanges();
+    });
+
+    it('révèle les erreurs sans rien envoyer quand la saisie est incomplète', () => {
+      comp.enregistrer();
+      fixture.detectChanges();
+
+      const page = fixture.nativeElement as HTMLElement;
+      expect(tacheService.create).not.toHaveBeenCalled();
+      expect(page.querySelector('[data-cy="saisieIncomplete"]')).not.toBeNull();
+      for (const champ of ['titre', 'demande', 'droitRequis', 'statut', 'priorite']) {
+        expect(page.querySelector(`#erreur_${champ}`)).not.toBeNull();
+        expect(page.querySelector(`#field_${champ}`)?.getAttribute('aria-describedby')).toContain(`erreur_${champ}`);
+      }
+    });
+
+    it('enregistre quand les champs obligatoires sont remplis', () => {
+      comp.editForm.patchValue({ titre: 'Titre', demande: { id: 1 }, droitRequis: 'ROLE_TEST', statut: 'A_FAIRE', priorite: 'NORMALE' });
+
+      comp.enregistrer();
+
+      expect(tacheService.create).toHaveBeenCalledWith(expect.objectContaining({ dateTerminaison: null }));
+      expect(comp.saisieIncomplete()).toBe(false);
     });
   });
 });

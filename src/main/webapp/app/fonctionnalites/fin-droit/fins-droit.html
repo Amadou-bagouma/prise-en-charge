@@ -1,209 +1,307 @@
 <div class="pec-ecran">
   <div class="pec-titre-ecran">
-    <h1 data-cy="finsDroitHeading">Fins de droit</h1>
+    <div>
+      <h1 data-cy="finsDroitHeading">Fins de droit</h1>
+      <p class="pec-titre-ecran__aide">Les agents et ayants droit qui cessent, ou vont cesser, d'être couverts.</p>
+    </div>
+    <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" (click)="recharger()" [disabled]="chargement()" data-cy="actualiser">
+      <fa-icon class="pec-btn__ico" icon="sync" [animation]="chargement() ? 'spin' : undefined" />
+      <span>Actualiser</span>
+    </button>
   </div>
 
-  <jhi-alert-error />
+  <div class="pec-onglets" role="tablist" aria-label="Fins de droit">
+    <button
+      type="button"
+      class="pec-onglet"
+      role="tab"
+      id="ongletAVenir"
+      aria-controls="listeFinsDroit"
+      [attr.aria-selected]="onglet() === 'A_VENIR'"
+      (click)="choisirOnglet('A_VENIR')"
+      data-cy="ongletAVenir"
+    >
+      À venir
+    </button>
+    <button
+      type="button"
+      class="pec-onglet"
+      role="tab"
+      id="ongletHistorique"
+      aria-controls="listeFinsDroit"
+      [attr.aria-selected]="onglet() === 'HISTORIQUE'"
+      (click)="choisirOnglet('HISTORIQUE')"
+      data-cy="ongletHistorique"
+    >
+      Décisions
+    </button>
+  </div>
 
-  <ul class="nav nav-tabs mb-3">
-    <li class="nav-item">
-      <button
-        type="button"
-        class="nav-link"
-        [class.active]="onglet() === 'A_VENIR'"
-        (click)="choisirOnglet('A_VENIR')"
-        data-cy="ongletAVenir"
-      >
-        À venir
-      </button>
-    </li>
-    <li class="nav-item">
-      <button
-        type="button"
-        class="nav-link"
-        [class.active]="onglet() === 'HISTORIQUE'"
-        (click)="choisirOnglet('HISTORIQUE')"
-        data-cy="ongletHistorique"
-      >
-        Décisions
-      </button>
-    </li>
-  </ul>
+  <div
+    id="listeFinsDroit"
+    class="fd-contenu"
+    role="tabpanel"
+    [attr.aria-labelledby]="onglet() === 'A_VENIR' ? 'ongletAVenir' : 'ongletHistorique'"
+    [attr.aria-busy]="chargement()"
+  >
+    @if (onglet() === 'A_VENIR') {
+      <div class="pec-alerte pec-alerte--info">
+        <fa-icon class="pec-alerte__ico" icon="info-circle" />
+        <span class="pec-alerte__txt">
+          Rien à faire le jour venu : les décisions programmées s'appliquent d'elles-mêmes à leur date, et les enfants sont radiés le jour
+          où ils atteignent la limite d'âge.
+        </span>
+      </div>
 
-  @if (onglet() === 'A_VENIR') {
-    <section class="pec-panneau">
-      <div class="pec-panneau__tete">
-        <span class="pec-panneau__titre">
-          Dans les
-          <select
-            class="form-select form-select-sm d-inline-block w-auto mx-1"
-            [ngModel]="jours()"
-            (ngModelChange)="changerHorizon($event)"
-            data-cy="horizonFinsDroit"
-          >
-            @for (h of horizons; track h) {
-              <option [ngValue]="h">{{ h }}</option>
+      <div class="pec-filtres">
+        <div class="pec-filtres__rech">
+          <span class="pec-filtres__loupe"><fa-icon icon="search" /></span>
+          <input
+            type="search"
+            class="pec-champ__ctrl"
+            placeholder="Nom, matricule ou référence"
+            aria-label="Rechercher dans les fins de droit à venir"
+            [value]="recherche()"
+            (input)="recherche.set($any($event.target).value)"
+            data-cy="rechercheFinsDroit"
+          />
+        </div>
+        <div class="fd-puces" role="group" aria-label="Nature">
+          @for (n of natures(); track n.valeur) {
+            <button
+              type="button"
+              class="pec-puce"
+              [attr.aria-pressed]="nature() === n.valeur"
+              (click)="nature.set(n.valeur)"
+              [attr.data-cy]="'nature' + n.valeur"
+            >
+              {{ n.libelle }} <span class="pec-puce__n">{{ n.nombre }}</span>
+            </button>
+          }
+        </div>
+        <div class="fd-puces fd-puces--fin" role="group" aria-label="Période" data-cy="horizonFinsDroit">
+          <span class="pec-muted">Dans les</span>
+          @for (h of horizons; track h.jours) {
+            <button
+              type="button"
+              class="pec-puce"
+              [attr.aria-pressed]="jours() === h.jours"
+              (click)="changerHorizon(h.jours)"
+              [attr.data-cy]="'horizon' + h.jours"
+            >
+              {{ h.libelle }}
+            </button>
+          }
+        </div>
+      </div>
+    } @else {
+      <div class="pec-filtres">
+        <div class="fd-puces" role="group" aria-label="État" data-cy="etatFinsDroit">
+          @for (e of etats; track e.valeur) {
+            <button
+              type="button"
+              class="pec-puce"
+              [attr.aria-pressed]="etat() === e.valeur"
+              (click)="changerEtat(e.valeur)"
+              [attr.data-cy]="'etat' + e.valeur"
+            >
+              {{ e.libelle }}
+            </button>
+          }
+        </div>
+      </div>
+    }
+
+    @if (echec()) {
+      <div class="pec-alerte pec-alerte--danger" role="alert" data-cy="echecFinsDroit">
+        <fa-icon class="pec-alerte__ico" icon="triangle-exclamation" />
+        <div class="pec-alerte__corps">
+          <span class="pec-alerte__titre">La liste n'a pas pu être chargée</span>
+          <span class="pec-alerte__txt">Vérifiez votre connexion, puis réessayez.</span>
+          <div>
+            <button type="button" class="pec-btn pec-btn--secondaire pec-btn--sm" (click)="recharger()" data-cy="reessayer">
+              Réessayer
+            </button>
+          </div>
+        </div>
+      </div>
+    } @else if (onglet() === 'A_VENIR') {
+      <section class="pec-panneau" [class.fd-attente]="chargement()">
+        @if (imminentes()) {
+          <div class="pec-panneau__tete">
+            <span class="fd-imminent" data-cy="imminentes">
+              <fa-icon icon="clock-rotate-left" />
+              {{ imminentes() }} {{ imminentes() > 1 ? 'prennent' : 'prend' }} effet dans les 7 jours
+            </span>
+          </div>
+        }
+        <div class="pec-tbl-zone">
+          <table class="pec-tbl fd-tbl" data-cy="tableAVenir">
+            <thead>
+              <tr>
+                <th scope="col">Date d'effet</th>
+                <th scope="col">Bénéficiaire</th>
+                <th scope="col">Cause</th>
+                <th scope="col">État</th>
+                <th scope="col">Référence</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (f of aVenirFiltrees(); track $index) {
+                <tr data-cy="ligneAVenir">
+                  <td>
+                    <span class="fd-date">{{ f.dateEffet | formatMediumDate }}</span>
+                    <span class="fd-echeance" [class.fd-echeance--proche]="estProche(f)">{{ libelleEcheance(f) }}</span>
+                  </td>
+                  <td class="pec-tbl__libre">
+                    <ng-container *ngTemplateOutlet="personne; context: { $implicit: f }" />
+                  </td>
+                  <td class="pec-tbl__libre">{{ f.libelleType }}</td>
+                  <td>
+                    <span class="pec-badge" [ngClass]="'pec-badge--' + tonEtat(f.etat)">
+                      <span class="pec-badge__pt"></span><span>{{ libelleEtat(f.etat) }}</span>
+                    </span>
+                  </td>
+                  <td class="pec-num">{{ f.reference ?? '—' }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="pec-tbl__vide" data-cy="aucuneFinDroitAVenir">
+                    @if (chargement()) {
+                      Chargement…
+                    } @else if (aVenir().length) {
+                      Aucune fin de droit ne correspond à cette recherche.
+                      <button
+                        type="button"
+                        class="pec-btn pec-btn--discret pec-btn--sm"
+                        (click)="effacerFiltres()"
+                        data-cy="effacerFiltres"
+                      >
+                        Effacer les filtres
+                      </button>
+                    } @else {
+                      Aucune fin de droit dans cette période.
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    } @else {
+      <section class="pec-panneau" [class.fd-attente]="chargement()">
+        <div class="pec-tbl-zone">
+          <table class="pec-tbl fd-tbl" data-cy="tableDecisions">
+            <thead>
+              <tr>
+                <th scope="col">Date d'effet</th>
+                <th scope="col">Bénéficiaire</th>
+                <th scope="col">Cause</th>
+                <th scope="col">État</th>
+                <th scope="col">Référence</th>
+                <th scope="col">Décidée par</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (f of historique(); track f.id) {
+                <tr data-cy="ligneDecision">
+                  <td>
+                    <span class="fd-date">{{ f.dateEffet | formatMediumDate }}</span>
+                  </td>
+                  <td class="pec-tbl__libre">
+                    <ng-container *ngTemplateOutlet="personne; context: { $implicit: f }" />
+                  </td>
+                  <td class="pec-tbl__libre">
+                    <span>{{ f.libelleType }}</span>
+                    @if (f.observation) {
+                      <span class="fd-second">{{ f.observation }}</span>
+                    }
+                  </td>
+                  <td class="pec-tbl__libre">
+                    <span class="pec-badge" [ngClass]="'pec-badge--' + tonEtat(f.etat)">
+                      <span class="pec-badge__pt"></span><span>{{ libelleEtat(f.etat) }}</span>
+                    </span>
+                    @if (f.motifCloture) {
+                      <span class="fd-second">{{ f.motifCloture }}</span>
+                    }
+                  </td>
+                  <td class="pec-num">{{ f.reference ?? '—' }}</td>
+                  <td>
+                    <span>{{ f.creePar ?? '—' }}</span>
+                    <span class="fd-second">{{ f.creeLe | formatMediumDatetime }}</span>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="pec-tbl__vide" data-cy="aucuneDecision">
+                    {{ chargement() ? 'Chargement…' : 'Aucune décision dans cet état.' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (total() > 0) {
+          <div class="pec-pied">
+            <span data-cy="compteDecisions">{{ premier() }} à {{ dernier() }} sur {{ total() }}</span>
+            @if (total() > taille) {
+              <div class="pec-pagi">
+                <button
+                  type="button"
+                  class="pec-pagi__b"
+                  aria-label="Page précédente"
+                  [disabled]="page() === 0 || chargement()"
+                  (click)="chargerHistorique(page() - 1)"
+                  data-cy="pagePrecedente"
+                >
+                  <fa-icon icon="chevron-left" />
+                </button>
+                <span class="pec-pagi__b" aria-current="page">{{ page() + 1 }}</span>
+                <button
+                  type="button"
+                  class="pec-pagi__b"
+                  aria-label="Page suivante"
+                  [disabled]="dernierePage() || chargement()"
+                  (click)="chargerHistorique(page() + 1)"
+                  data-cy="pageSuivante"
+                >
+                  <fa-icon icon="chevron-right" />
+                </button>
+              </div>
             }
-          </select>
-          prochains jours
-          @if (!chargement()) {
-            <span class="pec-panneau__n">{{ aVenir().length }}</span>
-          }
-        </span>
-      </div>
-      <div class="pec-panneau__corps">
-        <p class="pec-muted small">
-          Les fins de droit programmées s'appliquent d'elles-mêmes à leur date. Les enfants qui atteignent la limite d'âge sont radiés
-          automatiquement le jour de leur anniversaire.
-        </p>
-        @if (aVenir().length === 0 && !chargement()) {
-          <p class="pec-muted" data-cy="aucuneFinDroitAVenir">Aucune fin de droit dans cette période.</p>
-        } @else {
-          <div class="table-responsive">
-            <table class="table table-sm align-middle" data-cy="tableAVenir">
-              <thead>
-                <tr>
-                  <th scope="col">Date d'effet</th>
-                  <th scope="col">Dans</th>
-                  <th scope="col">Cause</th>
-                  <th scope="col">Agent</th>
-                  <th scope="col">Concerne</th>
-                  <th scope="col">État</th>
-                  <th scope="col">Référence</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (f of aVenir(); track $index) {
-                  <tr data-cy="ligneAVenir">
-                    <td>{{ f.dateEffet | formatMediumDate }}</td>
-                    <td>
-                      @if (joursRestants(f); as j) {
-                        {{ j > 0 ? j + ' j' : 'échue' }}
-                      } @else {
-                        aujourd'hui
-                      }
-                    </td>
-                    <td>{{ f.libelleType }}</td>
-                    <td>
-                      <a [routerLink]="['/agent', f.agentId, 'view']">{{ f.agentMatricule }} — {{ agent(f) }}</a>
-                    </td>
-                    <td>
-                      @if (f.ayantDroitId) {
-                        <a [routerLink]="['/ayant-droit', f.ayantDroitId, 'view']">{{ concerne(f) }}</a>
-                      } @else {
-                        {{ concerne(f) }}
-                      }
-                    </td>
-                    <td>
-                      <span class="pec-badge" [ngClass]="'pec-badge--' + tonEtat(f.etat)">
-                        <span class="pec-badge__pt"></span><span>{{ libelleEtat(f.etat) }}</span>
-                      </span>
-                    </td>
-                    <td>{{ f.reference ?? '—' }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
           </div>
         }
-      </div>
-    </section>
-  } @else {
-    <section class="pec-panneau">
-      <div class="pec-panneau__tete">
-        <span class="pec-panneau__titre">
-          <select
-            class="form-select form-select-sm d-inline-block w-auto me-1"
-            [ngModel]="etat()"
-            (ngModelChange)="changerEtat($event)"
-            data-cy="etatFinsDroit"
-          >
-            <option value="APPLIQUEE">Appliquées</option>
-            <option value="PROGRAMMEE">Programmées</option>
-            <option value="LEVEE">Levées (réintégration)</option>
-            <option value="ANNULEE">Annulées</option>
-            <option value="">Toutes</option>
-          </select>
-          @if (!chargement()) {
-            <span class="pec-panneau__n">{{ total() }}</span>
-          }
-        </span>
-      </div>
-      <div class="pec-panneau__corps">
-        @if (historique().length === 0 && !chargement()) {
-          <p class="pec-muted">Aucune fin de droit.</p>
-        } @else {
-          <div class="table-responsive">
-            <table class="table table-sm align-middle" data-cy="tableDecisions">
-              <thead>
-                <tr>
-                  <th scope="col">Date d'effet</th>
-                  <th scope="col">Cause</th>
-                  <th scope="col">Agent</th>
-                  <th scope="col">Concerne</th>
-                  <th scope="col">État</th>
-                  <th scope="col">Référence</th>
-                  <th scope="col">Décidée par</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (f of historique(); track f.id) {
-                  <tr>
-                    <td>{{ f.dateEffet | formatMediumDate }}</td>
-                    <td>
-                      {{ f.libelleType }}
-                      @if (f.observation) {
-                        <div class="pec-muted small">{{ f.observation }}</div>
-                      }
-                    </td>
-                    <td>
-                      <a [routerLink]="['/agent', f.agentId, 'view']">{{ f.agentMatricule }} — {{ agent(f) }}</a>
-                    </td>
-                    <td>
-                      @if (f.ayantDroitId) {
-                        <a [routerLink]="['/ayant-droit', f.ayantDroitId, 'view']">{{ concerne(f) }}</a>
-                      } @else {
-                        {{ concerne(f) }}
-                      }
-                    </td>
-                    <td>
-                      <span class="pec-badge" [ngClass]="'pec-badge--' + tonEtat(f.etat)">
-                        <span class="pec-badge__pt"></span><span>{{ libelleEtat(f.etat) }}</span>
-                      </span>
-                      @if (f.motifCloture) {
-                        <div class="pec-muted small">{{ f.motifCloture }}</div>
-                      }
-                    </td>
-                    <td>{{ f.reference ?? '—' }}</td>
-                    <td class="small">
-                      {{ f.creePar }}<br /><span class="pec-muted">{{ f.creeLe | formatMediumDatetime }}</span>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-          <div class="d-flex justify-content-end gap-2">
-            <button
-              type="button"
-              class="pec-btn pec-btn--discret pec-btn--sm"
-              [disabled]="page() === 0"
-              (click)="chargerHistorique(page() - 1)"
-            >
-              <fa-icon icon="chevron-left" />
-            </button>
-            <span class="pec-muted small align-self-center">Page {{ page() + 1 }}</span>
-            <button
-              type="button"
-              class="pec-btn pec-btn--discret pec-btn--sm"
-              [disabled]="derniere()"
-              (click)="chargerHistorique(page() + 1)"
-            >
-              <fa-icon icon="chevron-right" />
-            </button>
-          </div>
-        }
-      </div>
-    </section>
-  }
+      </section>
+    }
+  </div>
 </div>
+
+<!-- Qui perd son droit d'abord ; pour un ayant droit, l'agent dont il le tenait vient dessous. -->
+<ng-template #personne let-f>
+  @if (f.ayantDroitId) {
+    @if (ouvreAyantsDroit()) {
+      <a class="fd-nom" [routerLink]="['/ayant-droit', f.ayantDroitId, 'view']">{{ concerne(f) }}</a>
+    } @else {
+      <span class="fd-nom">{{ concerne(f) }}</span>
+    }
+    <span class="fd-second">
+      Ayant droit de
+      @if (ouvreAgents()) {
+        <a [routerLink]="['/agent', f.agentId, 'view']">{{ f.agentNom }} {{ f.agentPrenom }}</a>
+      } @else {
+        {{ f.agentNom }} {{ f.agentPrenom }}
+      }
+      · <span class="pec-num">{{ f.agentMatricule }}</span>
+    </span>
+  } @else {
+    @if (ouvreAgents()) {
+      <a class="fd-nom" [routerLink]="['/agent', f.agentId, 'view']">{{ concerne(f) }}</a>
+    } @else {
+      <span class="fd-nom">{{ concerne(f) }}</span>
+    }
+    <span class="fd-second"
+      >Agent · <span class="pec-num">{{ f.agentMatricule }}</span></span
+    >
+  }
+</ng-template>

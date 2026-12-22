@@ -7,6 +7,7 @@ import { Authority } from 'app/shared/jhipster/constants';
 
 import HistoriqueActionResolve from './route/historique-action-routing-resolve.service';
 
+// Lecture seule : l'historique témoigne de ce qui s'est passé, personne ne le réécrit.
 const historiqueActionRoute: Routes = [
   {
     path: '',
@@ -25,28 +26,6 @@ const historiqueActionRoute: Routes = [
     },
     data: {
       authorities: [Action.HISTORIQUE_CONSULTER, Authority.ADMIN],
-    },
-    canActivate: [userRouteAccessService],
-  },
-  {
-    path: 'new',
-    loadComponent: () => import('./update/historique-action-update').then(m => m.HistoriqueActionUpdate),
-    resolve: {
-      historiqueAction: HistoriqueActionResolve,
-    },
-    data: {
-      authorities: [Authority.ADMIN],
-    },
-    canActivate: [userRouteAccessService],
-  },
-  {
-    path: ':id/edit',
-    loadComponent: () => import('./update/historique-action-update').then(m => m.HistoriqueActionUpdate),
-    resolve: {
-      historiqueAction: HistoriqueActionResolve,
-    },
-    data: {
-      authorities: [Authority.ADMIN],
     },
     canActivate: [userRouteAccessService],
   },

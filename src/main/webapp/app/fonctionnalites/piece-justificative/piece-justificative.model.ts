@@ -13,7 +13,13 @@ export interface IPieceJustificative {
   contenuContentType?: string | null;
   tailleFichier?: number | null;
   dateAjout?: dayjs.Dayjs | null;
-  demande?: Pick<IDemandePriseEnCharge, 'id' | 'reference'> | null;
+  demande?: Pick<IDemandePriseEnCharge, 'id' | 'reference' | 'statut'> | null;
 }
 
 export type NewPieceJustificative = Omit<IPieceJustificative, 'id'> & { id: null };
+
+/**
+ * Une pièce ne se modifie ni ne se supprime que si son dossier est en saisie : au-delà, quelqu'un
+ * se prononce dessus. Le serveur applique la même règle ; en joindre une nouvelle reste possible.
+ */
+export const pieceModifiable = (piece: Pick<IPieceJustificative, 'demande'>): boolean => piece.demande?.statut === 'EN_SAISIE';

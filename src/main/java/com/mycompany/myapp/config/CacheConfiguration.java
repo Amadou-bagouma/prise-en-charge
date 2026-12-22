@@ -15,18 +15,31 @@ import tech.jhipster.config.JHipsterProperties;
 @EnableCaching
 public class CacheConfiguration {
 
-    private final javax.cache.configuration.Configuration<Object, Object> jcacheConfiguration;
+    /** Les comptes portent les droits : purges a chaque changement, ils sont en plus relus toutes les dix minutes. */
+    private static final Duration DUREE_COMPTES = Duration.ofMinutes(10);
+
+    /** Agents et ayants droit portent leur photo : en garder mille immobiliserait la memoire du serveur. */
+    private static final long MAX_FICHES_AVEC_PHOTO = 200;
+
+    private final javax.cache.configuration.Configuration<Object, Object> parDefaut;
+
+    private final javax.cache.configuration.Configuration<Object, Object> comptes;
+
+    private final javax.cache.configuration.Configuration<Object, Object> fichesAvecPhoto;
 
     public CacheConfiguration(JHipsterProperties jHipsterProperties) {
         var ehcache = jHipsterProperties.getCache().getEhcache();
+        Duration duree = Duration.ofSeconds(ehcache.getTimeToLiveSeconds());
 
-        jcacheConfiguration = Eh107Configuration.fromEhcacheCacheConfiguration(
-            CacheConfigurationBuilder.newCacheConfigurationBuilder(
-                Object.class,
-                Object.class,
-                ResourcePoolsBuilder.heap(ehcache.getMaxEntries())
-            )
-                .withExpiry(ExpiryPolicyBuilder.timeToLiveExpiration(Duration.ofSeconds(ehcache.getTimeToLiveSeconds())))
+        parDefaut = configuration(ehcache.getMaxEntries(), duree);
+        comptes = configuration(ehcache.getMaxEntries(), duree.compareTo(DUREE_COMPTES) < 0 ? duree : DUREE_COMPTES);
+        fichesAvecPhoto = configuration(Math.min(ehcache.getMaxEntries(), MAX_FICHES_AVEC_PHOTO), duree);
+    }
+
+    private static javax.cache.configuration.Configuration<Object, Object> configuration(long entrees, Duration duree) {
+        return Eh107Configuration.fromEhcacheCacheConfiguration(
+            CacheConfigurationBuilder.newCacheConfigurationBuilder(Object.class, Object.class, ResourcePoolsBuilder.heap(entrees))
+                .withExpiry(ExpiryPolicyBuilder.timeToLiveExpiration(duree))
                 .build()
         );
     }
@@ -39,33 +52,48 @@ public class CacheConfiguration {
     @Bean
     public JCacheManagerCustomizer cacheManagerCustomizer() {
         return cm -> {
-            createCache(cm, com.mycompany.myapp.repository.UserRepository.USERS_BY_LOGIN_CACHE);
-            createCache(cm, com.mycompany.myapp.repository.UserRepository.USERS_BY_EMAIL_CACHE);
-            createCache(cm, com.mycompany.myapp.domain.User.class.getName());
-            createCache(cm, com.mycompany.myapp.domain.Authority.class.getName());
-            createCache(cm, com.mycompany.myapp.domain.User.class.getName() + ".authorities");
+            createCache(cm, com.mycompany.myapp.repository.UserRepository.USERS_BY_LOGIN_CACHE, comptes);
+            createCache(cm, com.mycompany.myapp.repository.UserRepository.USERS_BY_EMAIL_CACHE, comptes);
+            createCache(cm, com.mycompany.myapp.domain.User.class.getName(), comptes);
+            createCache(cm, com.mycompany.myapp.domain.Authority.class.getName(), comptes);
+            createCache(cm, com.mycompany.myapp.domain.User.class.getName() + ".authorities", comptes);
+            createCache(cm, com.mycompany.myapp.domain.Profil.class.getName(), comptes);
+            createCache(cm, com.mycompany.myapp.domain.Profil.class.getName() + ".authorities", comptes);
+            createCache(cm, com.mycompany.myapp.domain.Agent.class.getName(), fichesAvecPhoto);
+            createCache(cm, com.mycompany.myapp.domain.AyantDroit.class.getName(), fichesAvecPhoto);
             createCache(cm, com.mycompany.myapp.domain.Gestion.class.getName());
             createCache(cm, com.mycompany.myapp.domain.Region.class.getName());
             createCache(cm, com.mycompany.myapp.domain.Direction.class.getName());
-            createCache(cm, com.mycompany.myapp.domain.Agent.class.getName());
-            createCache(cm, com.mycompany.myapp.domain.AyantDroit.class.getName());
+            createCache(cm, com.mycompany.myapp.domain.Fonction.class.getName());
+            createCache(cm, com.mycompany.myapp.domain.TypeSoin.class.getName());
+            createCache(cm, com.mycompany.myapp.domain.TypeSoin.class.getName() + ".demandes");
             createCache(cm, com.mycompany.myapp.domain.EtablissementSante.class.getName());
             createCache(cm, com.mycompany.myapp.domain.DemandePriseEnCharge.class.getName());
-            createCache(cm, com.mycompany.myapp.domain.PieceJustificative.class.getName());
+            createCache(cm, com.mycompany.myapp.domain.DemandePriseEnCharge.class.getName() + ".typeSoins");
+            createCache(cm, com.mycompany.myapp.domain.CarteBeneficiaire.class.getName());
             createCache(cm, com.mycompany.myapp.domain.Tache.class.getName());
             createCache(cm, com.mycompany.myapp.domain.BoiteReception.class.getName());
             createCache(cm, com.mycompany.myapp.domain.Notification.class.getName());
             createCache(cm, com.mycompany.myapp.domain.HistoriqueAction.class.getName());
+            // PieceJustificative n'a pas de cache : chaque entree y garderait le document entier en memoire.
             // jhipster-needle-ehcache-add-entry
         };
     }
 
     private void createCache(javax.cache.CacheManager cm, String cacheName) {
+        createCache(cm, cacheName, parDefaut);
+    }
+
+    private void createCache(
+        javax.cache.CacheManager cm,
+        String cacheName,
+        javax.cache.configuration.Configuration<Object, Object> configuration
+    ) {
         javax.cache.Cache<Object, Object> cache = cm.getCache(cacheName);
         if (cache != null) {
             cache.clear();
         } else {
-            cm.createCache(cacheName, jcacheConfiguration);
+            cm.createCache(cacheName, configuration);
         }
     }
 }

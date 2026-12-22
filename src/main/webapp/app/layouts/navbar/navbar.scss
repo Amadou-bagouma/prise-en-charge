@@ -82,6 +82,16 @@ taille ni rayon en dur.
   }
 }
 
+.topbar-fil__lien {
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--brand-600);
+    text-decoration: underline;
+  }
+}
+
 .topbar-fil__sep {
   font-size: 9px;
   opacity: 0.6;
@@ -416,6 +426,7 @@ taille ni rayon en dur.
   }
 
   .topbar-fil > span,
+  .topbar-fil__lien,
   .topbar-fil__sep {
     display: none;
   }

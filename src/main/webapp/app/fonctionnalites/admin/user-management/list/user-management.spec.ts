@@ -11,6 +11,7 @@ import {
   faLock,
   faPencilAlt,
   faPlus,
+  faSearch,
   faSort,
   faSortDown,
   faSortUp,
@@ -72,7 +73,7 @@ describe('UserManagement Management Component', () => {
     routerNavigateSpy = vi.spyOn(comp.router, 'navigate');
 
     const library = TestBed.inject(FaIconLibrary);
-    library.addIcons(faCheck, faEye, faKey, faLock, faPencilAlt, faPlus, faSort, faSortDown, faSortUp, faSync, faTimes);
+    library.addIcons(faCheck, faEye, faKey, faLock, faPencilAlt, faPlus, faSearch, faSort, faSortDown, faSortUp, faSync, faTimes);
     httpMock = TestBed.inject(HttpTestingController);
   });
 
@@ -213,5 +214,15 @@ describe('UserManagement Management Component', () => {
       expect(ngbModal.open).toHaveBeenCalled();
       expect(comp.load).not.toHaveBeenCalled();
     });
+  });
+
+  it('envoie la recherche au serveur, depuis la première page', () => {
+    const service = TestBed.inject(UserManagementService);
+    comp.page.set(4);
+    comp.recherche.set('  awa ');
+
+    comp.rechercher();
+
+    expect(service.userManagementsParams()).toEqual(expect.objectContaining({ recherche: 'awa', page: 0 }));
   });
 });

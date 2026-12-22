@@ -131,7 +131,11 @@
           } @empty {
             <tr>
               <td colspan="5" class="pec-tbl__vide">
-                <span jhiTranslate="peccnssApp.typeSoin.home.notFound">Aucun type de soin</span>
+                @if (isLoading()) {
+                  Chargement…
+                } @else {
+                  <span jhiTranslate="peccnssApp.typeSoin.home.notFound">Aucun type de soin</span>
+                }
               </td>
             </tr>
           }

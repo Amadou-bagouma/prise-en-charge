@@ -8,6 +8,8 @@ import { faArrowLeft, faPencilAlt } from '@fortawesome/free-solid-svg-icons';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 
+import { FinDroitService } from 'app/shared/fin-droit/fin-droit.service';
+
 import { AyantDroitDetail } from './ayant-droit-detail';
 
 describe('AyantDroit Management Detail Component', () => {
@@ -33,6 +35,9 @@ describe('AyantDroit Management Detail Component', () => {
     const library = TestBed.inject(FaIconLibrary);
     library.addIcons(faArrowLeft);
     library.addIcons(faPencilAlt);
+    const finDroitService = TestBed.inject(FinDroitService);
+    vi.spyOn(finDroitService, 'ageLimite').mockReturnValue(of(21));
+    vi.spyOn(finDroitService, 'historiqueAyantDroit').mockReturnValue(of([]));
   });
 
   beforeEach(() => {

@@ -81,32 +81,35 @@
                       <fa-icon icon="eye" class="me-1" />
                       <span jhiTranslate="entity.action.view">Voir</span>
                     </a>
-                    <a
-                      ngbDropdownItem
-                      [routerLink]="['/piece-justificative', pieceJustificative.id, 'edit']"
-                      *jhiHasAnyAuthority="['ROLE_PIECE_MODIFIER', 'ROLE_ADMIN']"
-                      data-cy="entityEditButton"
-                    >
-                      <fa-icon icon="pencil-alt" class="me-1" />
-                      <span jhiTranslate="entity.action.edit">Editer</span>
-                    </a>
-                    <button
-                      ngbDropdownItem
-                      type="button"
-                      (click)="delete(pieceJustificative)"
-                      *jhiHasAnyAuthority="['ROLE_PIECE_SUPPRIMER', 'ROLE_ADMIN']"
-                      data-cy="entityDeleteButton"
-                    >
-                      <fa-icon icon="times" class="me-1" />
-                      <span jhiTranslate="entity.action.delete">Supprimer</span>
-                    </button>
+                    <!-- Hors saisie, le dossier est à l'examen : ses pièces ne se modifient plus. -->
+                    @if (modifiable(pieceJustificative)) {
+                      <a
+                        ngbDropdownItem
+                        [routerLink]="['/piece-justificative', pieceJustificative.id, 'edit']"
+                        *jhiHasAnyAuthority="['ROLE_PIECE_MODIFIER', 'ROLE_ADMIN']"
+                        data-cy="entityEditButton"
+                      >
+                        <fa-icon icon="pencil-alt" class="me-1" />
+                        <span jhiTranslate="entity.action.edit">Editer</span>
+                      </a>
+                      <button
+                        ngbDropdownItem
+                        type="button"
+                        (click)="delete(pieceJustificative)"
+                        *jhiHasAnyAuthority="['ROLE_PIECE_SUPPRIMER', 'ROLE_ADMIN']"
+                        data-cy="entityDeleteButton"
+                      >
+                        <fa-icon icon="times" class="me-1" />
+                        <span jhiTranslate="entity.action.delete">Supprimer</span>
+                      </button>
+                    }
                   </div>
                 </div>
               </td>
             </tr>
           } @empty {
             <tr>
-              <td colspan="4" class="pec-tbl__vide">Aucune pièce justificative</td>
+              <td colspan="4" class="pec-tbl__vide">{{ isLoading() ? 'Chargement…' : 'Aucune pièce justificative' }}</td>
             </tr>
           }
         </tbody>

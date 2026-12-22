@@ -11,7 +11,7 @@
       <p
         id="jhi-delete-demandePriseEnCharge-heading"
         jhiTranslate="peccnssApp.demandePriseEnCharge.delete.question"
-        [translateValues]="{ id: demandePriseEnCharge.id }"
+        [translateValues]="{ id: demandePriseEnCharge.reference ?? demandePriseEnCharge.id }"
       >
         Are you sure you want to delete Demande Prise En Charge {{ demandePriseEnCharge.id }}?
       </p>

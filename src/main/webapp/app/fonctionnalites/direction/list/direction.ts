@@ -10,8 +10,10 @@ import { NgbPagination } from '@ng-bootstrap/ng-bootstrap/pagination';
 import { combineLatest, filter, map, tap } from 'rxjs';
 
 import { DEFAULT_SORT_DATA, ITEMS_PER_PAGE, ITEM_DELETED_EVENT, PAGE_HEADER, SORT, TOTAL_COUNT_RESPONSE_HEADER } from 'app/config';
+import { AccountService } from 'app/core/auth';
 import { Alert, AlertError } from 'app/shared/alert';
 import { HasAnyAuthorityDirective } from 'app/shared/auth';
+import { Authority } from 'app/shared/jhipster/constants';
 import { Filter, FilterOption, FilterOptions, IFilterOption, IFilterOptions } from 'app/shared/filter';
 import { TranslateDirective } from 'app/shared/language';
 import { ItemCount } from 'app/shared/pagination';
@@ -43,6 +45,8 @@ import { DirectionService } from '../service/direction.service';
 })
 export class Direction {
   readonly directions = signal<IDirection[]>([]);
+
+  private readonly accountService = inject(AccountService);
 
   sortState = sortStateSignal({});
   filters: IFilterOptions = new FilterOptions();
@@ -107,6 +111,11 @@ export class Direction {
   }
 
   trackId = (item: IDirection): number => this.directionService.getDirectionIdentifier(item);
+
+  /** Hors administration, on ne tient que les directions de sa région : le serveur refuse les autres. */
+  deMaRegion(direction: IDirection): boolean {
+    return this.accountService.hasAnyAuthority(Authority.ADMIN) || direction.region?.id === this.accountService.account()?.region?.id;
+  }
 
   delete(direction: IDirection): void {
     const modalRef = this.modalService.open(DirectionDeleteDialog, { size: 'lg', backdrop: 'static' });

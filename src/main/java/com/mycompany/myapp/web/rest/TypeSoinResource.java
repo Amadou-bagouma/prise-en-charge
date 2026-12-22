@@ -63,7 +63,7 @@ public class TypeSoinResource {
     }
 
     @PostMapping("")
-    @PreAuthorize("hasAuthority('" + AuthoritiesConstants.ADMIN + "')")
+    @PreAuthorize("hasAnyAuthority('" + ActionsConstants.REFERENTIEL_CREER + "', '" + AuthoritiesConstants.ADMIN + "')")
     public ResponseEntity<TypeSoinDTO> createTypeSoin(@Valid @RequestBody TypeSoinDTO typeSoinDTO) throws URISyntaxException {
         LOG.debug("REST request to save TypeSoin : {}", typeSoinDTO);
         if (typeSoinDTO.getId() != null) {
@@ -76,7 +76,7 @@ public class TypeSoinResource {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('" + AuthoritiesConstants.ADMIN + "')")
+    @PreAuthorize("hasAnyAuthority('" + ActionsConstants.REFERENTIEL_MODIFIER + "', '" + AuthoritiesConstants.ADMIN + "')")
     public ResponseEntity<TypeSoinDTO> updateTypeSoin(
         @PathVariable(value = "id", required = false) final Long id,
         @Valid @RequestBody TypeSoinDTO typeSoinDTO
@@ -91,7 +91,7 @@ public class TypeSoinResource {
     }
 
     @PatchMapping(value = "/{id}", consumes = { "application/json", "application/merge-patch+json" })
-    @PreAuthorize("hasAuthority('" + AuthoritiesConstants.ADMIN + "')")
+    @PreAuthorize("hasAnyAuthority('" + ActionsConstants.REFERENTIEL_MODIFIER + "', '" + AuthoritiesConstants.ADMIN + "')")
     public ResponseEntity<TypeSoinDTO> partialUpdateTypeSoin(
         @PathVariable(value = "id", required = false) final Long id,
         @NotNull @Valid @RequestBody TypeSoinDTO typeSoinDTO
@@ -148,7 +148,7 @@ public class TypeSoinResource {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('" + AuthoritiesConstants.ADMIN + "')")
+    @PreAuthorize("hasAnyAuthority('" + ActionsConstants.REFERENTIEL_SUPPRIMER + "', '" + AuthoritiesConstants.ADMIN + "')")
     public ResponseEntity<Void> deleteTypeSoin(@PathVariable("id") Long id) {
         LOG.debug("REST request to delete TypeSoin : {}", id);
         typeSoinService.delete(id);

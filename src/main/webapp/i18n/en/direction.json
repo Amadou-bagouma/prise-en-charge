@@ -5,7 +5,8 @@
         "title": "Directions",
         "refreshListLabel": "Refresh list",
         "createLabel": "Create a new Direction",
-        "createOrEditLabel": "Create or edit a Direction",
+        "createOrEditLabel": "Create a department",
+        "editLabel": "Edit a department",
         "notFound": "No Directions found"
       },
       "created": "A new Direction is created with identifier {{ param }}",

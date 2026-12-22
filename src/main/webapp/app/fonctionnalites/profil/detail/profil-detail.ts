@@ -5,13 +5,14 @@ import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 
 import { AuthorityService } from 'app/fonctionnalites/admin/authority/service/authority.service';
 import { Alert, AlertError } from 'app/shared/alert';
+import { HasAnyAuthorityDirective } from 'app/shared/auth';
 import { TranslateDirective } from 'app/shared/language';
 import { IProfil } from '../profil.model';
 
 @Component({
   selector: 'jhi-profil-detail',
   templateUrl: './profil-detail.html',
-  imports: [FontAwesomeModule, Alert, AlertError, TranslateDirective, RouterLink],
+  imports: [HasAnyAuthorityDirective, FontAwesomeModule, Alert, AlertError, TranslateDirective, RouterLink],
 })
 export class ProfilDetail implements OnInit {
   readonly profil = input<IProfil | null>(null);

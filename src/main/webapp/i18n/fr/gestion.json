@@ -5,14 +5,15 @@
         "title": "Gestions",
         "refreshListLabel": "Actualiser",
         "createLabel": "Créer une gestion",
-        "createOrEditLabel": "Créer un Gestion",
+        "createOrEditLabel": "Créer une gestion",
+        "editLabel": "Modifier une gestion",
         "notFound": "Aucune gestion"
       },
-      "created": "Un nouveau Gestion a été créé avec l'identifiant {{ param }}",
-      "updated": "Le Gestion avec l'identifiant {{ param }} a été mis à jour",
-      "deleted": "Le Gestion avec l'identifiant {{ param }} a été supprimé",
+      "created": "La gestion a été enregistrée.",
+      "updated": "La gestion a été mise à jour.",
+      "deleted": "La gestion a été supprimée.",
       "delete": {
-        "question": "Êtes-vous certain de vouloir supprimer le Gestion {{ id }} ?"
+        "question": "Voulez-vous vraiment supprimer la gestion {{ id }} ? Cette suppression est définitive."
       },
       "detail": {
         "title": "Gestion"

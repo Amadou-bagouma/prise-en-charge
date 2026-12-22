@@ -4,18 +4,19 @@
       "home": {
         "title": "Établissements de santé",
         "refreshListLabel": "Actualiser",
-        "createLabel": "Créer un établissement",
-        "createOrEditLabel": "Créer un Etablissement Sante",
+        "createLabel": "Créer un établissement de santé",
+        "createOrEditLabel": "Créer un établissement de santé",
+        "editLabel": "Modifier un établissement de santé",
         "notFound": "Aucun établissement de santé"
       },
-      "created": "Un nouveau Etablissement Sante a été créé avec l'identifiant {{ param }}",
-      "updated": "Le Etablissement Sante avec l'identifiant {{ param }} a été mis à jour",
-      "deleted": "Le Etablissement Sante avec l'identifiant {{ param }} a été supprimé",
+      "created": "L'établissement de santé a été enregistré.",
+      "updated": "L'établissement de santé a été mis à jour.",
+      "deleted": "L'établissement de santé a été supprimé.",
       "delete": {
-        "question": "Êtes-vous certain de vouloir supprimer le Etablissement Sante {{ id }} ?"
+        "question": "Voulez-vous vraiment supprimer l'établissement de santé {{ id }} ? Cette suppression est définitive."
       },
       "detail": {
-        "title": "Etablissement Sante"
+        "title": "Établissement de santé"
       },
       "id": "ID",
       "code": "Code",

@@ -47,7 +47,12 @@
     </section>
 
     <div class="pec-dossier__actions">
-      <button type="button" [routerLink]="['/type-soin', typeSoinRef.id, 'edit']" class="pec-btn pec-btn--secondaire">
+      <button
+        type="button"
+        [routerLink]="['/type-soin', typeSoinRef.id, 'edit']"
+        *jhiHasAnyAuthority="['ROLE_REFERENTIEL_MODIFIER', 'ROLE_ADMIN']"
+        class="pec-btn pec-btn--secondaire"
+      >
         <fa-icon class="pec-btn__ico" icon="pencil-alt" />
         <span jhiTranslate="entity.action.edit">Edit</span>
       </button>

@@ -100,6 +100,7 @@
                       ngbDropdownItem
                       [routerLink]="['/direction', direction.id, 'edit']"
                       *jhiHasAnyAuthority="['ROLE_REFERENTIEL_MODIFIER', 'ROLE_ADMIN']"
+                      [class.disabled]="!deMaRegion(direction)"
                       data-cy="entityEditButton"
                     >
                       <fa-icon icon="pencil-alt" class="me-1" />
@@ -109,6 +110,7 @@
                       ngbDropdownItem
                       type="button"
                       (click)="delete(direction)"
+                      [disabled]="!deMaRegion(direction)"
                       *jhiHasAnyAuthority="['ROLE_REFERENTIEL_SUPPRIMER', 'ROLE_ADMIN']"
                       data-cy="entityDeleteButton"
                     >
@@ -122,7 +124,11 @@
           } @empty {
             <tr>
               <td colspan="4" class="pec-tbl__vide">
-                <span jhiTranslate="peccnssApp.direction.home.notFound">Aucune direction</span>
+                @if (isLoading()) {
+                  Chargement…
+                } @else {
+                  <span jhiTranslate="peccnssApp.direction.home.notFound">Aucune direction</span>
+                }
               </td>
             </tr>
           }

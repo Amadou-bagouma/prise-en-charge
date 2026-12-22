@@ -1,139 +1,245 @@
-<div class="pec-ecran pec-form-ecran">
-  <header class="pec-titre-ecran pec-form-intro">
+<div class="pec-root pec-ecran">
+  <header class="pec-titre-ecran">
     <div>
-      <span class="pec-form-kicker">Dossier bénéficiaire</span>
-      <p>Rattachez le bénéficiaire à un agent, puis complétez son identité et son lien de parenté.</p>
+      <span class="pec-label">Dossier bénéficiaire</span>
+      <h1
+        id="jhi-ayant-droit-heading"
+        data-cy="AyantDroitCreateUpdateHeading"
+        [jhiTranslate]="
+          editForm.controls.id.value === null ? 'peccnssApp.ayantDroit.home.createOrEditLabel' : 'peccnssApp.ayantDroit.home.editLabel'
+        "
+      >
+        Ayant droit
+      </h1>
+      <p class="pec-muted mb-0">Rattachez le bénéficiaire à un agent, puis complétez son identité et son lien de parenté.</p>
     </div>
     <button type="button" class="pec-btn pec-btn--discret" (click)="previousState()">
-      <fa-icon icon="arrow-left" />
-      <span>Retour</span>
+      <fa-icon class="pec-btn__ico" icon="arrow-left" /><span jhiTranslate="entity.saisie.retour">Retour</span>
     </button>
   </header>
-  <div class="d-flex justify-content-center">
-    <div class="col-12 col-xl-10">
-      <form name="editForm" novalidate (ngSubmit)="save()" [formGroup]="editForm" class="jhi-form-panel">
-        <h2
-          id="jhi-ayant-droit-heading"
-          data-cy="AyantDroitCreateUpdateHeading"
-          jhiTranslate="peccnssApp.ayantDroit.home.createOrEditLabel"
-        >
-          Create or edit a Ayant Droit
-        </h2>
 
-        <jhi-alert-error />
+  <form
+    name="editForm"
+    novalidate
+    (ngSubmit)="enregistrer()"
+    [formGroup]="editForm"
+    class="pec-form"
+    aria-labelledby="jhi-ayant-droit-heading"
+  >
+    <jhi-alert-error />
 
-        @if (editForm.controls.id.value !== null) {
-          <div class="jhi-field mb-3">
-            <label class="form-label" for="field_id" jhiTranslate="global.field.id">ID</label>
-            <input type="number" class="form-control" name="id" id="field_id" data-cy="id" formControlName="id" [readonly]="true" />
-          </div>
-        }
+    @if (saisieIncomplete() && editForm.invalid) {
+      <div class="pec-alerte pec-alerte--danger" role="alert" data-cy="saisieIncomplete">
+        <fa-icon class="pec-alerte__ico" icon="triangle-exclamation" />
+        <div class="pec-alerte__corps">
+          <span class="pec-alerte__titre" jhiTranslate="entity.saisie.incompleteTitre">L’enregistrement n’est pas possible</span>
+          <span class="pec-alerte__txt" jhiTranslate="entity.saisie.incompleteTexte"
+            >Complétez ou corrigez les champs signalés ci-dessous.</span
+          >
+        </div>
+      </div>
+    }
 
-        <div class="jhi-form-grid">
-          <div class="jhi-form-section jhi-field-full">
-            <span>Rattachement</span><small>Sélectionnez l’agent qui ouvre les droits de ce bénéficiaire.</small>
-          </div>
-          <div class="jhi-field">
-            <label class="form-label" for="field_agent" jhiTranslate="peccnssApp.ayantDroit.agent">Agent</label>
-            <select class="form-control" id="field_agent" data-cy="agent" name="agent" formControlName="agent" [compareWith]="compareAgent">
+    <section class="pec-panneau" aria-labelledby="section-rattachement">
+      <div class="pec-panneau__tete">
+        <div>
+          <h2 class="pec-panneau__titre mb-0" id="section-rattachement">Rattachement</h2>
+          <span class="pec-champ__aide">Sélectionnez l’agent qui ouvre les droits de ce bénéficiaire.</span>
+        </div>
+      </div>
+      <div class="pec-panneau__corps">
+        <div class="pec-form__grille">
+          @let agentRef = editForm.controls.agent;
+          @let agentEnErreur = agentRef.invalid && (agentRef.dirty || agentRef.touched);
+          <div class="pec-champ" [class.pec-champ--erreur]="agentEnErreur">
+            <label class="pec-champ__lib" for="field_agent"
+              ><span jhiTranslate="peccnssApp.ayantDroit.agent">Agent</span> <span class="pec-champ__req" aria-hidden="true">*</span></label
+            >
+            <select
+              class="pec-champ__ctrl"
+              name="agent"
+              id="field_agent"
+              data-cy="agent"
+              formControlName="agent"
+              [compareWith]="compareAgent"
+              [attr.aria-invalid]="agentEnErreur ? 'true' : null"
+              [attr.aria-describedby]="agentEnErreur ? 'erreur_agent' : null"
+              aria-required="true"
+            >
               <option [ngValue]="null"></option>
               @for (agentOption of agentsSharedCollection(); track $index) {
                 <option [ngValue]="agentOption">{{ agentOption.matricule }} - {{ agentOption.nom }} {{ agentOption.prenom }}</option>
               }
             </select>
+            @if (agentEnErreur) {
+              <span class="pec-champ__err" id="erreur_agent" data-cy="erreur-agent" jhiTranslate="entity.validation.required"
+                >Ce champ est obligatoire.</span
+              >
+            }
           </div>
 
-          @let lienRef = editForm.get('lien')!;
-          <div class="jhi-field">
-            <label class="form-label" for="field_lien" jhiTranslate="peccnssApp.ayantDroit.lien">Lien</label>
-            <select class="form-control" name="lien" formControlName="lien" id="field_lien" data-cy="lien">
+          @let lienRef = editForm.controls.lien;
+          @let lienEnErreur = lienRef.invalid && (lienRef.dirty || lienRef.touched);
+          <div class="pec-champ" [class.pec-champ--erreur]="lienEnErreur">
+            <label class="pec-champ__lib" for="field_lien"
+              ><span jhiTranslate="peccnssApp.ayantDroit.lien">Lien de parenté</span>
+              <span class="pec-champ__req" aria-hidden="true">*</span></label
+            >
+            <select
+              class="pec-champ__ctrl"
+              name="lien"
+              id="field_lien"
+              data-cy="lien"
+              formControlName="lien"
+              [attr.aria-invalid]="lienEnErreur ? 'true' : null"
+              [attr.aria-describedby]="lienEnErreur ? 'erreur_lien' : null"
+              aria-required="true"
+            >
               <option [ngValue]="null">{{ 'peccnssApp.LienParente.null' | translate }}</option>
               @for (lienParente of lienParenteValues; track $index) {
                 <option [value]="lienParente">{{ 'peccnssApp.LienParente.' + lienParente | translate }}</option>
               }
             </select>
-            @if (lienRef.invalid && (lienRef.dirty || lienRef.touched)) {
-              <div>
-                @if (lienRef.errors?.required) {
-                  <small class="form-text text-danger" jhiTranslate="entity.validation.required">This field is required.</small>
-                }
-              </div>
+            @if (lienEnErreur) {
+              <span class="pec-champ__err" id="erreur_lien" data-cy="erreur-lien" jhiTranslate="entity.validation.required"
+                >Ce champ est obligatoire.</span
+              >
             }
           </div>
 
-          <div class="jhi-field">
-            <label class="form-label" for="field_codeAyantDroit" jhiTranslate="peccnssApp.ayantDroit.codeAyantDroit">Code</label>
+          <div class="pec-champ pec-champ--mono pec-form__pleine">
+            <label class="pec-champ__lib" for="field_codeAyantDroit"
+              ><span jhiTranslate="peccnssApp.ayantDroit.codeAyantDroit">Code</span></label
+            >
             <input
               type="text"
-              class="form-control"
+              class="pec-champ__ctrl"
               name="codeAyantDroit"
               id="field_codeAyantDroit"
               data-cy="codeAyantDroit"
               formControlName="codeAyantDroit"
               [readonly]="true"
+              aria-describedby="aide_codeAyantDroit"
             />
             <!-- Le code est attribué par le serveur à l'enregistrement : ce qui s'affiche ici est
-               un aperçu, recalculé dès que l'agent ou le lien change. -->
-            <small class="form-text text-muted">
-              Attribué automatiquement : les 4 caractères du matricule de l'agent, puis 2 pour un conjoint ou 3 pour un enfant (adopté
-              compris), puis un numéro d'ordre.
-            </small>
+     un aperçu, recalculé dès que l'agent ou le lien change. -->
+            <span class="pec-champ__aide" id="aide_codeAyantDroit"
+              >Attribué automatiquement : les 4 caractères du matricule de l'agent, puis 2 pour un conjoint ou 3 pour un enfant (adopté
+              compris), puis un numéro d'ordre.</span
+            >
           </div>
+        </div>
+      </div>
+    </section>
 
-          <div class="jhi-form-section jhi-field-full">
-            <span>Identité et lien de parenté</span><small>Ces informations permettent de vérifier le bénéficiaire et sa couverture.</small>
-          </div>
-          @let nomRef = editForm.get('nom')!;
-          <div class="jhi-field">
-            <label class="form-label" for="field_nom" jhiTranslate="peccnssApp.ayantDroit.nom">Nom</label>
-            <input type="text" class="form-control" name="nom" id="field_nom" data-cy="nom" formControlName="nom" />
-            @if (nomRef.invalid && (nomRef.dirty || nomRef.touched)) {
-              <div>
-                @if (nomRef.errors?.required) {
-                  <small class="form-text text-danger" jhiTranslate="entity.validation.required">This field is required.</small>
-                }
-              </div>
+    <section class="pec-panneau" aria-labelledby="section-identite">
+      <div class="pec-panneau__tete">
+        <div>
+          <h2 class="pec-panneau__titre mb-0" id="section-identite">Identité</h2>
+          <span class="pec-champ__aide">Ces informations permettent de vérifier le bénéficiaire et sa couverture.</span>
+        </div>
+      </div>
+      <div class="pec-panneau__corps">
+        <div class="pec-form__grille">
+          @let nomRef = editForm.controls.nom;
+          @let nomEnErreur = nomRef.invalid && (nomRef.dirty || nomRef.touched);
+          <div class="pec-champ" [class.pec-champ--erreur]="nomEnErreur">
+            <label class="pec-champ__lib" for="field_nom"
+              ><span jhiTranslate="peccnssApp.ayantDroit.nom">Nom</span> <span class="pec-champ__req" aria-hidden="true">*</span></label
+            >
+            <input
+              type="text"
+              class="pec-champ__ctrl"
+              name="nom"
+              id="field_nom"
+              data-cy="nom"
+              formControlName="nom"
+              [attr.aria-invalid]="nomEnErreur ? 'true' : null"
+              [attr.aria-describedby]="nomEnErreur ? 'erreur_nom' : null"
+              aria-required="true"
+            />
+            @if (nomEnErreur) {
+              <span class="pec-champ__err" id="erreur_nom" data-cy="erreur-nom" jhiTranslate="entity.validation.required"
+                >Ce champ est obligatoire.</span
+              >
             }
           </div>
 
-          @let prenomRef = editForm.get('prenom')!;
-          <div class="jhi-field">
-            <label class="form-label" for="field_prenom" jhiTranslate="peccnssApp.ayantDroit.prenom">Prenom</label>
-            <input type="text" class="form-control" name="prenom" id="field_prenom" data-cy="prenom" formControlName="prenom" />
-            @if (prenomRef.invalid && (prenomRef.dirty || prenomRef.touched)) {
-              <div>
-                @if (prenomRef.errors?.required) {
-                  <small class="form-text text-danger" jhiTranslate="entity.validation.required">This field is required.</small>
-                }
-              </div>
+          @let prenomRef = editForm.controls.prenom;
+          @let prenomEnErreur = prenomRef.invalid && (prenomRef.dirty || prenomRef.touched);
+          <div class="pec-champ" [class.pec-champ--erreur]="prenomEnErreur">
+            <label class="pec-champ__lib" for="field_prenom"
+              ><span jhiTranslate="peccnssApp.ayantDroit.prenom">Prénom</span>
+              <span class="pec-champ__req" aria-hidden="true">*</span></label
+            >
+            <input
+              type="text"
+              class="pec-champ__ctrl"
+              name="prenom"
+              id="field_prenom"
+              data-cy="prenom"
+              formControlName="prenom"
+              [attr.aria-invalid]="prenomEnErreur ? 'true' : null"
+              [attr.aria-describedby]="prenomEnErreur ? 'erreur_prenom' : null"
+              aria-required="true"
+            />
+            @if (prenomEnErreur) {
+              <span class="pec-champ__err" id="erreur_prenom" data-cy="erreur-prenom" jhiTranslate="entity.validation.required"
+                >Ce champ est obligatoire.</span
+              >
             }
           </div>
 
-          <div class="jhi-field">
-            <label class="form-label" for="field_dateNaissance" jhiTranslate="peccnssApp.ayantDroit.dateNaissance">Date Naissance</label>
-            <div class="input-group">
+          @let dateNaissanceRef = editForm.controls.dateNaissance;
+          @let dateNaissanceEnErreur = dateNaissanceRef.invalid && (dateNaissanceRef.dirty || dateNaissanceRef.touched);
+          <div class="pec-champ pec-champ--mono" [class.pec-champ--erreur]="dateNaissanceEnErreur">
+            <label class="pec-champ__lib" for="field_dateNaissance"
+              ><span jhiTranslate="peccnssApp.ayantDroit.dateNaissance">Date de naissance</span></label
+            >
+            <div class="pec-form__date">
               <input
+                type="text"
+                class="pec-champ__ctrl"
+                name="dateNaissance"
                 id="field_dateNaissance"
                 data-cy="dateNaissance"
-                type="text"
-                class="form-control"
-                name="dateNaissance"
+                formControlName="dateNaissance"
                 ngbDatepicker
                 #dateNaissanceDp="ngbDatepicker"
-                formControlName="dateNaissance"
+                [placeholder]="'entity.saisie.formatDate' | translate"
+                [attr.aria-invalid]="dateNaissanceEnErreur ? 'true' : null"
+                [attr.aria-describedby]="dateNaissanceEnErreur ? 'erreur_dateNaissance' : null"
               />
-              <button type="button" class="btn btn-secondary" (click)="dateNaissanceDp.toggle()"><fa-icon icon="calendar-alt" /></button>
+              <button
+                type="button"
+                class="pec-btn pec-btn--secondaire"
+                (click)="dateNaissanceDp.toggle()"
+                [attr.aria-label]="'entity.saisie.ouvrirCalendrier' | translate"
+              >
+                <fa-icon icon="calendar-alt" />
+              </button>
             </div>
+            @if (dateNaissanceEnErreur) {
+              <span
+                class="pec-champ__err"
+                id="erreur_dateNaissance"
+                data-cy="erreur-dateNaissance"
+                jhiTranslate="entity.saisie.dateInvalide"
+                >Saisissez une date valide, au format aaaa-mm-jj, ou utilisez le calendrier.</span
+              >
+            }
           </div>
 
-          <div class="jhi-field">
-            <label class="form-label" for="field_groupeSanguin" jhiTranslate="peccnssApp.ayantDroit.groupeSanguin">Groupe sanguin</label>
+          <div class="pec-champ">
+            <label class="pec-champ__lib" for="field_groupeSanguin"
+              ><span jhiTranslate="peccnssApp.ayantDroit.groupeSanguin">Groupe sanguin</span></label
+            >
             <select
-              class="form-control"
+              class="pec-champ__ctrl"
               name="groupeSanguin"
-              formControlName="groupeSanguin"
               id="field_groupeSanguin"
               data-cy="groupeSanguin"
+              formControlName="groupeSanguin"
             >
               <option [ngValue]="null">—</option>
               @for (gs of groupeSanguinValues; track gs) {
@@ -141,68 +247,66 @@
               }
             </select>
           </div>
+        </div>
+      </div>
+    </section>
 
-          <div class="jhi-form-section jhi-field-full">
-            <span>Photo du dossier</span><small>Facultative. Utilisez une image lisible et récente.</small>
-          </div>
-          <div class="jhi-field jhi-field-full">
-            <label class="form-label" for="field_photo" jhiTranslate="peccnssApp.ayantDroit.photo">Photo</label>
-            @if (editForm.get('photo')!.value) {
-              <div>
+    <section class="pec-panneau" aria-labelledby="section-photo">
+      <div class="pec-panneau__tete">
+        <div>
+          <h2 class="pec-panneau__titre mb-0" id="section-photo">Photo du dossier</h2>
+          <span class="pec-champ__aide">Facultative. Utilisez une image lisible et récente.</span>
+        </div>
+      </div>
+      <div class="pec-panneau__corps">
+        <div class="pec-form__grille">
+          <div class="pec-champ pec-form__pleine">
+            <label class="pec-champ__lib" for="file_photo"><span jhiTranslate="peccnssApp.ayantDroit.photo">Photo</span></label>
+            @if (editForm.controls.photo.value) {
+              <div class="pec-form__photo">
                 <img
-                  [src]="'data:' + editForm.get('photoContentType')!.value + ';base64,' + editForm.get('photo')!.value"
-                  style="max-height: 100px"
-                  alt="ayant droit photo"
+                  [src]="'data:' + editForm.controls.photoContentType.value + ';base64,' + editForm.controls.photo.value"
+                  alt="Photo de l’ayant droit"
                 />
-                <div>
-                  {{ editForm.get('photoContentType')!.value }}, {{ byteSize(editForm.get('photo')!.value) }}
-                  <button
-                    type="button"
-                    (click)="clearInputImage('photo', 'photoContentType', 'file_photo')"
-                    class="btn btn-secondary btn-sm"
-                  >
-                    <fa-icon icon="times" />
-                  </button>
-                </div>
+                <span class="pec-muted">{{ editForm.controls.photoContentType.value }}, {{ byteSize(editForm.controls.photo.value) }}</span>
+                <button
+                  type="button"
+                  class="pec-btn pec-btn--discret pec-btn--sm"
+                  (click)="clearInputImage('photo', 'photoContentType', 'file_photo')"
+                >
+                  <fa-icon class="pec-btn__ico" icon="times" /><span jhiTranslate="entity.saisie.retirerPhoto">Retirer la photo</span>
+                </button>
               </div>
             }
-            <input type="file" (change)="setFileData($event, 'photo', true)" accept="image/*" id="file_photo" data-cy="photo" />
             <input
-              type="hidden"
-              class="form-control"
-              name="photo"
-              id="field_photo"
+              type="file"
+              class="pec-champ__ctrl"
+              (change)="setFileData($event, 'photo', true)"
+              accept="image/*"
+              id="file_photo"
               data-cy="photo"
-              formControlName="photo"
-              [class.valid]="!editForm.get('photo')!.invalid"
-              [class.invalid]="editForm.get('photo')!.invalid"
             />
-            <input
-              type="hidden"
-              class="form-control"
-              name="photoContentType"
-              id="field_photoContentType"
-              formControlName="photoContentType"
-            />
+            <input type="hidden" name="photo" id="field_photo" data-cy="photo" formControlName="photo" />
+            <input type="hidden" name="photoContentType" id="field_photoContentType" formControlName="photoContentType" />
           </div>
         </div>
+      </div>
+    </section>
 
-        <div class="jhi-form-actions">
-          <button type="button" id="cancel-save" data-cy="entityCreateCancelButton" class="btn btn-secondary" (click)="previousState()">
-            <fa-icon icon="ban" />&nbsp;<span jhiTranslate="entity.action.cancel">Cancel</span>
-          </button>
+    <div class="pec-form__actions">
+      <button
+        type="button"
+        id="cancel-save"
+        data-cy="entityCreateCancelButton"
+        class="pec-btn pec-btn--secondaire"
+        (click)="previousState()"
+      >
+        <fa-icon class="pec-btn__ico" icon="ban" /><span jhiTranslate="entity.action.cancel">Annuler</span>
+      </button>
 
-          <button
-            type="submit"
-            id="save-entity"
-            data-cy="entityCreateSaveButton"
-            [disabled]="editForm.invalid || isSaving()"
-            class="btn btn-accent"
-          >
-            <fa-icon icon="save" />&nbsp;<span jhiTranslate="entity.action.save">Save</span>
-          </button>
-        </div>
-      </form>
+      <button type="submit" id="save-entity" data-cy="entityCreateSaveButton" [disabled]="isSaving()" class="pec-btn pec-btn--primaire">
+        <fa-icon class="pec-btn__ico" icon="save" /><span jhiTranslate="entity.action.save">Sauvegarder</span>
+      </button>
     </div>
-  </div>
+  </form>
 </div>

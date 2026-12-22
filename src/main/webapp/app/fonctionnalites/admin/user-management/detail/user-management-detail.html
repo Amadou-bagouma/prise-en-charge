@@ -65,7 +65,7 @@
           <dt>Droits</dt>
           <dd class="pec-tbl__libre">
             @for (droit of compte.authorities; track $index) {
-              <span class="pec-badge pec-badge--neutre"><span class="pec-badge__pt"></span>{{ droit }}</span>
+              <span class="pec-badge pec-badge--neutre me-1 mb-1" [title]="droit">{{ intituleDroit(droit) }}</span>
             } @empty {
               <span class="pec-muted">—</span>
             }

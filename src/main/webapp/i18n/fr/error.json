@@ -15,10 +15,36 @@
     },
     "concurrencyFailure": "Un autre utilisateur a modifié ces données en même temps que vous. Vos changements n'ont pas été sauvegardés.",
     "validation": {
-      "dejafaite": "Ce rattachement a déjà été vérifié."
+      "dejafaite": "Ce rattachement a déjà été vérifié.",
+      "supprime": {
+        "interdite": "Ce dossier a été validé : il ne peut plus être supprimé."
+      },
+      "dejaeffectuee": "Cette carte a déjà reçu ses deux validations."
     },
     "carte": {
-      "dejavalide": "Une carte valide existe déjà pour ce bénéficiaire. Abrégez la validité de la précédente avant d'en établir une autre."
+      "dejavalide": "Une carte valide existe déjà pour ce bénéficiaire. Abrégez la validité de la précédente avant d'en établir une autre.",
+      "rang": "Il n'y a plus de numéro de carte disponible pour cet ayant droit.",
+      "validationencours": "Une carte est déjà en cours de validation pour ce bénéficiaire.",
+      "validee": {
+        "nonmodifiable": "Une carte validée ne peut plus être modifiée ni supprimée."
+      },
+      "age": {
+        "limite": "Cet enfant a atteint l'âge limite de couverture."
+      },
+      "agent": {
+        "incoherent": "L'ayant droit n'est pas rattaché à cet agent.",
+        "non": {
+          "couvert": "L'agent n'a pas de droit actif, ou une fin de droit est en cours pour lui."
+        }
+      },
+      "ayant-droit": {
+        "non": {
+          "couvert": "L'ayant droit n'a pas de droit actif, ou une fin de droit est en cours pour lui."
+        }
+      },
+      "droit": {
+        "expire": "Le droit de ce bénéficiaire a pris fin."
+      }
     },
     "beneficiaire": {
       "obligatoire": "Choisissez le bénéficiaire de la carte."
@@ -26,7 +52,13 @@
     "agent": {
       "introuvable": "Cet agent n'existe pas.",
       "dejarattache": "Cet agent a déjà un accès à l'application.",
-      "inactif": "La situation de cet agent n'est pas « Actif » : il n'ouvre pas droit à la prise en charge, ni pour lui ni pour ses ayants droit."
+      "inactif": "La situation de cet agent n'est pas « Actif » : il n'ouvre pas droit à la prise en charge, ni pour lui ni pour ses ayants droit.",
+      "obligatoire": "Rattachez d'abord l'ayant droit à un agent.",
+      "matricule": "Cet agent n'a pas de matricule.",
+      "nonvalide": "Le dossier de cet agent n'a pas encore été validé.",
+      "non": {
+        "couvert": "L'agent de cet ayant droit n'est pas couvert : c'est lui qu'il faut réintégrer."
+      }
     },
     "ayantdroit": {
       "introuvable": "Cet ayant droit n'existe pas.",
@@ -39,12 +71,17 @@
     "suppression": {
       "instruite": "Ce dossier porte déjà des décisions et ne peut plus être supprimé. Il peut être annulé."
     },
+    "completude": {
+      "incomplete": "Ce dossier est incomplet : il n'a pas été transmis. Les éléments à ajouter sont listés au-dessus des boutons d'action."
+    },
     "workflow": {
       "expiree": "Ce dossier a dépassé son délai de validité et ne peut plus être traité.",
-      "invalidstatus": "Ce dossier n'est pas à l'étape où cette action se fait."
+      "invalidstatus": "Ce dossier n'est pas à l'étape où cette action se fait.",
+      "motifrequired": "Indiquez le motif du rejet."
     },
     "rapport": {
-      "expiree": "Ce dossier a expiré : son imprimé n'est plus délivré."
+      "expiree": "Ce dossier a expiré : son imprimé n'est plus délivré.",
+      "agentintrouvable": "L'agent bénéficiaire de cette demande est introuvable."
     },
     "region": {
       "obligatoire": "La région est obligatoire pour ce compte : seul un administrateur a une portée nationale.",
@@ -60,8 +97,90 @@
       "soi-meme": "Vous ne pouvez pas fermer votre propre compte."
     },
     "piece": {
-      "dossierverrouille": "Le dossier n'est plus en saisie : ses pièces ne peuvent plus être modifiées ni supprimées."
+      "dossierverrouille": "Le dossier n'est plus en saisie : ses pièces ne peuvent plus être modifiées ni supprimées.",
+      "natureinvalide": "Choisissez une des catégories de pièce exigées par les soins de ce dossier.",
+      "typerefuse": "Ce type de fichier n'est pas accepté. Formats admis : image, PDF ou document Word.",
+      "troplourd": "Ce fichier dépasse la taille maximale autorisée."
     },
-    "idnotfound": "Cet élément n'existe pas, ou n'existe plus."
+    "idnotfound": "Cet élément n'existe pas, ou n'existe plus.",
+    "idexists": "Cet élément existe déjà.",
+    "idinvalid": "Cet élément ne correspond pas à celui affiché. Rechargez la page.",
+    "idnull": "Cet élément n'a pas d'identifiant. Rechargez la page.",
+    "decede": "Une personne décédée ne peut pas être réintégrée.",
+    "findroit": {
+      "workflow": {
+        "requis": "La situation d'un agent se modifie par une fin de droit ou une réintégration."
+      }
+    },
+    "motif": {
+      "requis": "Indiquez le motif de cette décision."
+    },
+    "tache": {
+      "dejaprise": "Cette tâche est déjà prise en charge par un collègue."
+    },
+    "duplicata": {
+      "expiree": "Cette carte n'est plus valable : établissez-en une nouvelle plutôt qu'un duplicata.",
+      "motif": "Indiquez le motif du duplicata.",
+      "nonvalidee": "Seule une carte validée peut être remplacée par un duplicata."
+    },
+    "dateperiode": {
+      "invalide": "La date de début doit précéder la date de fin."
+    },
+    "typesoin": {
+      "introuvable": "Un des types de soin choisis n'existe plus.",
+      "invalide": "Un des types de soin choisis n'est pas valide.",
+      "codeexiste": "Un autre type de soin porte déjà ce code.",
+      "utilise": "Ce type de soin figure sur des demandes. Désactivez-le pour qu'il ne soit plus proposé."
+    },
+    "piecesrequis": {
+      "limite": "Un type de soin accepte au plus 30 catégories de pièces, de 100 caractères chacune."
+    },
+    "annulation": {
+      "impossible": "Seule une fin de droit programmée peut être annulée. Une fin de droit appliquée se lève par une réintégration."
+    },
+    "deja": {
+      "actif": "Cette personne est déjà active.",
+      "programmee": "Une fin de droit est déjà programmée pour cette personne. Annulez-la avant d'en décider une autre.",
+      "sans": {
+        "droit": "Cette personne n'est plus couverte. Réintégrez-la avant de décider une nouvelle fin de droit."
+      }
+    },
+    "observation": {
+      "requise": "Précisez la cause dans l'observation."
+    },
+    "reintegration": {
+      "age": {
+        "limite": "Un enfant qui a atteint l'âge limite ne peut pas être réintégré."
+      },
+      "disponibilite": "Cet agent n'est pas en disponibilité."
+    },
+    "type": {
+      "invalide": "Cette cause ne s'applique pas à cette personne."
+    },
+    "fonction": {
+      "existe": "Cette fonction existe déjà.",
+      "utilisee": "Cette fonction est occupée par des agents : changez d'abord leur fonction."
+    },
+    "code": {
+      "sequenceepuisee": "Cet agent a atteint le nombre maximal d'ayants droit pour ce lien de parenté."
+    },
+    "lien": {
+      "obligatoire": "Indiquez le lien de parenté."
+    },
+    "matricule": {
+      "format": "Le matricule de l'agent n'a pas la longueur attendue : aucun code d'ayant droit ne peut être attribué."
+    },
+    "notification": {
+      "agentintrouvable": "L'agent destinataire de cette notification est introuvable."
+    },
+    "parametre": {
+      "entier": "Ce réglage attend un nombre entier.",
+      "positif": "Ce réglage attend un nombre positif."
+    },
+    "demande": {
+      "incompatible": "Une pièce ne peut pas être déplacée vers un autre dossier.",
+      "introuvable": "Ce dossier n'existe pas, ou n'existe plus.",
+      "requise": "Rattachez la pièce à un dossier."
+    }
   }
 }

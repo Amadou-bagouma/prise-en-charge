@@ -6,6 +6,7 @@ import com.mycompany.myapp.domain.User;
 import com.mycompany.myapp.repository.BoiteReceptionRepository;
 import com.mycompany.myapp.repository.ProfilRepository;
 import com.mycompany.myapp.repository.UserRepository;
+import com.mycompany.myapp.service.CacheComptes;
 import com.mycompany.myapp.service.ProfilService;
 import com.mycompany.myapp.service.dto.ProfilDTO;
 import com.mycompany.myapp.service.mapper.ProfilMapper;
@@ -15,7 +16,6 @@ import java.util.Optional;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -92,8 +92,8 @@ public class ProfilServiceImpl implements ProfilService {
      * et re-enregistre a la main - et l'administrateur, voyant le droit coche a l'ecran, n'avait
      * aucune raison de soupconner qu'il ne s'appliquait pas.
      *
-     * <p>Les jetons deja emis gardent les anciens droits jusqu'a leur expiration : un changement
-     * de droits prend effet a la prochaine authentification.
+     * <p>Le changement vaut des l'appel suivant, connexion en cours comprise : les droits sont
+     * relus sur le compte, voir {@link com.mycompany.myapp.security.DroitsEnVigueurConverter}.
      */
     private void repercuterDroits(Profil profil) {
         List<User> titulaires = userRepository.findAllByProfilId(profil.getId());
@@ -113,14 +113,7 @@ public class ProfilServiceImpl implements ProfilService {
     }
 
     private void purgerCache(User utilisateur) {
-        Cache parLogin = cacheManager.getCache(UserRepository.USERS_BY_LOGIN_CACHE);
-        if (parLogin != null) {
-            parLogin.evictIfPresent(utilisateur.getLogin());
-        }
-        Cache parEmail = cacheManager.getCache(UserRepository.USERS_BY_EMAIL_CACHE);
-        if (parEmail != null && utilisateur.getEmail() != null) {
-            parEmail.evictIfPresent(utilisateur.getEmail());
-        }
+        CacheComptes.purger(cacheManager, utilisateur);
     }
 
     @Override

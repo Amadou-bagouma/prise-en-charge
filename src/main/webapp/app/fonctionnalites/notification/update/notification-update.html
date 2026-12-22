@@ -1,190 +1,259 @@
-<div class="d-flex justify-content-center">
-  <div class="col-12 col-xl-8">
-    <form name="editForm" novalidate (ngSubmit)="save()" [formGroup]="editForm" class="jhi-form-panel">
-      <h2
-        id="jhi-notification-heading"
-        data-cy="NotificationCreateUpdateHeading"
-        jhiTranslate="peccnssApp.notification.home.createOrEditLabel"
-      >
-        Create or edit a Notification
-      </h2>
-
-      <jhi-alert-error />
-
-      @if (editForm.controls.id.value !== null) {
-        <div class="jhi-field mb-3">
-          <label class="form-label" for="field_id" jhiTranslate="global.field.id">ID</label>
-          <input type="number" class="form-control" name="id" id="field_id" data-cy="id" formControlName="id" [readonly]="true" />
-        </div>
-      }
-
-      <div class="jhi-form-grid">
-        @let titreRef = editForm.get('titre')!;
-        <div class="jhi-field">
-          <label class="form-label" for="field_titre" jhiTranslate="peccnssApp.notification.titre">Titre</label>
-          <input type="text" class="form-control" name="titre" id="field_titre" data-cy="titre" formControlName="titre" />
-          @if (titreRef.invalid && (titreRef.dirty || titreRef.touched)) {
-            <div>
-              @if (titreRef.errors?.required) {
-                <small class="form-text text-danger" jhiTranslate="entity.validation.required">This field is required.</small>
-              }
-            </div>
-          }
-        </div>
-
-        @let typeRef = editForm.get('type')!;
-        <div class="jhi-field">
-          <label class="form-label" for="field_type" jhiTranslate="peccnssApp.notification.type">Type</label>
-          <select class="form-control" name="type" formControlName="type" id="field_type" data-cy="type">
-            <option [ngValue]="null">{{ 'peccnssApp.TypeNotification.null' | translate }}</option>
-            @for (typeNotification of typeNotificationValues; track $index) {
-              <option [value]="typeNotification">{{ 'peccnssApp.TypeNotification.' + typeNotification | translate }}</option>
-            }
-          </select>
-          @if (typeRef.invalid && (typeRef.dirty || typeRef.touched)) {
-            <div>
-              @if (typeRef.errors?.required) {
-                <small class="form-text text-danger" jhiTranslate="entity.validation.required">This field is required.</small>
-              }
-            </div>
-          }
-        </div>
-
-        @let messageRef = editForm.get('message')!;
-        <div class="jhi-field jhi-field-full">
-          <label class="form-label" for="field_message" jhiTranslate="peccnssApp.notification.message">Message</label>
-          <textarea class="form-control" name="message" id="field_message" data-cy="message" rows="2" formControlName="message"></textarea>
-          @if (messageRef.invalid && (messageRef.dirty || messageRef.touched)) {
-            <div>
-              @if (messageRef.errors?.required) {
-                <small class="form-text text-danger" jhiTranslate="entity.validation.required">This field is required.</small>
-              }
-            </div>
-          }
-        </div>
-
-        <div class="jhi-field">
-          <label class="form-label" for="field_demande" jhiTranslate="peccnssApp.notification.demande">Demande</label>
-          <select
-            class="form-control"
-            id="field_demande"
-            data-cy="demande"
-            name="demande"
-            formControlName="demande"
-            [compareWith]="compareDemandePriseEnCharge"
-          >
-            <option [ngValue]="null"></option>
-            @for (demandePriseEnChargeOption of demandePriseEnChargesSharedCollection(); track $index) {
-              <option [ngValue]="demandePriseEnChargeOption">{{ demandePriseEnChargeOption.reference }}</option>
-            }
-          </select>
-        </div>
-
-        <div class="jhi-field">
-          <label class="form-label" for="field_tache" jhiTranslate="peccnssApp.notification.tache">Tache</label>
-          <select class="form-control" id="field_tache" data-cy="tache" name="tache" formControlName="tache" [compareWith]="compareTache">
-            <option [ngValue]="null"></option>
-            @for (tacheOption of tachesSharedCollection(); track $index) {
-              <option [ngValue]="tacheOption">{{ tacheOption.titre }}</option>
-            }
-          </select>
-        </div>
-
-        <div class="jhi-field">
-          <label class="form-label" for="field_utilisateur" jhiTranslate="peccnssApp.notification.utilisateur">Utilisateur</label>
-          <select
-            class="form-control"
-            id="field_utilisateur"
-            data-cy="utilisateur"
-            name="utilisateur"
-            formControlName="utilisateur"
-            [compareWith]="compareUser"
-          >
-            @if (!editForm.get('utilisateur')!.value) {
-              <option [ngValue]="null" selected></option>
-            }
-            @for (userOption of usersSharedCollection(); track $index) {
-              <option [ngValue]="userOption">{{ userOption.login }}</option>
-            }
-          </select>
-          @if (editForm.get(['utilisateur'])!.invalid && (editForm.get(['utilisateur'])!.dirty || editForm.get(['utilisateur'])!.touched)) {
-            <div>
-              @if (editForm.get(['utilisateur'])?.errors?.required) {
-                <small class="form-text text-danger" jhiTranslate="entity.validation.required">This field is required.</small>
-              }
-            </div>
-          }
-        </div>
-
-        @let dateCreationRef = editForm.get('dateCreation')!;
-        <div class="jhi-field">
-          <label class="form-label" for="field_dateCreation" jhiTranslate="peccnssApp.notification.dateCreation">Date Creation</label>
-          <input
-            id="field_dateCreation"
-            data-cy="dateCreation"
-            type="datetime-local"
-            class="form-control"
-            name="dateCreation"
-            formControlName="dateCreation"
-            placeholder="YYYY-MM-DD HH:mm"
-          />
-          @if (dateCreationRef.invalid && (dateCreationRef.dirty || dateCreationRef.touched)) {
-            <div>
-              @if (dateCreationRef.errors?.required) {
-                <small class="form-text text-danger" jhiTranslate="entity.validation.required">This field is required.</small>
-              }
-              <small
-                class="form-text text-danger"
-                [hidden]="!dateCreationRef.errors?.datetimelocal"
-                jhiTranslate="entity.validation.datetimelocal"
-                >This field should be a date and time.</small
-              >
-            </div>
-          }
-        </div>
-
-        <div class="jhi-field">
-          <label class="form-label" for="field_dateLecture" jhiTranslate="peccnssApp.notification.dateLecture">Date Lecture</label>
-          <input
-            id="field_dateLecture"
-            data-cy="dateLecture"
-            type="datetime-local"
-            class="form-control"
-            name="dateLecture"
-            formControlName="dateLecture"
-            placeholder="YYYY-MM-DD HH:mm"
-          />
-        </div>
-
-        @let luRef = editForm.get('lu')!;
-        <div class="jhi-field form-check">
-          <input type="checkbox" class="form-check-input" name="lu" id="field_lu" data-cy="lu" formControlName="lu" />
-          <label class="form-check-label" for="field_lu" jhiTranslate="peccnssApp.notification.lu">Lu</label>
-          @if (luRef.invalid && (luRef.dirty || luRef.touched)) {
-            <div>
-              @if (luRef.errors?.required) {
-                <small class="form-text text-danger" jhiTranslate="entity.validation.required">This field is required.</small>
-              }
-            </div>
-          }
-        </div>
-      </div>
-
-      <div class="jhi-form-actions">
-        <button type="button" id="cancel-save" data-cy="entityCreateCancelButton" class="btn btn-secondary" (click)="previousState()">
-          <fa-icon icon="ban" />&nbsp;<span jhiTranslate="entity.action.cancel">Cancel</span>
-        </button>
-
-        <button
-          type="submit"
-          id="save-entity"
-          data-cy="entityCreateSaveButton"
-          [disabled]="editForm.invalid || isSaving()"
-          class="btn btn-accent"
-        >
-          <fa-icon icon="save" />&nbsp;<span jhiTranslate="entity.action.save">Save</span>
-        </button>
-      </div>
-    </form>
+<div class="pec-root pec-ecran">
+  <div class="pec-titre-ecran">
+    <h1
+      id="jhi-notification-heading"
+      data-cy="NotificationCreateUpdateHeading"
+      [jhiTranslate]="
+        editForm.controls.id.value === null ? 'peccnssApp.notification.home.createOrEditLabel' : 'peccnssApp.notification.home.editLabel'
+      "
+    >
+      Créer une notification
+    </h1>
   </div>
+
+  <form
+    name="editForm"
+    novalidate
+    (ngSubmit)="enregistrer()"
+    [formGroup]="editForm"
+    class="pec-form"
+    aria-labelledby="jhi-notification-heading"
+  >
+    <jhi-alert-error />
+
+    @if (saisieIncomplete() && editForm.invalid) {
+      <div class="pec-alerte pec-alerte--danger" role="alert" data-cy="saisieIncomplete">
+        <fa-icon class="pec-alerte__ico" icon="triangle-exclamation" />
+        <div class="pec-alerte__corps">
+          <span class="pec-alerte__titre" jhiTranslate="entity.saisie.incompleteTitre">L’enregistrement n’est pas possible</span>
+          <span class="pec-alerte__txt" jhiTranslate="entity.saisie.incompleteTexte"
+            >Complétez ou corrigez les champs signalés ci-dessous.</span
+          >
+        </div>
+      </div>
+    }
+
+    <section class="pec-panneau" aria-labelledby="section-contenu">
+      <div class="pec-panneau__tete"><h2 class="pec-panneau__titre mb-0" id="section-contenu">Contenu</h2></div>
+      <div class="pec-panneau__corps">
+        <div class="pec-form__grille">
+          @let titreRef = editForm.controls.titre;
+          @let titreEnErreur = titreRef.invalid && (titreRef.dirty || titreRef.touched);
+          <div class="pec-champ" [class.pec-champ--erreur]="titreEnErreur">
+            <label class="pec-champ__lib" for="field_titre"
+              ><span jhiTranslate="peccnssApp.notification.titre">Titre</span>
+              <span class="pec-champ__req" aria-hidden="true">*</span></label
+            >
+            <input
+              type="text"
+              class="pec-champ__ctrl"
+              name="titre"
+              id="field_titre"
+              data-cy="titre"
+              formControlName="titre"
+              [attr.aria-invalid]="titreEnErreur ? 'true' : null"
+              [attr.aria-describedby]="titreEnErreur ? 'erreur_titre' : null"
+              aria-required="true"
+            />
+            @if (titreEnErreur) {
+              <span class="pec-champ__err" id="erreur_titre" data-cy="erreur-titre" jhiTranslate="entity.validation.required"
+                >Ce champ est obligatoire.</span
+              >
+            }
+          </div>
+
+          @let typeRef = editForm.controls.type;
+          @let typeEnErreur = typeRef.invalid && (typeRef.dirty || typeRef.touched);
+          <div class="pec-champ" [class.pec-champ--erreur]="typeEnErreur">
+            <label class="pec-champ__lib" for="field_type"
+              ><span jhiTranslate="peccnssApp.notification.type">Type</span> <span class="pec-champ__req" aria-hidden="true">*</span></label
+            >
+            <select
+              class="pec-champ__ctrl"
+              name="type"
+              id="field_type"
+              data-cy="type"
+              formControlName="type"
+              [attr.aria-invalid]="typeEnErreur ? 'true' : null"
+              [attr.aria-describedby]="typeEnErreur ? 'erreur_type' : null"
+              aria-required="true"
+            >
+              <option [ngValue]="null">{{ 'peccnssApp.TypeNotification.null' | translate }}</option>
+              @for (typeNotification of typeNotificationValues; track $index) {
+                <option [value]="typeNotification">{{ 'peccnssApp.TypeNotification.' + typeNotification | translate }}</option>
+              }
+            </select>
+            @if (typeEnErreur) {
+              <span class="pec-champ__err" id="erreur_type" data-cy="erreur-type" jhiTranslate="entity.validation.required"
+                >Ce champ est obligatoire.</span
+              >
+            }
+          </div>
+
+          @let messageRef = editForm.controls.message;
+          @let messageEnErreur = messageRef.invalid && (messageRef.dirty || messageRef.touched);
+          <div class="pec-champ pec-form__pleine" [class.pec-champ--erreur]="messageEnErreur">
+            <label class="pec-champ__lib" for="field_message"
+              ><span jhiTranslate="peccnssApp.notification.message">Message</span>
+              <span class="pec-champ__req" aria-hidden="true">*</span></label
+            >
+            <textarea
+              class="pec-champ__ctrl"
+              rows="3"
+              name="message"
+              id="field_message"
+              data-cy="message"
+              formControlName="message"
+              [attr.aria-invalid]="messageEnErreur ? 'true' : null"
+              [attr.aria-describedby]="messageEnErreur ? 'erreur_message' : null"
+              aria-required="true"
+            ></textarea>
+            @if (messageEnErreur) {
+              <span class="pec-champ__err" id="erreur_message" data-cy="erreur-message" jhiTranslate="entity.validation.required"
+                >Ce champ est obligatoire.</span
+              >
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pec-panneau" aria-labelledby="section-destination">
+      <div class="pec-panneau__tete"><h2 class="pec-panneau__titre mb-0" id="section-destination">Destinataire et dossier</h2></div>
+      <div class="pec-panneau__corps">
+        <div class="pec-form__grille">
+          @let utilisateurRef = editForm.controls.utilisateur;
+          @let utilisateurEnErreur = utilisateurRef.invalid && (utilisateurRef.dirty || utilisateurRef.touched);
+          <div class="pec-champ" [class.pec-champ--erreur]="utilisateurEnErreur">
+            <label class="pec-champ__lib" for="field_utilisateur"
+              ><span jhiTranslate="peccnssApp.notification.utilisateur">Utilisateur</span>
+              <span class="pec-champ__req" aria-hidden="true">*</span></label
+            >
+            <select
+              class="pec-champ__ctrl"
+              name="utilisateur"
+              id="field_utilisateur"
+              data-cy="utilisateur"
+              formControlName="utilisateur"
+              [compareWith]="compareUser"
+              [attr.aria-invalid]="utilisateurEnErreur ? 'true' : null"
+              [attr.aria-describedby]="utilisateurEnErreur ? 'erreur_utilisateur' : null"
+              aria-required="true"
+            >
+              <option [ngValue]="null"></option>
+              @for (userOption of usersSharedCollection(); track $index) {
+                <option [ngValue]="userOption">{{ userOption.login }}</option>
+              }
+            </select>
+            @if (utilisateurEnErreur) {
+              <span class="pec-champ__err" id="erreur_utilisateur" data-cy="erreur-utilisateur" jhiTranslate="entity.validation.required"
+                >Ce champ est obligatoire.</span
+              >
+            }
+          </div>
+
+          <div class="pec-champ">
+            <label class="pec-champ__lib" for="field_demande"><span jhiTranslate="peccnssApp.notification.demande">Demande</span></label>
+            <select
+              class="pec-champ__ctrl"
+              name="demande"
+              id="field_demande"
+              data-cy="demande"
+              formControlName="demande"
+              [compareWith]="compareDemandePriseEnCharge"
+            >
+              <option [ngValue]="null"></option>
+              @for (demandePriseEnChargeOption of demandePriseEnChargesSharedCollection(); track $index) {
+                <option [ngValue]="demandePriseEnChargeOption">{{ demandePriseEnChargeOption.reference }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="pec-champ">
+            <label class="pec-champ__lib" for="field_tache"><span jhiTranslate="peccnssApp.notification.tache">Tâche</span></label>
+            <select
+              class="pec-champ__ctrl"
+              name="tache"
+              id="field_tache"
+              data-cy="tache"
+              formControlName="tache"
+              [compareWith]="compareTache"
+            >
+              <option [ngValue]="null"></option>
+              @for (tacheOption of tachesSharedCollection(); track $index) {
+                <option [ngValue]="tacheOption">{{ tacheOption.titre }}</option>
+              }
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pec-panneau" aria-labelledby="section-suivi">
+      <div class="pec-panneau__tete"><h2 class="pec-panneau__titre mb-0" id="section-suivi">Suivi</h2></div>
+      <div class="pec-panneau__corps">
+        <div class="pec-form__grille">
+          @let dateCreationRef = editForm.controls.dateCreation;
+          @let dateCreationEnErreur = dateCreationRef.invalid && (dateCreationRef.dirty || dateCreationRef.touched);
+          <div class="pec-champ pec-champ--mono" [class.pec-champ--erreur]="dateCreationEnErreur">
+            <label class="pec-champ__lib" for="field_dateCreation"
+              ><span jhiTranslate="peccnssApp.notification.dateCreation">Date de création</span>
+              <span class="pec-champ__req" aria-hidden="true">*</span></label
+            >
+            <input
+              type="datetime-local"
+              class="pec-champ__ctrl"
+              name="dateCreation"
+              id="field_dateCreation"
+              data-cy="dateCreation"
+              formControlName="dateCreation"
+              [attr.aria-invalid]="dateCreationEnErreur ? 'true' : null"
+              [attr.aria-describedby]="dateCreationEnErreur ? 'erreur_dateCreation' : null"
+              aria-required="true"
+            />
+            @if (dateCreationEnErreur) {
+              <span class="pec-champ__err" id="erreur_dateCreation" data-cy="erreur-dateCreation" jhiTranslate="entity.validation.required"
+                >Ce champ est obligatoire.</span
+              >
+            }
+          </div>
+
+          <div class="pec-champ pec-champ--mono">
+            <label class="pec-champ__lib" for="field_dateLecture"
+              ><span jhiTranslate="peccnssApp.notification.dateLecture">Date de lecture</span></label
+            >
+            <input
+              type="datetime-local"
+              class="pec-champ__ctrl"
+              name="dateLecture"
+              id="field_dateLecture"
+              data-cy="dateLecture"
+              formControlName="dateLecture"
+            />
+          </div>
+
+          <div class="form-check pec-form__pleine">
+            <input type="checkbox" class="form-check-input" name="lu" id="field_lu" data-cy="lu" formControlName="lu" />
+            <label class="form-check-label" for="field_lu" jhiTranslate="peccnssApp.notification.lu">Lu</label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="pec-form__actions">
+      <button
+        type="button"
+        id="cancel-save"
+        data-cy="entityCreateCancelButton"
+        class="pec-btn pec-btn--secondaire"
+        (click)="previousState()"
+      >
+        <fa-icon class="pec-btn__ico" icon="ban" /><span jhiTranslate="entity.action.cancel">Annuler</span>
+      </button>
+
+      <button type="submit" id="save-entity" data-cy="entityCreateSaveButton" [disabled]="isSaving()" class="pec-btn pec-btn--primaire">
+        <fa-icon class="pec-btn__ico" icon="save" /><span jhiTranslate="entity.action.save">Sauvegarder</span>
+      </button>
+    </div>
+  </form>
 </div>

@@ -6,6 +6,7 @@
         "refreshListLabel": "Refresh list",
         "createLabel": "Create a new Ayant Droit",
         "createOrEditLabel": "Create or edit a Ayant Droit",
+        "editLabel": "Edit a dependant",
         "notFound": "No Ayant Droits found"
       },
       "created": "A new Ayant Droit is created with identifier {{ param }}",

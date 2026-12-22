@@ -14,6 +14,11 @@ public interface AyantDroitMapper extends EntityMapper<AyantDroitDTO, AyantDroit
     @Mapping(target = "agent", source = "agent", qualifiedByName = "agentMatricule")
     AyantDroitDTO toDto(AyantDroit s);
 
+    @Named("toDtoSansPhoto")
+    @InheritConfiguration(name = "toDto")
+    @Mapping(target = "photo", ignore = true)
+    AyantDroitDTO toDtoSansPhoto(AyantDroit s);
+
     @Named("agentMatricule")
     @BeanMapping(ignoreByDefault = true)
     @Mapping(target = "id", source = "id")

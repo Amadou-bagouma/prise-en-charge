@@ -1,35 +1,37 @@
 @if (finsDroit().length === 0) {
-  <p class="pec-muted" data-cy="aucuneFinDroit">Aucune fin de droit.</p>
+  <p class="pec-muted mb-0" data-cy="aucuneFinDroit">Aucune fin de droit.</p>
 } @else {
-  <div class="table-responsive">
-    <table class="table table-sm align-middle mb-0" data-cy="historiqueFinDroit">
+  <div class="pec-tbl-zone">
+    <table class="pec-tbl" data-cy="historiqueFinDroit">
       <thead>
         <tr>
           <th scope="col">Date d'effet</th>
-          <th scope="col">Cause</th>
           @if (avecBeneficiaire()) {
             <th scope="col">Concerne</th>
           }
+          <th scope="col">Cause</th>
           <th scope="col">État</th>
-          <th scope="col">Référence</th>
           <th scope="col">Décidée</th>
-          <th scope="col"></th>
+          <th scope="col"><span class="visually-hidden">Actions</span></th>
         </tr>
       </thead>
       <tbody>
         @for (f of finsDroit(); track f.id) {
           <tr data-cy="ligneFinDroit">
-            <td>{{ f.dateEffet | formatMediumDate }}</td>
-            <td>
+            <td class="pec-strong">{{ f.dateEffet | formatMediumDate }}</td>
+            @if (avecBeneficiaire()) {
+              <td class="pec-tbl__libre">{{ f.ayantDroitId ? concerne(f) : 'L’agent' }}</td>
+            }
+            <td class="pec-tbl__libre">
               {{ f.libelleType }}
+              @if (f.reference) {
+                <div class="pec-muted small">Réf. {{ f.reference }}</div>
+              }
               @if (f.observation) {
                 <div class="pec-muted small">{{ f.observation }}</div>
               }
             </td>
-            @if (avecBeneficiaire()) {
-              <td>{{ concerne(f) }}</td>
-            }
-            <td>
+            <td class="pec-tbl__libre">
               <span class="pec-badge" [ngClass]="'pec-badge--' + tonEtat(f.etat)">
                 <span class="pec-badge__pt"></span><span>{{ libelleEtat(f.etat) }}</span>
               </span>
@@ -37,15 +39,20 @@
                 <div class="pec-muted small">{{ f.motifCloture }}</div>
               }
             </td>
-            <td>{{ f.reference ?? '—' }}</td>
-            <td class="small">
-              {{ f.creePar }}<br />
-              <span class="pec-muted">{{ f.creeLe | formatMediumDatetime }}</span>
+            <td>
+              {{ f.creePar ?? '—' }}
+              <div class="pec-muted small">{{ f.creeLe | formatMediumDatetime }}</div>
             </td>
             <td class="text-end">
-              @if (peutAnnuler() && f.etat === 'PROGRAMMEE') {
-                <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" (click)="annuler.emit(f)" data-cy="annulerFinDroitLigne">
-                  <fa-icon class="pec-btn__ico" icon="ban" /><span>Annuler</span>
+              @if (annulable(f)) {
+                <button
+                  type="button"
+                  class="pec-btn pec-btn--discret pec-btn--sm"
+                  (click)="annuler.emit(f)"
+                  [attr.aria-label]="'Annuler la fin de droit : ' + f.libelleType"
+                  data-cy="annulerFinDroitLigne"
+                >
+                  <span>Annuler</span>
                 </button>
               }
             </td>

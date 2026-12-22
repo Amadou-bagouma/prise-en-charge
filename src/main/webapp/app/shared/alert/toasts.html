@@ -1,0 +1,26 @@
+<div class="toasts" data-cy="toasts">
+  @for (toast of toasts(); track toast.cle) {
+    <div
+      class="toast-app"
+      [ngClass]="'toast-app--' + toast.type"
+      [attr.role]="toast.type === 'danger' || toast.type === 'warning' ? 'alert' : 'status'"
+      [attr.data-cy]="'toast-' + toast.type"
+      tabindex="-1"
+    >
+      <span class="toast-app__ico" aria-hidden="true"><fa-icon [icon]="presentation[toast.type].icone" /></span>
+      <div class="toast-app__corps">
+        <span class="toast-app__titre">
+          {{ presentation[toast.type].titre }}
+          @if (toast.alertes.length > 1) {
+            <span class="toast-app__n">× {{ toast.alertes.length }}</span>
+          }
+        </span>
+        <span class="toast-app__texte" [innerHTML]="toast.message"></span>
+      </div>
+      <button type="button" class="toast-app__fermer" (click)="fermer(toast)" aria-label="Fermer l'alerte" data-cy="fermerToast">
+        <fa-icon icon="times" />
+      </button>
+      <span class="toast-app__duree" (animationend)="fermer(toast)"></span>
+    </div>
+  }
+</div>

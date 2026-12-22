@@ -327,6 +327,20 @@ public class PerimetreAgent {
         });
     }
 
+    /**
+     * Refuse d'agir, hors administration, sur une direction d'une autre region que celle du compte.
+     *
+     * <p>La direction d'un agent decide de la region qui voit son dossier : pouvoir rattacher une
+     * direction a une autre region reviendrait a deplacer tous ses agents, et a se donner acces aux leurs.
+     */
+    public void exigerRegionDuCompte(Long regionId) {
+        regionDesEtablissements().ifPresent(sienne -> {
+            if (!sienne.equals(regionId)) {
+                throw new AccessDeniedException("Cette direction releve d'une autre region que la votre");
+            }
+        });
+    }
+
     /** Le filtre de region a imposer aux criteres, ou rien pour un compte a portee nationale. */
     public Optional<LongFilter> filtreRegion() {
         return regionDuCompteCourant().map(sienne -> {

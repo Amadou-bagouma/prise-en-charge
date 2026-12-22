@@ -5,7 +5,8 @@
         "title": "Etablissement Santes",
         "refreshListLabel": "Refresh list",
         "createLabel": "Create a new Etablissement Sante",
-        "createOrEditLabel": "Create or edit a Etablissement Sante",
+        "createOrEditLabel": "Create a health facility",
+        "editLabel": "Edit a health facility",
         "notFound": "No Etablissement Santes found"
       },
       "created": "A new Etablissement Sante is created with identifier {{ param }}",

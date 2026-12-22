@@ -13,6 +13,7 @@ import { DEFAULT_SORT_DATA, ITEMS_PER_PAGE, ITEM_DELETED_EVENT, PAGE_HEADER, SOR
 import { AccountService } from 'app/core/auth';
 import { Alert, AlertError } from 'app/shared/alert';
 import { CONFIRMED_EVENT, ConfirmDialog } from 'app/shared/confirm';
+import { intituleDroit } from 'app/shared/auth';
 import { FormatMediumDatetimePipe } from 'app/shared/date';
 import { TranslateDirective } from 'app/shared/language';
 import { ItemCount } from 'app/shared/pagination';
@@ -44,6 +45,11 @@ import { IUserManagement } from '../user-management.model';
 })
 export class UserManagement {
   readonly userManagements = signal<IUserManagement[]>([]);
+
+  readonly intituleDroit = intituleDroit;
+
+  /** Envoyée au serveur : chercher dans la page reçue manquerait les comptes des suivantes. */
+  readonly recherche = signal('');
 
   sortState = sortStateSignal({});
 
@@ -98,6 +104,11 @@ export class UserManagement {
         tap(() => this.load()),
       )
       .subscribe();
+  }
+
+  rechercher(): void {
+    this.page.set(1);
+    this.load();
   }
 
   setActive(userManagement: IUserManagement, isActivated: boolean): void {
@@ -172,6 +183,9 @@ export class UserManagement {
       size: this.itemsPerPage(),
       sort: this.sortService.buildSortParam(this.sortState()),
     };
+    if (this.recherche().trim()) {
+      queryObject.recherche = this.recherche().trim();
+    }
     this.userManagementService.userManagementsParams.set(queryObject);
   }
 

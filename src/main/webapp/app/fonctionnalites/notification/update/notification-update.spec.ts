@@ -4,6 +4,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
 
+import { FaIconLibrary } from '@fortawesome/angular-fontawesome';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Subject, from, of } from 'rxjs';
 
@@ -13,6 +14,7 @@ import { TacheService } from 'app/fonctionnalites/tache/service/tache.service';
 import { ITache } from 'app/fonctionnalites/tache/tache.model';
 import { UserService } from 'app/fonctionnalites/user/service/user.service';
 import { IUser } from 'app/fonctionnalites/user/user.model';
+import { fontAwesomeIcons } from 'app/config/font-awesome-icons';
 import { ConfirmService } from 'app/shared/confirm';
 
 import { INotification } from '../notification.model';
@@ -242,6 +244,37 @@ describe('Notification Management Update Component', () => {
         comp.compareTache(entity, entity2);
         expect(tacheService.compareTache).toHaveBeenCalledWith(entity, entity2);
       });
+    });
+  });
+
+  describe('enregistrer', () => {
+    beforeEach(() => {
+      TestBed.inject(FaIconLibrary).addIcons(...fontAwesomeIcons);
+      vi.spyOn(notificationService, 'create').mockReturnValue(new Subject<INotification>());
+      activatedRoute.data = of({ notification: null });
+      fixture.detectChanges();
+    });
+
+    it('révèle les erreurs sans rien envoyer quand la saisie est incomplète', () => {
+      comp.enregistrer();
+      fixture.detectChanges();
+
+      const page = fixture.nativeElement as HTMLElement;
+      expect(notificationService.create).not.toHaveBeenCalled();
+      expect(page.querySelector('[data-cy="saisieIncomplete"]')).not.toBeNull();
+      for (const champ of ['titre', 'type', 'message', 'utilisateur']) {
+        expect(page.querySelector(`#erreur_${champ}`)).not.toBeNull();
+        expect(page.querySelector(`#field_${champ}`)?.getAttribute('aria-describedby')).toBe(`erreur_${champ}`);
+      }
+    });
+
+    it('enregistre quand les champs obligatoires sont remplis', () => {
+      comp.editForm.patchValue({ titre: 'Titre', type: 'INFORMATION', message: 'Message', utilisateur: { id: 3944 } });
+
+      comp.enregistrer();
+
+      expect(notificationService.create).toHaveBeenCalled();
+      expect(comp.saisieIncomplete()).toBe(false);
     });
   });
 });

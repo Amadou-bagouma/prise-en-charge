@@ -6,6 +6,9 @@ import com.mycompany.myapp.domain.DemandePriseEnCharge;
 import com.mycompany.myapp.domain.EtablissementSante;
 import com.mycompany.myapp.domain.TypeSoin;
 import com.mycompany.myapp.domain.User;
+import com.mycompany.myapp.security.ActionsConstants;
+import com.mycompany.myapp.security.AuthoritiesConstants;
+import com.mycompany.myapp.security.SecurityUtils;
 import com.mycompany.myapp.service.dto.AgentDTO;
 import com.mycompany.myapp.service.dto.AyantDroitDTO;
 import com.mycompany.myapp.service.dto.DemandePriseEnChargeDTO;
@@ -28,6 +31,30 @@ public interface DemandePriseEnChargeMapper extends EntityMapper<DemandePriseEnC
     DemandePriseEnChargeDTO toDto(DemandePriseEnCharge s);
 
     /**
+     * Retire les noms a qui n'a pas le droit de consulter les personnes : il lui reste le matricule.
+     *
+     * <p>La regle est posee ici et non a l'ecran : toutes les demandes rendues par l'API passent par ce
+     * mapper. Le droit est le meme que pour lire la fiche - un dossier ne doit pas en dire plus qu'elle.
+     */
+    @AfterMapping
+    default void reserverLesNoms(@MappingTarget DemandePriseEnChargeDTO dto) {
+        if (
+            dto.getAgent() != null &&
+            SecurityUtils.hasCurrentUserNoneOfAuthorities(ActionsConstants.AGENT_CONSULTER, AuthoritiesConstants.ADMIN)
+        ) {
+            dto.getAgent().setNom(null);
+            dto.getAgent().setPrenom(null);
+        }
+        if (
+            dto.getAyantDroit() != null &&
+            SecurityUtils.hasCurrentUserNoneOfAuthorities(ActionsConstants.AYANT_DROIT_CONSULTER, AuthoritiesConstants.ADMIN)
+        ) {
+            dto.getAyantDroit().setNom(null);
+            dto.getAyantDroit().setPrenom(null);
+        }
+    }
+
+    /**
      * Un type de soin remonte sans les dossiers qui le portent : la relation inverse ferait
      * revenir la moitie de la base derriere chaque case a cocher.
      */
@@ -42,12 +69,16 @@ public interface DemandePriseEnChargeMapper extends EntityMapper<DemandePriseEnC
     @BeanMapping(ignoreByDefault = true)
     @Mapping(target = "id", source = "id")
     @Mapping(target = "matricule", source = "matricule")
+    // Un dossier se reconnait a un nom : le matricule seul obligeait a ouvrir la fiche pour savoir de qui il s'agit.
+    @Mapping(target = "nom", source = "nom")
+    @Mapping(target = "prenom", source = "prenom")
     AgentDTO toDtoAgentMatricule(Agent agent);
 
     @Named("ayantDroitNom")
     @BeanMapping(ignoreByDefault = true)
     @Mapping(target = "id", source = "id")
     @Mapping(target = "nom", source = "nom")
+    @Mapping(target = "prenom", source = "prenom")
     AyantDroitDTO toDtoAyantDroitNom(AyantDroit ayantDroit);
 
     @Named("etablissementSanteNom")

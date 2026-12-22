@@ -1,5 +1,5 @@
 import { NgClass } from '@angular/common';
-import { HttpHeaders } from '@angular/common/http';
+import { HttpHeaders, HttpResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Data, ParamMap, Router, RouterLink } from '@angular/router';
@@ -8,7 +8,7 @@ import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap/modal';
 import { NgbDropdown, NgbDropdownItem, NgbDropdownMenu, NgbDropdownToggle } from '@ng-bootstrap/ng-bootstrap/dropdown';
 import { NgbPagination } from '@ng-bootstrap/ng-bootstrap/pagination';
-import { combineLatest, filter, map, tap } from 'rxjs';
+import { Observable, combineLatest, filter, map, tap } from 'rxjs';
 
 import { DEFAULT_SORT_DATA, ITEMS_PER_PAGE, ITEM_DELETED_EVENT, PAGE_HEADER, SORT, TOTAL_COUNT_RESPONSE_HEADER } from 'app/config';
 import { Alert, AlertError } from 'app/shared/alert';
@@ -25,12 +25,13 @@ import { ICarteBeneficiaire } from '../carte-beneficiaire.model';
 import { libelleValidite, tonValidite } from '../validite';
 import { CarteBeneficiaireDeleteDialog } from '../delete/carte-beneficiaire-delete-dialog';
 import { CarteBeneficiaireService } from '../service/carte-beneficiaire.service';
-import { TableauExportService } from 'app/shared/export/tableau-export.service';
+import { ExportTableau } from 'app/shared/export/export-tableau';
 
 @Component({
   selector: 'jhi-carte-beneficiaire',
   templateUrl: './carte-beneficiaire.html',
   imports: [
+    ExportTableau,
     HasAnyAuthorityDirective,
     NgClass,
     RouterLink,
@@ -88,7 +89,6 @@ export class CarteBeneficiaire {
   protected readonly filterOptions = toSignal(this.filters.filterChanges);
   protected modalService = inject(NgbModal);
   protected readonly accountService = inject(AccountService);
-  protected readonly tableauExport = inject(TableauExportService);
 
   readonly peutCreer = (): boolean =>
     this.accountService.hasAnyAuthority(Action.CARTE_CREER) && this.accountService.hasAnyAuthority(Authority.VALIDATEUR_DRH);
@@ -111,6 +111,10 @@ export class CarteBeneficiaire {
     else this.statutValidation.set(valeur);
     this.handleNavigation(1, this.sortState(), this.filters.filterOptions);
   }
+
+  /** Les lignes d'une page d'export, avec les mêmes critères que la liste. */
+  readonly chargerPourExport = (criteres: Record<string, unknown>): Observable<HttpResponse<ICarteBeneficiaire[]>> =>
+    this.carteBeneficiaireService.query(criteres);
 
   constructor() {
     effect(() => {
@@ -167,14 +171,6 @@ export class CarteBeneficiaire {
 
   load(): void {
     this.queryBackend();
-  }
-
-  exporterExcel(): void {
-    this.tableauExport.exporterExcel(document.querySelector('#entities table'), 'Registre des cartes bénéficiaires — page affichée');
-  }
-
-  exporterPdf(): void {
-    this.tableauExport.imprimerPdf(document.querySelector('#entities table'), 'Registre des cartes bénéficiaires — page affichée');
   }
 
   navigateToWithComponentValues(event: SortState): void {

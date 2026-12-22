@@ -22,8 +22,8 @@ export interface IDemandePriseEnCharge {
   dateEcheance?: dayjs.Dayjs | null;
   motifRejet?: string | null;
   observation?: string | null;
-  agent?: Pick<IAgent, 'id' | 'matricule'> | null;
-  ayantDroit?: Pick<IAyantDroit, 'id' | 'nom'> | null;
+  agent?: Pick<IAgent, 'id' | 'matricule' | 'nom' | 'prenom'> | null;
+  ayantDroit?: Pick<IAyantDroit, 'id' | 'nom' | 'prenom'> | null;
   typeSoins?: ITypeSoin[] | null;
   etablissementSante?: Pick<IEtablissementSante, 'id' | 'nom'> | null;
   gestionnaireCreateur?: Pick<IUser, 'id' | 'login'> | null;

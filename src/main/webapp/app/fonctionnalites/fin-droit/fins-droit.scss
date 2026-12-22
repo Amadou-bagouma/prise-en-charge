@@ -1,0 +1,63 @@
+.fd-contenu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.fd-puces {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.fd-puces--fin {
+  margin-left: auto;
+}
+
+/* Pendant une relecture, l'ancienne liste reste lisible mais s'efface : elle va changer. */
+.fd-attente .fd-tbl {
+  opacity: 0.55;
+}
+
+.fd-imminent {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--warn-600);
+  font-weight: 600;
+}
+
+.fd-date {
+  display: block;
+  color: var(--ink-900);
+  font-weight: 600;
+}
+
+.fd-nom {
+  font-weight: 600;
+}
+
+.fd-second {
+  display: block;
+  color: var(--ink-500);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.fd-echeance {
+  color: var(--ink-500);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.fd-echeance--proche {
+  color: var(--warn-600);
+  font-weight: 600;
+}
+
+@media (max-width: 767.98px) {
+  .fd-puces--fin {
+    margin-left: 0;
+  }
+}

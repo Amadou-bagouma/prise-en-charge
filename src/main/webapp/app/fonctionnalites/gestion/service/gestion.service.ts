@@ -4,6 +4,7 @@ import { Service, computed, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { serverApiUrl } from 'app/config';
+import { avecCacheReferentiel } from 'app/core/cache/cache-referentiel';
 import { createRequestOption } from 'app/core/request';
 import { IGestion, NewGestion } from '../gestion.model';
 
@@ -51,7 +52,7 @@ export class GestionService extends GestionsService {
 
   query(req?: any): Observable<HttpResponse<IGestion[]>> {
     const options = createRequestOption(req);
-    return this.http.get<IGestion[]>(this.resourceUrl, { params: options, observe: 'response' });
+    return this.http.get<IGestion[]>(this.resourceUrl, { params: options, observe: 'response', context: avecCacheReferentiel() });
   }
 
   delete(id: number): Observable<undefined> {

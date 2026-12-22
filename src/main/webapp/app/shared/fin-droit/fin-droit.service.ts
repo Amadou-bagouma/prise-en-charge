@@ -2,9 +2,10 @@ import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 
 import dayjs from 'dayjs/esm';
-import { Observable, map } from 'rxjs';
+import { Observable, map, tap } from 'rxjs';
 
 import { serverApiUrl } from 'app/config';
+import { AlertService } from 'app/core/util';
 
 import { EtatFinDroit, IFinDroit } from './fin-droit.model';
 
@@ -25,26 +26,40 @@ export interface DecisionFinDroit {
 @Injectable({ providedIn: 'root' })
 export class FinDroitService {
   private readonly http = inject(HttpClient);
+  private readonly alertService = inject(AlertService);
   private readonly api = `${serverApiUrl}api`;
 
   deciderPourAgent(agentId: number, decision: DecisionFinDroit): Observable<IFinDroit> {
-    return this.http.post<RestFinDroit>(`${this.api}/agents/${agentId}/fins-droit`, decision).pipe(map(r => this.convertir(r)));
+    return this.http.post<RestFinDroit>(`${this.api}/agents/${agentId}/fins-droit`, decision).pipe(
+      map(r => this.convertir(r)),
+      tap(f => this.annoncerDecision(f)),
+    );
   }
 
   deciderPourAyantDroit(ayantDroitId: number, decision: DecisionFinDroit): Observable<IFinDroit> {
-    return this.http.post<RestFinDroit>(`${this.api}/ayant-droits/${ayantDroitId}/fins-droit`, decision).pipe(map(r => this.convertir(r)));
+    return this.http.post<RestFinDroit>(`${this.api}/ayant-droits/${ayantDroitId}/fins-droit`, decision).pipe(
+      map(r => this.convertir(r)),
+      tap(f => this.annoncerDecision(f)),
+    );
   }
 
   reintegrerAgent(agentId: number, motif: string): Observable<unknown> {
-    return this.http.post(`${this.api}/agents/${agentId}/reintegration`, { motif });
+    return this.http
+      .post(`${this.api}/agents/${agentId}/reintegration`, { motif })
+      .pipe(tap(() => this.annoncer('L’agent est réintégré : ses droits sont rétablis.')));
   }
 
   reintegrerAyantDroit(ayantDroitId: number, motif: string): Observable<unknown> {
-    return this.http.post(`${this.api}/ayant-droits/${ayantDroitId}/reintegration`, { motif });
+    return this.http
+      .post(`${this.api}/ayant-droits/${ayantDroitId}/reintegration`, { motif })
+      .pipe(tap(() => this.annoncer('L’ayant droit est réintégré : ses droits sont rétablis.')));
   }
 
   annuler(id: number, motif: string): Observable<IFinDroit> {
-    return this.http.post<RestFinDroit>(`${this.api}/fins-droit/${id}/annulation`, { motif }).pipe(map(r => this.convertir(r)));
+    return this.http.post<RestFinDroit>(`${this.api}/fins-droit/${id}/annulation`, { motif }).pipe(
+      map(r => this.convertir(r)),
+      tap(() => this.annoncer('La fin de droit est annulée : elle ne s’appliquera pas.')),
+    );
   }
 
   historiqueAgent(agentId: number): Observable<IFinDroit[]> {
@@ -75,6 +90,19 @@ export class FinDroitService {
     return this.http
       .get<RestFinDroit[]>(`${this.api}/fins-droit`, { params, observe: 'response' })
       .pipe(map(res => res.clone({ body: (res.body ?? []).map(r => this.convertir(r)) })));
+  }
+
+  /** Le serveur ne joint pas de message à ces réponses : l'issue est dite ici, pour tous les écrans. */
+  private annoncer(message: string): void {
+    this.alertService.addAlert({ type: 'success', message });
+  }
+
+  private annoncerDecision(finDroit: IFinDroit): void {
+    this.annoncer(
+      finDroit.etat === 'PROGRAMMEE' && finDroit.dateEffet
+        ? `La fin de droit s’appliquera le ${finDroit.dateEffet.format('DD/MM/YYYY')}.`
+        : 'La fin de droit est appliquée.',
+    );
   }
 
   private convertir(r: RestFinDroit): IFinDroit {

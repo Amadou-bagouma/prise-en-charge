@@ -1,11 +1,1 @@
-<div class="alerts" role="alert">
-  @for (alert of alerts(); track $index) {
-    <div [class]="setClasses(alert)">
-      @if (alert.message) {
-        <ngb-alert [type]="alert.type" (closed)="close(alert)">
-          <pre [innerHTML]="alert.message"></pre>
-        </ngb-alert>
-      }
-    </div>
-  }
-</div>
+<!-- Affichées en haut à droite par `jhi-toasts`, pour toute l'application : les répéter ici les doublerait. -->

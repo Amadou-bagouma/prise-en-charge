@@ -8,6 +8,20 @@
   <jhi-alert />
 
   <div class="pec-filtres">
+    <div class="pec-filtres__rech">
+      <span class="pec-filtres__loupe"><fa-icon icon="search" /></span>
+      <input
+        type="search"
+        class="pec-champ__ctrl"
+        placeholder="Identifiant, prénom ou nom"
+        aria-label="Rechercher un compte par son identifiant, son prénom ou son nom"
+        data-cy="searchInput"
+        [value]="recherche()"
+        (input)="recherche.set($any($event.target).value)"
+        (keyup.enter)="rechercher()"
+        (search)="rechercher()"
+      />
+    </div>
     <div class="pec-filtres__actions">
       <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" (click)="load()" [disabled]="isLoading()" data-cy="actualiser">
         <fa-icon class="pec-btn__ico" icon="sync" [animation]="isLoading() ? 'spin' : undefined" />
@@ -61,6 +75,9 @@
             <tr data-cy="entityTable">
               <td>
                 <a class="pec-strong" [routerLink]="['/user-management', userManagement.login, 'view']">{{ userManagement.login }}</a>
+                @if (userManagement.firstName || userManagement.lastName) {
+                  <div class="pec-muted small">{{ userManagement.firstName }} {{ userManagement.lastName }}</div>
+                }
               </td>
               <td>
                 <!--
@@ -72,13 +89,10 @@
                   <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" (click)="setActive(userManagement, true)">
                     <span class="pec-badge pec-badge--danger"><span class="pec-badge__pt"></span>Désactivé</span>
                   </button>
+                } @else if (currentAccount()?.login === userManagement.login) {
+                  <span class="pec-badge pec-badge--ok"><span class="pec-badge__pt"></span>Actif (vous)</span>
                 } @else {
-                  <button
-                    type="button"
-                    class="pec-btn pec-btn--discret pec-btn--sm"
-                    (click)="setActive(userManagement, false)"
-                    [disabled]="!currentAccount() || currentAccount()?.login === userManagement.login"
-                  >
+                  <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" (click)="setActive(userManagement, false)">
                     <span class="pec-badge pec-badge--ok"><span class="pec-badge__pt"></span>Actif</span>
                   </button>
                 }
@@ -101,8 +115,11 @@
                 }
               </td>
               <td class="pec-tbl__libre">
-                @for (authority of userManagement.authorities; track $index) {
-                  <span class="pec-badge pec-badge--neutre"><span class="pec-badge__pt"></span>{{ authority }}</span>
+                @for (droit of (userManagement.authorities ?? []).slice(0, 2); track droit) {
+                  <span class="pec-badge pec-badge--neutre me-1" [title]="droit">{{ intituleDroit(droit) }}</span>
+                }
+                @if ((userManagement.authorities?.length ?? 0) > 2) {
+                  <span class="pec-muted small">et {{ userManagement.authorities!.length - 2 }} autres</span>
                 }
               </td>
               <td class="pec-num">{{ userManagement.createdDate | formatMediumDatetime }}</td>
@@ -166,7 +183,7 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="6" class="pec-tbl__vide">Aucun compte</td>
+              <td colspan="6" class="pec-tbl__vide">{{ isLoading() ? 'Chargement…' : 'Aucun compte' }}</td>
             </tr>
           }
         </tbody>

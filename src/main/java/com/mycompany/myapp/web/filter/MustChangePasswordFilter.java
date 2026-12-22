@@ -39,7 +39,11 @@ public class MustChangePasswordFilter extends OncePerRequestFilter {
         boolean blocked =
             path.startsWith("/api") &&
             !ALLOWED_PATHS.contains(path) &&
-            SecurityUtils.getCurrentUserLogin().flatMap(userRepository::findOneByLogin).map(User::isMustChangePassword).orElse(false);
+            // Servi par le cache des comptes : ce filtre passe a chaque appel, et interrogeait la base a chaque fois.
+            SecurityUtils.getCurrentUserLogin()
+                .flatMap(userRepository::findOneWithAuthoritiesByLogin)
+                .map(User::isMustChangePassword)
+                .orElse(false);
         if (blocked) {
             response.sendError(HttpServletResponse.SC_FORBIDDEN, "Password must be changed before continuing");
             return;

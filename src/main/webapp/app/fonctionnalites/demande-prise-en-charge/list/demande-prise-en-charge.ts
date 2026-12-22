@@ -1,4 +1,4 @@
-import { HttpHeaders } from '@angular/common/http';
+import { HttpHeaders, HttpResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Data, ParamMap, Router, RouterLink } from '@angular/router';
@@ -6,14 +6,15 @@ import { ActivatedRoute, Data, ParamMap, Router, RouterLink } from '@angular/rou
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap/modal';
 import { NgbPagination } from '@ng-bootstrap/ng-bootstrap/pagination';
-import { TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import dayjs from 'dayjs/esm';
-import { combineLatest, filter, map, tap } from 'rxjs';
+import { Observable, combineLatest, filter, map, tap } from 'rxjs';
 
 import { DEFAULT_SORT_DATA, ITEMS_PER_PAGE, ITEM_DELETED_EVENT, PAGE_HEADER, SORT, TOTAL_COUNT_RESPONSE_HEADER } from 'app/config';
+import { StatutDemande } from 'app/fonctionnalites/enumerations/statut-demande.model';
 import { Alert, AlertError } from 'app/shared/alert';
 import { AccountService } from 'app/core/auth';
-import { HasAnyAuthorityDirective, voitBeneficiaires } from 'app/shared/auth';
+import { HasAnyAuthorityDirective } from 'app/shared/auth';
 import { Filter, FilterOption, FilterOptions, IFilterOption, IFilterOptions } from 'app/shared/filter';
 import { Authority } from 'app/shared/jhipster/constants';
 import { TranslateDirective } from 'app/shared/language';
@@ -21,14 +22,16 @@ import { ItemCount } from 'app/shared/pagination';
 import { SortByDirective, SortDirective, SortService, type SortState, sortStateSignal } from 'app/shared/sort';
 import { DemandePriseEnChargeDeleteDialog } from '../delete/demande-prise-en-charge-delete-dialog';
 import { IDemandePriseEnCharge } from '../demande-prise-en-charge.model';
+import { agentNomme, assurePourExport, echeance, nomAgent, nomBeneficiaire } from '../lecture-demande';
 import { DemandePriseEnChargeService } from '../service/demande-prise-en-charge.service';
 import { Action } from 'app/shared/jhipster/actions.constants';
-import { TableauExportService } from 'app/shared/export/tableau-export.service';
+import { ExportTableau } from 'app/shared/export/export-tableau';
 
 @Component({
   selector: 'jhi-demande-prise-en-charge',
   templateUrl: './demande-prise-en-charge.html',
   imports: [
+    ExportTableau,
     RouterLink,
     FontAwesomeModule,
     AlertError,
@@ -36,6 +39,7 @@ import { TableauExportService } from 'app/shared/export/tableau-export.service';
     SortDirective,
     SortByDirective,
     TranslateDirective,
+    TranslatePipe,
     Filter,
     NgbPagination,
     ItemCount,
@@ -47,8 +51,6 @@ export class DemandePriseEnCharge {
   readonly peutExporter = computed(() => this.accountService.hasAnyAuthority([Action.DEMANDE_EXPORTER, Authority.ADMIN]));
   protected readonly Authority = Authority;
 
-  /** Sans accès au module Bénéficiaires, l'assuré se lit sans mener à sa fiche. */
-  readonly voitBeneficiaires = computed(() => voitBeneficiaires(this.accountService));
   readonly demandePriseEnCharges = signal<IDemandePriseEnCharge[]>([]);
 
   sortState = sortStateSignal({});
@@ -67,6 +69,15 @@ export class DemandePriseEnCharge {
     { cle: 'infirmerie', libelle: 'À valider infirmerie', statuts: ['EN_ATTENTE_VALIDATION_INFIRMERIE'] },
     { cle: 'retournees', libelle: 'Retournées', statuts: ['RETOURNEE'] },
   ];
+  /** Tous les statuts restent à portée, sans multiplier les puces. */
+  readonly statuts = Object.values(StatutDemande);
+
+  readonly echeance = echeance;
+  readonly nomBeneficiaire = nomBeneficiaire;
+  readonly nomAgent = nomAgent;
+  readonly agentNomme = agentNomme;
+  readonly assurePourExport = assurePourExport;
+
   /** Effectif par puce ; indéfini tant que le compte n'est pas revenu du serveur. */
   readonly effectifs = signal<Record<string, number | undefined>>({});
 
@@ -90,7 +101,10 @@ export class DemandePriseEnCharge {
   protected readonly filterOptions = toSignal(this.filters.filterChanges);
   protected modalService = inject(NgbModal);
   protected readonly translateService = inject(TranslateService);
-  protected readonly tableauExport = inject(TableauExportService);
+
+  /** Les lignes d'une page d'export, avec les mêmes critères que la liste. */
+  readonly chargerPourExport = (criteres: Record<string, unknown>): Observable<HttpResponse<IDemandePriseEnCharge[]>> =>
+    this.demandePriseEnChargeService.query(criteres);
 
   constructor() {
     effect(() => {
@@ -135,11 +149,23 @@ export class DemandePriseEnCharge {
     return this.puces.find(puce => puce.statuts.length === statuts.length && puce.statuts.every(s => statuts.includes(s)))?.cle ?? '';
   }
 
+  /** Le statut choisi seul, pour que la liste déroulante dise la même chose que les puces. */
+  statutUnique(): string {
+    const statuts = this.filters.filterOptions.find(option => option.name === this.statutFilterName)?.values ?? [];
+    return statuts.length === 1 ? statuts[0] : '';
+  }
+
   choisirPuce(cle: string): void {
-    const puce = this.puces.find(p => p.cle === cle);
+    this.filtrerParStatuts(this.puces.find(p => p.cle === cle)?.statuts ?? []);
+  }
+
+  choisirStatut(statut: string): void {
+    this.filtrerParStatuts(statut ? [statut] : []);
+  }
+
+  private filtrerParStatuts(statuts: string[]): void {
     const autres = this.filters.filterOptions.filter(option => option.name !== this.statutFilterName);
-    const filterOptions =
-      puce && puce.statuts.length > 0 ? [...autres, new FilterOption(this.statutFilterName, [...puce.statuts])] : autres;
+    const filterOptions = statuts.length > 0 ? [...autres, new FilterOption(this.statutFilterName, [...statuts])] : autres;
     this.handleNavigation(1, this.sortState(), filterOptions);
   }
 
@@ -216,14 +242,6 @@ export class DemandePriseEnCharge {
   load(): void {
     this.queryBackend();
     this.chargerEffectifs();
-  }
-
-  exporterExcel(): void {
-    this.tableauExport.exporterExcel(document.querySelector('#entities table'), 'Liste des demandes — page affichée');
-  }
-
-  exporterPdf(): void {
-    this.tableauExport.imprimerPdf(document.querySelector('#entities table'), 'Liste des demandes — page affichée');
   }
 
   /** Les libellés viennent du référentiel : ils ne sont plus traduits, ils sont administrés. */

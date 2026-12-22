@@ -5,7 +5,8 @@
         "title": "Regions",
         "refreshListLabel": "Refresh list",
         "createLabel": "Create a new Region",
-        "createOrEditLabel": "Create or edit a Region",
+        "createOrEditLabel": "Create a region",
+        "editLabel": "Edit a region",
         "notFound": "No Regions found"
       },
       "created": "A new Region is created with identifier {{ param }}",

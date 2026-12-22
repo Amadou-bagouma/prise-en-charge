@@ -1,5 +1,5 @@
 import { HttpResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, inject, signal } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 
@@ -15,6 +15,7 @@ import { UserService } from 'app/fonctionnalites/user/service/user.service';
 import { IUser } from 'app/fonctionnalites/user/user.model';
 import { AlertError } from 'app/shared/alert';
 import { ConfirmService } from 'app/shared/confirm';
+import { focaliserPremierChampEnErreur } from 'app/shared/formulaire/champ-en-erreur';
 import { TranslateDirective } from 'app/shared/language';
 
 import { INotification } from '../notification.model';
@@ -23,6 +24,9 @@ import { NotificationService } from '../service/notification.service';
 import { NotificationFormGroup, NotificationFormService } from './notification-form.service';
 import { TypeNotification } from 'app/fonctionnalites/enumerations/type-notification.model';
 
+/** Une grande page demandée d'emblée, les dossiers les plus récents d'abord : celle par défaut du serveur en cacherait. */
+const OPTIONS_PAR_LISTE = 500;
+
 @Component({
   selector: 'jhi-notification-update',
   templateUrl: './notification-update.html',
@@ -30,6 +34,10 @@ import { TypeNotification } from 'app/fonctionnalites/enumerations/type-notifica
 })
 export class NotificationUpdate implements OnInit {
   readonly isSaving = signal(false);
+
+  /** Vrai dès qu'un enregistrement a été tenté sur un formulaire incomplet. */
+  readonly saisieIncomplete = signal(false);
+
   notification: INotification | null = null;
   typeNotificationValues = Object.keys(TypeNotification);
 
@@ -44,6 +52,7 @@ export class NotificationUpdate implements OnInit {
   protected tacheService = inject(TacheService);
   protected activatedRoute = inject(ActivatedRoute);
   protected readonly confirmService = inject(ConfirmService);
+  protected readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   // eslint-disable-next-line @typescript-eslint/member-ordering
   editForm: NotificationFormGroup = this.notificationFormService.createNotificationFormGroup();
@@ -68,6 +77,18 @@ export class NotificationUpdate implements OnInit {
 
   previousState(): void {
     globalThis.history.back();
+  }
+
+  /** Enregistre, ou montre ce qui manque : un bouton grisé ne dirait pas pourquoi il l'est. */
+  enregistrer(): void {
+    if (this.editForm.invalid) {
+      this.editForm.markAllAsTouched();
+      this.saisieIncomplete.set(true);
+      focaliserPremierChampEnErreur(this.elementRef.nativeElement);
+      return;
+    }
+    this.saisieIncomplete.set(false);
+    this.save();
   }
 
   save(): void {
@@ -119,13 +140,13 @@ export class NotificationUpdate implements OnInit {
 
   protected loadRelationshipsOptions(): void {
     this.userService
-      .query()
+      .query({ size: OPTIONS_PAR_LISTE, sort: ['login,asc'] })
       .pipe(map((res: HttpResponse<IUser[]>) => res.body ?? []))
       .pipe(map((users: IUser[]) => this.userService.addUserToCollectionIfMissing<IUser>(users, this.notification?.utilisateur)))
       .subscribe((users: IUser[]) => this.usersSharedCollection.set(users));
 
     this.demandePriseEnChargeService
-      .query()
+      .query({ size: OPTIONS_PAR_LISTE, sort: ['id,desc'] })
       .pipe(map((res: HttpResponse<IDemandePriseEnCharge[]>) => res.body ?? []))
       .pipe(
         map((demandePriseEnCharges: IDemandePriseEnCharge[]) =>
@@ -138,7 +159,7 @@ export class NotificationUpdate implements OnInit {
       .subscribe((demandePriseEnCharges: IDemandePriseEnCharge[]) => this.demandePriseEnChargesSharedCollection.set(demandePriseEnCharges));
 
     this.tacheService
-      .query()
+      .query({ size: OPTIONS_PAR_LISTE, sort: ['id,desc'] })
       .pipe(map((res: HttpResponse<ITache[]>) => res.body ?? []))
       .pipe(map((taches: ITache[]) => this.tacheService.addTacheToCollectionIfMissing<ITache>(taches, this.notification?.tache)))
       .subscribe((taches: ITache[]) => this.tachesSharedCollection.set(taches));

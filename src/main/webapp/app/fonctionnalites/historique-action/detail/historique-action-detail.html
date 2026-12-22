@@ -1,7 +1,7 @@
 @if (historiqueAction(); as historiqueActionRef) {
   <div class="pec-ecran pec-detail">
     <div class="pec-titre-ecran">
-      <h1 data-cy="historiqueActionDetailsHeading">{{ historiqueActionRef.action }}</h1>
+      <h1 data-cy="historiqueActionDetailsHeading">{{ libelleAction(historiqueActionRef.action) }}</h1>
       <span class="pec-muted">{{ historiqueActionRef.dateAction | formatMediumDatetime }}</span>
     </div>
 
@@ -15,7 +15,7 @@
       <div class="pec-panneau__corps">
         <dl class="pec-defs">
           <dt>Action</dt>
-          <dd>{{ historiqueActionRef.action || '—' }}</dd>
+          <dd>{{ libelleAction(historiqueActionRef.action) }}</dd>
 
           <dt>Description</dt>
           <dd>{{ historiqueActionRef.description || '—' }}</dd>

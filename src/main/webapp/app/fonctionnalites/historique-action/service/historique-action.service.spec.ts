@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 
 import { IHistoriqueAction } from '../historique-action.model';
-import { sampleWithFullData, sampleWithNewData, sampleWithPartialData, sampleWithRequiredData } from '../historique-action.test-samples';
+import { sampleWithFullData, sampleWithPartialData, sampleWithRequiredData } from '../historique-action.test-samples';
 
 import { HistoriqueActionService, RestHistoriqueAction } from './historique-action.service';
 
@@ -38,42 +38,6 @@ describe('HistoriqueAction Service', () => {
       expect(expectedResult).toMatchObject(expected);
     });
 
-    it('should create a HistoriqueAction', () => {
-      const historiqueAction = { ...sampleWithNewData };
-      const returnedFromService = { ...requireRestSample };
-      const expected = { ...sampleWithRequiredData };
-
-      service.create(historiqueAction).subscribe(resp => (expectedResult = resp));
-
-      const req = httpMock.expectOne({ method: 'POST' });
-      req.flush(returnedFromService);
-      expect(expectedResult).toMatchObject(expected);
-    });
-
-    it('should update a HistoriqueAction', () => {
-      const historiqueAction = { ...sampleWithRequiredData };
-      const returnedFromService = { ...requireRestSample };
-      const expected = { ...sampleWithRequiredData };
-
-      service.update(historiqueAction).subscribe(resp => (expectedResult = resp));
-
-      const req = httpMock.expectOne({ method: 'PUT' });
-      req.flush(returnedFromService);
-      expect(expectedResult).toMatchObject(expected);
-    });
-
-    it('should partial update a HistoriqueAction', () => {
-      const patchObject = { ...sampleWithPartialData };
-      const returnedFromService = { ...requireRestSample };
-      const expected = { ...sampleWithRequiredData };
-
-      service.partialUpdate(patchObject).subscribe(resp => (expectedResult = resp));
-
-      const req = httpMock.expectOne({ method: 'PATCH' });
-      req.flush(returnedFromService);
-      expect(expectedResult).toMatchObject(expected);
-    });
-
     it('should return a list of HistoriqueAction', () => {
       const returnedFromService = { ...requireRestSample };
 
@@ -84,13 +48,6 @@ describe('HistoriqueAction Service', () => {
       const req = httpMock.expectOne({ method: 'GET' });
       req.flush([returnedFromService]);
       expect(expectedResult).toMatchObject([expected]);
-    });
-
-    it('should delete a HistoriqueAction', () => {
-      service.delete(123).subscribe();
-
-      const requests = httpMock.match({ method: 'DELETE' });
-      expect(requests).toHaveLength(1);
     });
 
     describe('addHistoriqueActionToCollectionIfMissing', () => {

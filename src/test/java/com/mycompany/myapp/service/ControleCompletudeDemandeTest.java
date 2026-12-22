@@ -88,6 +88,12 @@ class ControleCompletudeDemandeTest {
         assertThatThrownBy(() -> controleCompletudeDemande.exigerCompletude(demande))
             .isInstanceOf(BadRequestAlertException.class)
             .hasMessageContaining("bénéficiaire")
-            .hasMessageContaining("pièce justificative");
+            .hasMessageContaining("pièce justificative")
+            .satisfies(refus ->
+                assertThat(((BadRequestAlertException) refus).getBody().getProperties()).containsEntry(
+                    "elementsManquants",
+                    List.of("bénéficiaire", "type de soins", "établissement de santé", "pièce justificative")
+                )
+            );
     }
 }

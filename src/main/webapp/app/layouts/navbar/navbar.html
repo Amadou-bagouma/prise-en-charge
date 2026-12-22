@@ -25,9 +25,17 @@
 
   <!-- Fil d'Ariane : il se termine par ce qu'on regarde. -->
   <nav class="topbar-fil" aria-label="Fil d'Ariane">
-    <span jhiTranslate="global.title">Peccnss</span>
-    <fa-icon icon="chevron-right" class="topbar-fil__sep" />
-    <b [jhiTranslate]="filCleTraduction()">Accueil</b>
+    @if (segmentCourant()) {
+      <a class="topbar-fil__lien" routerLink="/" jhiTranslate="global.menu.home">Accueil</a>
+      <fa-icon icon="chevron-right" class="topbar-fil__sep" />
+    }
+    @if (sousPage(); as sous) {
+      <a class="topbar-fil__lien" [routerLink]="lienRubrique()" [jhiTranslate]="filCleTraduction()">Accueil</a>
+      <fa-icon icon="chevron-right" class="topbar-fil__sep" />
+      <b>{{ sous }}</b>
+    } @else {
+      <b [jhiTranslate]="filCleTraduction()">Accueil</b>
+    }
   </nav>
 
   <div class="topbar-spacer"></div>
@@ -240,9 +248,15 @@
                 routerLinkActive="active"
                 [routerLinkActiveOptions]="{ exact: true }"
               >
-                <a class="sidebar-link" title="Fins de droit" routerLink="/fins-droit" (click)="collapseNavbar()" data-cy="menuFinsDroit">
+                <a
+                  class="sidebar-link"
+                  [title]="'global.menu.entities.finDroit' | translate"
+                  routerLink="/fins-droit"
+                  (click)="collapseNavbar()"
+                  data-cy="menuFinsDroit"
+                >
                   <fa-icon icon="flag" [fixedWidth]="true" />
-                  <span>Fins de droit</span>
+                  <span jhiTranslate="global.menu.entities.finDroit">Fins de droit</span>
                 </a>
               </li>
             </ul>

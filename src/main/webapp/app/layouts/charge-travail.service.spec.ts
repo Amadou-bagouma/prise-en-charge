@@ -33,26 +33,47 @@ describe('ChargeTravailService', () => {
 
   afterEach(() => httpMock.verify());
 
-  it('counts upcoming and overdue open demandes and exposes matching date filters', () => {
+  it('compte les dossiers ouverts dont l’échéance est dépassée ou tombe sous trois jours', () => {
     service.rafraichir();
 
-    const requests = httpMock.match(request => request.method === 'GET' && request.url.endsWith('/count'));
-    expect(requests).toHaveLength(5);
+    const requetes = httpMock.match(requete => requete.method === 'GET' && requete.url.endsWith('/count'));
+    expect(requetes).toHaveLength(5);
 
-    const upcoming = requests.find(request => request.request.params.has('dateEcheance.greaterThan'))?.request;
-    expect(upcoming?.params.get('dateEcheance.greaterThan')).toBe(service.dateReferenceEcheances());
-    expect(upcoming?.params.get('dateEcheance.lessThan')).toBe(service.dateLimiteEcheancesProches());
-    expect(upcoming?.params.getAll('statut.notIn')).toEqual(['VALIDEE', 'REJETEE', 'EXPIREE', 'ANNULEE', 'CLOTUREE']);
+    const depassees = requetes.find(({ request }) => request.params.has('dateEcheance.lessThan'))!.request.params;
+    const proches = requetes.find(({ request }) => request.params.has('dateEcheance.greaterThanOrEqual'))!.request.params;
 
-    const overdue = requests.find(
-      request => request.request.params.has('dateEcheance.lessThan') && !request.request.params.has('dateEcheance.greaterThan'),
-    )?.request;
-    expect(overdue?.params.get('dateEcheance.lessThan')).toBe(service.dateReferenceEcheances());
-    expect(overdue?.params.getAll('statut.notIn')).toEqual(['VALIDEE', 'REJETEE', 'EXPIREE', 'ANNULEE', 'CLOTUREE']);
+    // Les deux comptes se rejoignent à l'instant présent : aucun dossier n'est compté deux fois, ni oublié.
+    const maintenant = depassees.get('dateEcheance.lessThan')!;
+    expect(proches.get('dateEcheance.greaterThanOrEqual')).toBe(maintenant);
+    expect(Date.parse(proches.get('dateEcheance.lessThanOrEqual')!) - Date.parse(maintenant)).toBe(3 * 24 * 60 * 60 * 1000);
 
-    requests.forEach((request, index) => request.flush(index + 1));
+    // Un dossier clos n'attend plus personne.
+    for (const params of [depassees, proches]) {
+      const statuts = params.getAll('statut.in');
+      expect(statuts).toContain('EN_SAISIE');
+      for (const clos of ['VALIDEE', 'REJETEE', 'EXPIREE', 'ANNULEE', 'CLOTUREE']) {
+        expect(statuts).not.toContain(clos);
+      }
+    }
 
-    expect(service.demandesEcheanceProche()).toBe(4);
-    expect(service.demandesEcheanceDepassee()).toBe(5);
+    requetes.forEach((requete, index) => requete.flush(index + 1));
+
+    expect(service.demandes()).toBe(1);
+    expect(service.taches()).toBe(2);
+    expect(service.notifications()).toBe(3);
+    expect(service.demandesEcheanceDepassee()).toBe(4);
+    expect(service.demandesEcheanceProche()).toBe(5);
+  });
+
+  it('laisse vide un compteur indisponible, sans perdre les autres', () => {
+    service.rafraichir();
+
+    const requetes = httpMock.match(requete => requete.url.endsWith('/count'));
+    requetes.forEach((requete, index) =>
+      index === 1 ? requete.flush(null, { status: 500, statusText: 'Erreur' }) : requete.flush(index + 1),
+    );
+
+    expect(service.taches()).toBeUndefined();
+    expect(service.demandes()).toBe(1);
   });
 });

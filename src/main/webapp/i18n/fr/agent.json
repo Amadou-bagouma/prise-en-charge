@@ -4,15 +4,16 @@
       "home": {
         "title": "Agents",
         "refreshListLabel": "Actualiser la liste",
-        "createLabel": "Créer un nouveau Agent",
-        "createOrEditLabel": "Créer un Agent",
-        "notFound": "Aucun Agent trouvé"
+        "createLabel": "Créer un agent",
+        "createOrEditLabel": "Créer un agent",
+        "editLabel": "Modifier un agent",
+        "notFound": "Aucun agent"
       },
-      "created": "Un nouveau Agent a été créé avec l'identifiant {{ param }}",
-      "updated": "Le Agent avec l'identifiant {{ param }} a été mis à jour",
-      "deleted": "Le Agent avec l'identifiant {{ param }} a été supprimé",
+      "created": "L'agent a été enregistré.",
+      "updated": "L'agent a été mis à jour.",
+      "deleted": "L'agent a été supprimé.",
       "delete": {
-        "question": "Êtes-vous certain de vouloir supprimer le Agent {{ id }} ?"
+        "question": "Voulez-vous vraiment supprimer l'agent {{ id }} ? Cette suppression est définitive."
       },
       "detail": {
         "title": "Agent"

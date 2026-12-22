@@ -11,7 +11,7 @@ import { combineLatest, filter, map, tap } from 'rxjs';
 
 import { DEFAULT_SORT_DATA, ITEMS_PER_PAGE, ITEM_DELETED_EVENT, PAGE_HEADER, SORT, TOTAL_COUNT_RESPONSE_HEADER } from 'app/config';
 import { Alert, AlertError } from 'app/shared/alert';
-import { HasAnyAuthorityDirective } from 'app/shared/auth';
+import { HasAnyAuthorityDirective, intituleDroit } from 'app/shared/auth';
 import { TranslateDirective } from 'app/shared/language';
 import { ItemCount } from 'app/shared/pagination';
 import { SortByDirective, SortDirective, SortService, type SortState, sortStateSignal } from 'app/shared/sort';
@@ -19,22 +19,6 @@ import { AuthorityService } from 'app/fonctionnalites/admin/authority/service/au
 import { ProfilDeleteDialog } from '../delete/profil-delete-dialog';
 import { IProfil } from '../profil.model';
 import { ProfilService } from '../service/profil.service';
-
-/**
- * Le nom d'un droit, en clair et en court.
- *
- * La description complète dit ce que le droit autorise, en une phrase : trois phrases sur une
- * ligne de tableau la rendent illisible. Le tableau porte donc l'intitulé court, et la phrase
- * est mise en infobulle — elle reste à portée sans occuper la place.
- */
-function intituleCourt(droit: string): string {
-  const mots = droit
-    .replace(/^ROLE_/, '')
-    .toLowerCase()
-    .split('_')
-    .join(' ');
-  return mots.charAt(0).toUpperCase() + mots.slice(1);
-}
 
 @Component({
   selector: 'jhi-profil',
@@ -146,7 +130,7 @@ export class Profil {
       return null;
     }
     const table = this.descriptions();
-    const lisibles = droits.map(droit => ({ libelle: intituleCourt(droit), description: table.get(droit) ?? droit }));
+    const lisibles = droits.map(droit => ({ libelle: intituleDroit(droit), description: table.get(droit) ?? droit }));
     return { visibles: lisibles.slice(0, 3), reste: Math.max(0, lisibles.length - 3) };
   }
 

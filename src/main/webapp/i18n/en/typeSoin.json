@@ -5,7 +5,8 @@
         "title": "Care types",
         "refreshListLabel": "Refresh list",
         "createLabel": "Create a care type",
-        "createOrEditLabel": "Create or edit a care type",
+        "createOrEditLabel": "Create a type of care",
+        "editLabel": "Edit a type of care",
         "notFound": "No care type found"
       },
       "created": "Care type {{ param }} was created",

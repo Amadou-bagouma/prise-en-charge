@@ -4,7 +4,6 @@ import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { NgbPagination } from '@ng-bootstrap/ng-bootstrap/pagination';
 
 import { TOTAL_COUNT_RESPONSE_HEADER } from 'app/config';
-import { FormatMediumDatetimePipe } from 'app/shared/date';
 import { ItemCount } from 'app/shared/pagination';
 import { IJournalAudit } from '../journal-audit.model';
 import { JournalAuditService } from '../service/journal-audit.service';
@@ -12,7 +11,7 @@ import { JournalAuditService } from '../service/journal-audit.service';
 @Component({
   selector: 'jhi-journal-audit',
   templateUrl: './journal-audit.html',
-  imports: [FontAwesomeModule, FormatMediumDatetimePipe, NgbPagination, ItemCount],
+  imports: [FontAwesomeModule, NgbPagination, ItemCount],
 })
 export class JournalAudit {
   readonly entrees = signal<IJournalAudit[]>([]);

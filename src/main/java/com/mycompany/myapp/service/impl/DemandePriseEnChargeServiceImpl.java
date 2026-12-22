@@ -26,6 +26,7 @@ import com.mycompany.myapp.repository.UserRepository;
 import com.mycompany.myapp.security.AuthoritiesConstants;
 import com.mycompany.myapp.security.SecurityUtils;
 import com.mycompany.myapp.service.AvisTempsReel;
+import com.mycompany.myapp.service.ControleCompletudeDemande;
 import com.mycompany.myapp.service.DemandePriseEnChargeService;
 import com.mycompany.myapp.service.ExpirationDemande;
 import com.mycompany.myapp.service.Parametres;
@@ -89,6 +90,8 @@ public class DemandePriseEnChargeServiceImpl implements DemandePriseEnChargeServ
 
     private final Parametres parametres;
 
+    private final ControleCompletudeDemande controleCompletudeDemande;
+
     private static final List<StatutTache> STATUTS_TACHE_CLOTURES = List.of(StatutTache.TERMINEE, StatutTache.ANNULEE);
 
     private static final DateTimeFormatter REFERENCE_DATE_FORMATTER = DateTimeFormatter.ofPattern("yyMMdd");
@@ -105,7 +108,8 @@ public class DemandePriseEnChargeServiceImpl implements DemandePriseEnChargeServ
         AyantDroitRepository ayantDroitRepository,
         ExpirationDemande expirationDemande,
         AvisTempsReel avisTempsReel,
-        Parametres parametres
+        Parametres parametres,
+        ControleCompletudeDemande controleCompletudeDemande
     ) {
         this.demandePriseEnChargeRepository = demandePriseEnChargeRepository;
         this.demandePriseEnChargeMapper = demandePriseEnChargeMapper;
@@ -119,6 +123,7 @@ public class DemandePriseEnChargeServiceImpl implements DemandePriseEnChargeServ
         this.expirationDemande = expirationDemande;
         this.avisTempsReel = avisTempsReel;
         this.parametres = parametres;
+        this.controleCompletudeDemande = controleCompletudeDemande;
     }
 
     @Override
@@ -469,6 +474,8 @@ public class DemandePriseEnChargeServiceImpl implements DemandePriseEnChargeServ
             throw new BadRequestAlertException("Ce dossier n'est plus en saisie", ENTITY_NAME, "workflow.invalidstatus");
         }
         exigerBeneficiaireCouvert(demande);
+        // Un dossier incomplet ne mobilise personne : il reste a son auteur, qui sait ce qui manque.
+        controleCompletudeDemande.exigerCompletude(demande);
 
         StatutDemande statutPrecedent = demande.getStatut();
         demande.setStatut(StatutDemande.EN_ATTENTE_VALIDATION_INFIRMERIE);
@@ -660,6 +667,9 @@ public class DemandePriseEnChargeServiceImpl implements DemandePriseEnChargeServ
         if (demande.getGestionnaireCreateur() == null || !currentUser.getId().equals(demande.getGestionnaireCreateur().getId())) {
             throw new AccessDeniedException("Seul l'auteur de la demande peut la resoumettre");
         }
+        // Meme porte d'entree dans le circuit, meme exigence : sans cela un retour pour piece
+        // manquante pourrait etre renvoye tel quel.
+        controleCompletudeDemande.exigerCompletude(demande);
         // Le dossier corrige repart au debut du circuit : une correction peut porter sur le soin
         // lui-meme, et sauter l'avis medical reviendrait a valider administrativement quelque
         // chose que l'infirmerie n'a pas revu.

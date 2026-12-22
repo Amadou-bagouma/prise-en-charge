@@ -16,8 +16,10 @@ import { provideServiceWorker } from '@angular/service-worker';
 import { NgbDateAdapter, NgbDatepickerI18n } from '@ng-bootstrap/ng-bootstrap/datepicker';
 import { environment } from 'environments/environment';
 
+import { cacheReferentielInterceptor } from 'app/core/cache/cache-referentiel';
 import { authExpiredInterceptor } from 'app/core/interceptor/auth-expired.interceptor';
 import { authInterceptor } from 'app/core/interceptor/auth.interceptor';
+import { droitsModifiesInterceptor } from 'app/core/interceptor/droits-modifies.interceptor';
 import { errorHandlerInterceptor } from 'app/core/interceptor/error-handler.interceptor';
 import { notificationInterceptor } from 'app/core/interceptor/notification.interceptor';
 
@@ -54,7 +56,17 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, ...routerFeatures),
     // Set this to true to enable service worker (PWA)
     provideServiceWorker('ngsw-worker.js', { enabled: false }),
-    provideHttpClient(withInterceptors([authInterceptor, authExpiredInterceptor, errorHandlerInterceptor, notificationInterceptor])),
+    provideHttpClient(
+      withInterceptors([
+        // En premier : ce qui est resservi du cache ne doit repasser par aucun autre.
+        cacheReferentielInterceptor,
+        authInterceptor,
+        authExpiredInterceptor,
+        droitsModifiesInterceptor,
+        errorHandlerInterceptor,
+        notificationInterceptor,
+      ]),
+    ),
     Title,
     { provide: LOCALE_ID, useValue: 'en' },
     { provide: NgbDateAdapter, useClass: NgbDateDayjsAdapter },

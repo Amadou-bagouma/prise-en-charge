@@ -3,9 +3,11 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
 
+import { FaIconLibrary } from '@fortawesome/angular-fontawesome';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Subject, from, of } from 'rxjs';
 
+import { fontAwesomeIcons } from 'app/config/font-awesome-icons';
 import { ConfirmService } from 'app/shared/confirm';
 
 import { IGestion } from '../gestion.model';
@@ -122,6 +124,37 @@ describe('Gestion Management Update Component', () => {
       expect(gestionService.update).toHaveBeenCalled();
       expect(comp.isSaving()).toEqual(false);
       expect(comp.previousState).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('enregistrer', () => {
+    beforeEach(() => {
+      TestBed.inject(FaIconLibrary).addIcons(...fontAwesomeIcons);
+      vi.spyOn(gestionService, 'create').mockReturnValue(new Subject<IGestion>());
+      activatedRoute.data = of({ gestion: null });
+      fixture.detectChanges();
+    });
+
+    it('révèle les erreurs sans rien envoyer quand la saisie est incomplète', () => {
+      comp.enregistrer();
+      fixture.detectChanges();
+
+      const page = fixture.nativeElement as HTMLElement;
+      expect(gestionService.create).not.toHaveBeenCalled();
+      expect(page.querySelector('[data-cy="saisieIncomplete"]')).not.toBeNull();
+      for (const champ of ['nom', 'type']) {
+        expect(page.querySelector(`#erreur_${champ}`)).not.toBeNull();
+        expect(page.querySelector(`#field_${champ}`)?.getAttribute('aria-describedby')).toBe(`erreur_${champ}`);
+      }
+    });
+
+    it('enregistre quand les champs obligatoires sont remplis', () => {
+      comp.editForm.patchValue({ nom: 'Gestion de test', type: 'AS' });
+
+      comp.enregistrer();
+
+      expect(gestionService.create).toHaveBeenCalled();
+      expect(comp.saisieIncomplete()).toBe(false);
     });
   });
 });

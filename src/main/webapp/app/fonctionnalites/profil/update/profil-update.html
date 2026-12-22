@@ -1,4 +1,4 @@
-<div class="pec-ecran">
+<div class="pec-root pec-ecran">
   <div class="pec-titre-ecran">
     <h1 id="jhi-profil-heading" data-cy="ProfilCreateUpdateHeading">
       @if (editForm.controls.id.value === null) {
@@ -9,36 +9,71 @@
     </h1>
   </div>
 
-  <form name="editForm" novalidate (ngSubmit)="save()" [formGroup]="editForm">
+  <form name="editForm" novalidate (ngSubmit)="enregistrer()" [formGroup]="editForm" class="pec-form" aria-labelledby="jhi-profil-heading">
     <jhi-alert-error />
+    @if (saisieIncomplete() && editForm.invalid) {
+      <div class="pec-alerte pec-alerte--danger" role="alert" data-cy="saisieIncomplete">
+        <fa-icon class="pec-alerte__ico" icon="triangle-exclamation" />
+        <div class="pec-alerte__corps">
+          <span class="pec-alerte__titre" jhiTranslate="entity.saisie.incompleteTitre">L’enregistrement n’est pas possible</span>
+          <span class="pec-alerte__txt" jhiTranslate="entity.saisie.incompleteTexte"
+            >Complétez ou corrigez les champs signalés ci-dessous.</span
+          >
+        </div>
+      </div>
+    }
 
     <section class="pec-panneau">
       <div class="pec-panneau__tete">
         <span class="pec-panneau__titre">Identification</span>
       </div>
       <div class="pec-panneau__corps">
-        <div class="jhi-form-grid">
+        <div class="pec-form__grille">
           @let nomRef = editForm.controls.nom;
-          <div class="jhi-field">
-            <label class="form-label" for="field_nom">Nom du profil</label>
-            <input type="text" class="form-control" name="nom" id="field_nom" data-cy="nom" formControlName="nom" />
-            <small class="form-text text-muted">Le nom sous lequel ce profil sera proposé à l'attribution d'un compte.</small>
-            @if (nomRef.invalid && (nomRef.dirty || nomRef.touched) && nomRef.errors?.required) {
-              <small class="form-text text-danger" jhiTranslate="entity.validation.required">Ce champ est obligatoire.</small>
+          @let nomEnErreur = nomRef.invalid && (nomRef.dirty || nomRef.touched);
+          <div class="pec-champ" [class.pec-champ--erreur]="nomEnErreur">
+            <label class="pec-champ__lib" for="field_nom"
+              ><span>Nom du profil</span> <span class="pec-champ__req" aria-hidden="true">*</span></label
+            >
+            <input
+              type="text"
+              class="pec-champ__ctrl"
+              name="nom"
+              id="field_nom"
+              data-cy="nom"
+              formControlName="nom"
+              [attr.aria-invalid]="nomEnErreur ? 'true' : null"
+              [attr.aria-describedby]="nomEnErreur ? 'erreur_nom aide_nom' : 'aide_nom'"
+              aria-required="true"
+            />
+            <span class="pec-champ__aide" id="aide_nom">Le nom sous lequel ce profil sera proposé à l'attribution d'un compte.</span>
+            @if (nomEnErreur) {
+              <span class="pec-champ__err" id="erreur_nom" data-cy="erreur-nom">
+                @if (nomRef.errors?.required) {
+                  <span jhiTranslate="entity.validation.required">Ce champ est obligatoire.</span>
+                }
+              </span>
             }
           </div>
 
-          <div class="jhi-field">
-            <label class="form-label" for="field_description">Description</label>
+          @let descriptionRef = editForm.controls.description;
+          @let descriptionEnErreur = descriptionRef.invalid && (descriptionRef.dirty || descriptionRef.touched);
+          <div class="pec-champ" [class.pec-champ--erreur]="descriptionEnErreur">
+            <label class="pec-champ__lib" for="field_description"><span>Description</span></label>
             <input
               type="text"
-              class="form-control"
+              class="pec-champ__ctrl"
               name="description"
               id="field_description"
               data-cy="description"
               formControlName="description"
+              [attr.aria-invalid]="descriptionEnErreur ? 'true' : null"
+              [attr.aria-describedby]="descriptionEnErreur ? 'erreur_description aide_description' : 'aide_description'"
             />
-            <small class="form-text text-muted">À quoi sert ce profil, en une phrase.</small>
+            <span class="pec-champ__aide" id="aide_description">À quoi sert ce profil, en une phrase.</span>
+            @if (descriptionEnErreur) {
+              <span class="pec-champ__err" id="erreur_description" data-cy="erreur-description"> </span>
+            }
           </div>
         </div>
       </div>
@@ -64,7 +99,7 @@
         @if (droitsDisponibles().length === 0) {
           <span class="pec-muted" data-cy="droitsIndisponibles">La liste des droits n'a pas pu être chargée.</span>
         } @else {
-          <ul class="pec-droits">
+          <ul class="pec-droits" id="droits_profil">
             @for (droit of droitsDisponibles(); track droit.name) {
               <li class="pec-droits__item">
                 <label class="pec-droits__ligne" [attr.for]="'droit_' + droit.name">
@@ -90,26 +125,24 @@
 
         @let droitsRef = editForm.controls.authorities;
         @if (droitsRef.invalid && (droitsRef.dirty || droitsRef.touched)) {
-          <small class="form-text text-danger" data-cy="droitsRequis">Un profil doit accorder au moins un droit.</small>
+          <span class="pec-champ__err mt-2" role="alert" data-cy="droitsRequis">Un profil doit accorder au moins un droit.</span>
         }
       </div>
     </section>
 
-    <div class="pec-dossier__actions">
-      <button type="button" id="cancel-save" data-cy="entityCreateCancelButton" class="pec-btn pec-btn--discret" (click)="previousState()">
-        <fa-icon class="pec-btn__ico" icon="ban" />
-        <span jhiTranslate="entity.action.cancel">Annuler</span>
+    <div class="pec-form__actions">
+      <button
+        type="button"
+        id="cancel-save"
+        data-cy="entityCreateCancelButton"
+        class="pec-btn pec-btn--secondaire"
+        (click)="previousState()"
+      >
+        <fa-icon class="pec-btn__ico" icon="ban" /><span jhiTranslate="entity.action.cancel">Annuler</span>
       </button>
 
-      <button
-        type="submit"
-        id="save-entity"
-        data-cy="entityCreateSaveButton"
-        [disabled]="editForm.invalid || isSaving()"
-        class="pec-btn pec-btn--primaire"
-      >
-        <fa-icon class="pec-btn__ico" icon="save" />
-        <span jhiTranslate="entity.action.save">Enregistrer</span>
+      <button type="submit" id="save-entity" data-cy="entityCreateSaveButton" [disabled]="isSaving()" class="pec-btn pec-btn--primaire">
+        <fa-icon class="pec-btn__ico" icon="save" /><span jhiTranslate="entity.action.save">Sauvegarder</span>
       </button>
     </div>
   </form>

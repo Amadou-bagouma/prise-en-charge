@@ -19,6 +19,8 @@ export class DemandePriseEnChargeRejectDialog {
   demandePriseEnCharge?: IDemandePriseEnCharge;
   motif = '';
   readonly isSaving = signal(false);
+  readonly tentative = signal(false);
+  readonly suggestions = ['Pièce manquante', 'Document illisible', 'Établissement à préciser', 'Bénéficiaire erroné'];
 
   protected readonly demandePriseEnChargeService = inject(DemandePriseEnChargeService);
   protected readonly activeModal = inject(NgbActiveModal);
@@ -27,7 +29,19 @@ export class DemandePriseEnChargeRejectDialog {
     this.activeModal.dismiss();
   }
 
+  /** Le message n'apparaît qu'après une tentative, et disparaît dès que l'on écrit. */
+  motifManquant(): boolean {
+    return this.tentative() && !this.motif.trim();
+  }
+
+  ajouterMotif(suggestion: string): void {
+    const deja = this.motif.trim();
+    this.motif = deja ? `${deja}\n${suggestion} : ` : `${suggestion} : `;
+    document.getElementById('reject-motif')?.focus();
+  }
+
   confirmReject(id: number): void {
+    this.tentative.set(true);
     if (!this.motif.trim()) {
       return;
     }

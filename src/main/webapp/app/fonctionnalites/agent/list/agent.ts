@@ -1,4 +1,4 @@
-import { HttpHeaders } from '@angular/common/http';
+import { HttpHeaders, HttpResponse } from '@angular/common/http';
 import { NgClass } from '@angular/common';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -8,7 +8,7 @@ import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { NgbDropdown, NgbDropdownItem, NgbDropdownMenu, NgbDropdownToggle } from '@ng-bootstrap/ng-bootstrap/dropdown';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap/modal';
 import { NgbPagination } from '@ng-bootstrap/ng-bootstrap/pagination';
-import { combineLatest, filter, map, tap } from 'rxjs';
+import { Observable, combineLatest, filter, map, tap } from 'rxjs';
 
 import { DEFAULT_SORT_DATA, ITEMS_PER_PAGE, ITEM_DELETED_EVENT, PAGE_HEADER, SORT, TOTAL_COUNT_RESPONSE_HEADER } from 'app/config';
 import { Alert, AlertError } from 'app/shared/alert';
@@ -31,12 +31,13 @@ import { IGestion } from 'app/fonctionnalites/gestion/gestion.model';
 import { GestionService } from 'app/fonctionnalites/gestion/service/gestion.service';
 import { Action } from 'app/shared/jhipster/actions.constants';
 import { Authority } from 'app/shared/jhipster/constants';
-import { TableauExportService } from 'app/shared/export/tableau-export.service';
+import { ExportTableau } from 'app/shared/export/export-tableau';
 
 @Component({
   selector: 'jhi-agent',
   templateUrl: './agent.html',
   imports: [
+    ExportTableau,
     HasAnyAuthorityDirective,
     NgClass,
     RouterLink,
@@ -87,7 +88,6 @@ export class Agent {
   protected modalService = inject(NgbModal);
   protected readonly accountService = inject(AccountService);
   protected readonly confirmService = inject(ConfirmService);
-  protected readonly tableauExport = inject(TableauExportService);
   private readonly fonctionService = inject(FonctionService);
   private readonly directionService = inject(DirectionService);
   private readonly gestionService = inject(GestionService);
@@ -95,6 +95,9 @@ export class Agent {
   /** La direction et la gestion ne mènent à leur fiche que pour qui voit le référentiel. */
   // eslint-disable-next-line @typescript-eslint/member-ordering
   readonly voitReferentiel = computed(() => voitReferentiel(this.accountService));
+
+  /** Les lignes d'une page d'export, avec les mêmes critères que la liste. */
+  readonly chargerPourExport = (criteres: Record<string, unknown>): Observable<HttpResponse<IAgent[]>> => this.agentService.query(criteres);
 
   constructor() {
     effect(() => {
@@ -163,14 +166,6 @@ export class Agent {
     this.queryBackend();
   }
 
-  exporterExcel(): void {
-    this.tableauExport.exporterExcel(document.querySelector('#entities table'), 'Liste des agents — page affichée');
-  }
-
-  exporterPdf(): void {
-    this.tableauExport.imprimerPdf(document.querySelector('#entities table'), 'Liste des agents — page affichée');
-  }
-
   navigateToWithComponentValues(event: SortState): void {
     this.handleNavigation(this.page(), event, this.filters.filterOptions);
   }
@@ -215,6 +210,7 @@ export class Agent {
       page: pageToLoad - 1,
       size: this.itemsPerPage(),
       eagerload: true,
+      sansPhoto: true,
       sort: this.buildSortWithTieBreakers(),
     };
     for (const filterOption of this.filters.filterOptions) {

@@ -47,6 +47,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     Page<User> findAllByIdNotNullAndActivatedIsTrue(Pageable pageable);
 
+    /** Les comptes dont l'identifiant, le prenom ou le nom contient ce fragment. */
+    Page<User> findAllByLoginContainingIgnoreCaseOrFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(
+        String login,
+        String prenom,
+        String nom,
+        Pageable pageable
+    );
+
     List<User> findAllByAuthoritiesNameAndActivatedIsTrue(String authorityName);
 
     boolean existsByProfilId(Long profilId);

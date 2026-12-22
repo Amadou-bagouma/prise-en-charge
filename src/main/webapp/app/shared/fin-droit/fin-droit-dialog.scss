@@ -1,0 +1,20 @@
+.fd-saisie {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.fd-saisie__rang {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-3);
+}
+
+.fd-saisie__effets {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.pec-champ__err:empty {
+  display: none;
+}
