@@ -1,0 +1,112 @@
+<div class="pec-ecran">
+  <div class="pec-titre-ecran">
+    <h1 data-cy="visasRegionHeading">Viser les cartes d'une région</h1>
+  </div>
+
+  <jhi-alert-error />
+
+  <div class="pec-filtres">
+    <a class="pec-btn pec-btn--discret pec-btn--sm" [routerLink]="['/carte-beneficiaire']">
+      <fa-icon class="pec-btn__ico" icon="arrow-left" />
+      <span>Retour aux cartes</span>
+    </a>
+
+    @if (choisitRegion()) {
+      <div class="pec-filtres__champ">
+        <select
+          class="pec-champ__ctrl"
+          aria-label="Région"
+          data-cy="regionVisas"
+          [disabled]="enCours()"
+          [ngModel]="regionId()"
+          (ngModelChange)="choisirRegion($event)"
+        >
+          <option [ngValue]="null">— choisir une région —</option>
+          @for (region of regions(); track region.id) {
+            <option [ngValue]="region.id">{{ region.nom }}</option>
+          }
+        </select>
+      </div>
+    } @else {
+      <strong class="align-self-center">{{ nomRegion() || 'Aucune région sur ce compte' }}</strong>
+    }
+  </div>
+
+  <div role="status" data-cy="etatVisas">
+    @if (bilan(); as fait) {
+      @switch (fait.etat) {
+        @case ('EN_COURS') {
+          <div class="pec-alerte pec-alerte--info">
+            <fa-icon class="pec-alerte__ico" icon="info-circle" />
+            <span class="pec-alerte__txt">
+              Visa en cours : {{ fait.visees + fait.refus.length }} / {{ fait.prevues }}. Gardez cet écran ouvert jusqu'à la fin.
+            </span>
+          </div>
+        }
+        @case ('INTERROMPU') {
+          <div class="pec-alerte pec-alerte--warn">
+            <fa-icon class="pec-alerte__ico" icon="triangle-exclamation" />
+            <span class="pec-alerte__txt"
+              >Le visa groupé s'est interrompu. Les visas déjà donnés sont conservés : relancez pour les autres.</span
+            >
+          </div>
+        }
+        @case ('TERMINE') {
+          <div class="pec-alerte pec-alerte--ok">
+            <fa-icon class="pec-alerte__ico" icon="check" />
+            <span class="pec-alerte__txt">
+              <strong>{{ fait.visees }} carte{{ fait.visees > 1 ? 's ont' : ' a' }} reçu le {{ nomVisa(fait.etape) }}.</strong>
+              @if (fait.etape === 'EN_ATTENTE_VALIDATION_DRH_1') {
+                Il reste à donner le second visa.
+              } @else {
+                L'impression se fait depuis « Imprimer par région ».
+              }
+            </span>
+          </div>
+        }
+      }
+    }
+  </div>
+
+  @if (chargement()) {
+    <p class="pec-muted">Recherche des cartes à viser…</p>
+  } @else if (!enCours()) {
+    @for (cartes of etapes(); track cartes.etape) {
+      <section class="pec-panneau" [attr.data-cy]="cartes.etape">
+        <div class="pec-panneau__tete">
+          <span class="pec-panneau__titre">{{
+            cartes.etape === 'EN_ATTENTE_VALIDATION_DRH_1' ? 'Premier visa DRH' : 'Second visa DRH'
+          }}</span>
+        </div>
+        <div class="pec-panneau__corps">
+          @if (aViser(cartes) > 0) {
+            <p>
+              <strong>{{ aViser(cartes) }} carte{{ aViser(cartes) > 1 ? 's' : '' }}</strong> en attente du {{ nomVisa(cartes.etape) }}.
+              <a [routerLink]="['/carte-beneficiaire']" [queryParams]="filtreListe(cartes)">Parcourir la liste avant de viser</a>
+            </p>
+            @if (cartes.sansPhoto > 0) {
+              <p>
+                {{ cartes.sansPhoto }} titulaire{{ cartes.sansPhoto > 1 ? "s n'ont" : " n'a" }} pas encore de photo : ajoutez-la sur la
+                fiche avant d'imprimer.
+              </p>
+            }
+            <button type="button" class="pec-btn pec-btn--primaire pec-btn--sm" (click)="viser(cartes)" data-cy="viserCartes">
+              <fa-icon class="pec-btn__ico" icon="check" />
+              <span>Donner le {{ nomVisa(cartes.etape) }} à {{ aViser(cartes) }} carte{{ aViser(cartes) > 1 ? 's' : '' }}</span>
+            </button>
+          } @else {
+            <p class="mb-0">
+              Aucune {{ cartes.nombre > 0 ? 'autre ' : '' }}carte n'attend le {{ nomVisa(cartes.etape) }} dans cette région.
+            </p>
+          }
+        </div>
+      </section>
+    }
+  }
+
+  @if (bilan(); as fait) {
+    @if (!enCours() && fait.refus.length > 0) {
+      <jhi-refus-cartes [refus]="fait.refus" />
+    }
+  }
+</div>

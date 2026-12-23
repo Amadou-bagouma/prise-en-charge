@@ -217,6 +217,18 @@ public class CarteBeneficiaireServiceImpl implements CarteBeneficiaireService {
     }
 
     @Override
+    public CarteBeneficiaireDTO valider(Long carteId, StatutValidationCarte etape) {
+        StatutValidationCarte actuelle = carteBeneficiaireRepository
+            .findById(carteId)
+            .map(CarteBeneficiaire::getStatutValidation)
+            .orElseThrow(() -> new BadRequestAlertException("Cette carte n'existe pas", ENTITY_NAME, "idnotfound"));
+        if (actuelle != etape) {
+            throw new BadRequestAlertException("Cette carte a recu ce visa entre-temps", ENTITY_NAME, "validation.dejaeffectuee");
+        }
+        return valider(carteId);
+    }
+
+    @Override
     public CarteBeneficiaireDTO valider(Long carteId) {
         CarteBeneficiaire carte = carteBeneficiaireRepository
             .findById(carteId)

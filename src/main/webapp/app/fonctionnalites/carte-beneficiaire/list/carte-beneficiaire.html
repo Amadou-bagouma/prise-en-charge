@@ -82,6 +82,30 @@
         </a>
       }
 
+      @if (peutViser()) {
+        <a
+          class="pec-btn pec-btn--discret pec-btn--sm"
+          [routerLink]="['/carte-beneficiaire/visas-region']"
+          title="Donner un visa DRH à toutes les cartes d'une région qui l'attendent"
+          data-cy="viserRegionButton"
+        >
+          <fa-icon class="pec-btn__ico" icon="check" />
+          <span>Viser par région</span>
+        </a>
+      }
+
+      @if (peutCreer()) {
+        <a
+          class="pec-btn pec-btn--discret pec-btn--sm"
+          [routerLink]="['/carte-beneficiaire/premieres-cartes']"
+          title="Établir en une fois la première carte des agents et ayants droit d'une région"
+          data-cy="premieresCartesButton"
+        >
+          <fa-icon class="pec-btn__ico" icon="id-card" />
+          <span>Premières cartes d'une région</span>
+        </a>
+      }
+
       <button
         type="button"
         id="jh-create-entity"

@@ -98,6 +98,8 @@ export class CarteBeneficiaire {
   protected modalService = inject(NgbModal);
   protected readonly accountService = inject(AccountService);
 
+  readonly peutViser = (): boolean => this.accountService.hasAnyAuthority([Action.CARTE_VALIDER_DRH_1, Action.CARTE_VALIDER_DRH_2]);
+
   readonly peutCreer = (): boolean =>
     this.accountService.hasAnyAuthority(Action.CARTE_CREER) && this.accountService.hasAnyAuthority(Authority.VALIDATEUR_DRH);
 

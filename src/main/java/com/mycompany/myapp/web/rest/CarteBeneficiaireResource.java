@@ -1,5 +1,6 @@
 package com.mycompany.myapp.web.rest;
 
+import com.mycompany.myapp.domain.enumeration.StatutValidationCarte;
 import com.mycompany.myapp.domain.enumeration.TypeBeneficiaire;
 import com.mycompany.myapp.repository.CarteBeneficiaireRepository;
 import com.mycompany.myapp.security.ActionsConstants;
@@ -8,9 +9,14 @@ import com.mycompany.myapp.service.CarteBeneficiaireQueryService;
 import com.mycompany.myapp.service.CarteBeneficiaireService;
 import com.mycompany.myapp.service.ImpressionCartesService;
 import com.mycompany.myapp.service.PerimetreAgent;
+import com.mycompany.myapp.service.PremieresCartesService;
+import com.mycompany.myapp.service.VisasCartesService;
 import com.mycompany.myapp.service.criteria.CarteBeneficiaireCriteria;
 import com.mycompany.myapp.service.dto.CarteBeneficiaireDTO;
 import com.mycompany.myapp.service.dto.CarteImpressionDTO;
+import com.mycompany.myapp.service.dto.CartesAViserDTO;
+import com.mycompany.myapp.service.dto.LotCartesDTO;
+import com.mycompany.myapp.service.dto.PremieresCartesDTO;
 import com.mycompany.myapp.web.rest.errors.BadRequestAlertException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -58,13 +64,21 @@ public class CarteBeneficiaireResource {
 
     private final ImpressionCartesService impressionCartesService;
 
+    private final PremieresCartesService premieresCartesService;
+
+    private final VisasCartesService visasCartesService;
+
     public CarteBeneficiaireResource(
         CarteBeneficiaireService carteBeneficiaireService,
         CarteBeneficiaireRepository carteBeneficiaireRepository,
         CarteBeneficiaireQueryService carteBeneficiaireQueryService,
         PerimetreAgent perimetreAgent,
-        ImpressionCartesService impressionCartesService
+        ImpressionCartesService impressionCartesService,
+        PremieresCartesService premieresCartesService,
+        VisasCartesService visasCartesService
     ) {
+        this.visasCartesService = visasCartesService;
+        this.premieresCartesService = premieresCartesService;
         this.impressionCartesService = impressionCartesService;
         this.perimetreAgent = perimetreAgent;
         this.carteBeneficiaireService = carteBeneficiaireService;
@@ -117,6 +131,50 @@ public class CarteBeneficiaireResource {
     }
 
     /**
+     * {@code GET /carte-beneficiaires/premieres-cartes} : ce que l'etablissement groupe produirait.
+     *
+     * @param regionId la region ; facultative pour un compte regional, qui n'a que la sienne.
+     */
+    @GetMapping("/premieres-cartes")
+    @PreAuthorize(
+        "hasAuthority('" +
+            AuthoritiesConstants.VALIDATEUR_DRH +
+            "') and hasAnyAuthority('" +
+            ActionsConstants.CARTE_CREER +
+            "', '" +
+            AuthoritiesConstants.ADMIN +
+            "')"
+    )
+    public PremieresCartesDTO getApercuPremieresCartes(@RequestParam(name = "regionId", required = false) Long regionId) {
+        LOG.debug("REST request to preview first CarteBeneficiaires of region {}", regionId);
+        return premieresCartesService.apercu(regionId);
+    }
+
+    /**
+     * {@code POST /carte-beneficiaires/premieres-cartes} : etablit un lot de premieres cartes.
+     *
+     * @param regionId la region ; facultative pour un compte regional, qui n'a que la sienne.
+     * @param apres le repere rendu par le lot precedent.
+     */
+    @PostMapping("/premieres-cartes")
+    @PreAuthorize(
+        "hasAuthority('" +
+            AuthoritiesConstants.VALIDATEUR_DRH +
+            "') and hasAnyAuthority('" +
+            ActionsConstants.CARTE_CREER +
+            "', '" +
+            AuthoritiesConstants.ADMIN +
+            "')"
+    )
+    public LotCartesDTO etablirPremieresCartes(
+        @RequestParam(name = "regionId", required = false) Long regionId,
+        @RequestParam(name = "apres", defaultValue = "0") Long apres
+    ) {
+        LOG.debug("REST request to generate first CarteBeneficiaires of region {} after {}", regionId, apres);
+        return premieresCartesService.etablir(regionId, apres);
+    }
+
+    /**
      * {@code POST /carte-beneficiaires/:id/duplicata} : etablit le duplicata d'une carte perdue.
      *
      * @param id la carte perdue.
@@ -141,6 +199,31 @@ public class CarteBeneficiaireResource {
         return ResponseEntity.created(new URI("/api/carte-beneficiaires/" + duplicata.getId()))
             .headers(HeaderUtil.createEntityCreationAlert(applicationName, true, ENTITY_NAME, duplicata.getId().toString()))
             .body(duplicata);
+    }
+
+    /**
+     * {@code GET /carte-beneficiaires/visas-region} : les cartes d'une region que ce compte peut viser.
+     *
+     * @param regionId la region ; facultative pour un compte regional, qui n'a que la sienne.
+     */
+    @GetMapping("/visas-region")
+    @PreAuthorize("hasAnyAuthority('" + ActionsConstants.CARTE_VALIDER_DRH_1 + "', '" + ActionsConstants.CARTE_VALIDER_DRH_2 + "')")
+    public List<CartesAViserDTO> getCartesAViser(@RequestParam(name = "regionId", required = false) Long regionId) {
+        LOG.debug("REST request to count CarteBeneficiaires to validate in region {}", regionId);
+        return visasCartesService.apercu(regionId);
+    }
+
+    /** {@code POST /carte-beneficiaires/visas-region} : donne un visa a un lot de cartes d'une region. */
+    @PostMapping("/visas-region")
+    @PreAuthorize("hasAnyAuthority('" + ActionsConstants.CARTE_VALIDER_DRH_1 + "', '" + ActionsConstants.CARTE_VALIDER_DRH_2 + "')")
+    public LotCartesDTO viserCartesDeLaRegion(
+        @RequestParam(name = "regionId", required = false) Long regionId,
+        @RequestParam("etape") StatutValidationCarte etape,
+        @RequestParam("derniere") Long derniere,
+        @RequestParam(name = "apres", defaultValue = "0") Long apres
+    ) {
+        LOG.debug("REST request to validate CarteBeneficiaires of region {} at step {}", regionId, etape);
+        return visasCartesService.viser(regionId, etape, derniere, apres);
     }
 
     /** {@code POST /carte-beneficiaires/:id/valider} : valide l'etape de workflow courante. */

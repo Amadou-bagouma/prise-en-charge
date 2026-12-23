@@ -6,7 +6,14 @@ import { EMPTY, Observable, expand, map } from 'rxjs';
 
 import { DATE_FORMAT, TOTAL_COUNT_RESPONSE_HEADER, serverApiUrl } from 'app/config';
 import { createRequestOption } from 'app/core/request';
-import { ICarteBeneficiaire, ICarteImprimable, NewCarteBeneficiaire } from '../carte-beneficiaire.model';
+import {
+  ICarteBeneficiaire,
+  ICarteImprimable,
+  ICartesAViser,
+  ILotCartes,
+  IPremieresCartes,
+  NewCarteBeneficiaire,
+} from '../carte-beneficiaire.model';
 
 export type PartialUpdateCarteBeneficiaire = Partial<ICarteBeneficiaire> & Pick<ICarteBeneficiaire, 'id'>;
 
@@ -140,6 +147,36 @@ export class CarteBeneficiaireService extends CarteBeneficiairesService {
     );
   }
 
+  /** Le nombre de premières cartes à établir dans une région, avant de confirmer. */
+  apercuPremieresCartes(regionId: number | null): Observable<IPremieresCartes> {
+    return this.http.get<IPremieresCartes>(`${this.resourceUrl}/premieres-cartes`, { params: this.paramsRegion(regionId) });
+  }
+
+  /**
+   * Établit les premières cartes d'une région, lot après lot jusqu'au dernier.
+   *
+   * @param regionId la région, ou `null` pour celle du compte connecté.
+   */
+  etablirPremieresCartes(regionId: number | null): Observable<ILotCartes> {
+    return this.lotPremieresCartes(regionId, 0).pipe(
+      expand(lot => (lot.suivant === null ? EMPTY : this.lotPremieresCartes(regionId, lot.suivant))),
+    );
+  }
+
+  /** Les visas que le compte connecté peut donner dans une région, et combien de cartes les attendent. */
+  cartesAViser(regionId: number | null): Observable<ICartesAViser[]> {
+    return this.http.get<ICartesAViser[]>(`${this.resourceUrl}/visas-region`, { params: this.paramsRegion(regionId) });
+  }
+
+  /** Donne un visa aux cartes annoncées, lot après lot jusqu'au dernier. */
+  viserCartes(regionId: number | null, etape: ICartesAViser['etape'], derniere: number): Observable<ILotCartes> {
+    const lot = (apres: number): Observable<ILotCartes> =>
+      this.http.post<ILotCartes>(`${this.resourceUrl}/visas-region`, null, {
+        params: { ...this.paramsRegion(regionId), etape, derniere, apres },
+      });
+    return lot(0).pipe(expand(fait => (fait.suivant === null ? EMPTY : lot(fait.suivant))));
+  }
+
   delete(id: number): Observable<undefined> {
     return this.http.delete<undefined>(`${this.resourceUrl}/${encodeURIComponent(id)}`);
   }
@@ -193,6 +230,16 @@ export class CarteBeneficiaireService extends CarteBeneficiairesService {
 
   protected convertResponseArrayFromServer(res: RestCarteBeneficiaire[]): ICarteBeneficiaire[] {
     return res.map(item => this.convertValueFromServer(item));
+  }
+
+  private paramsRegion(regionId: number | null): Record<string, number> {
+    return regionId === null ? {} : { regionId };
+  }
+
+  private lotPremieresCartes(regionId: number | null, apres: number): Observable<ILotCartes> {
+    return this.http.post<ILotCartes>(`${this.resourceUrl}/premieres-cartes`, null, {
+      params: { ...this.paramsRegion(regionId), apres },
+    });
   }
 
   private lotDeLaRegion(regionId: number | null, page: number): Observable<LotCartes> {
