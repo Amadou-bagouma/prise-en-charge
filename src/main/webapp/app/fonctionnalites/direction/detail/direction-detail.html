@@ -8,29 +8,33 @@
     <jhi-alert-error />
     <jhi-alert />
 
-    <section class="pec-panneau">
-      <div class="pec-panneau__tete">
-        <span class="pec-panneau__titre">Direction</span>
-      </div>
-      <div class="pec-panneau__corps">
-        <dl class="pec-defs">
-          <dt>Code</dt>
-          <dd class="pec-defs--mono">{{ directionRef.code || '—' }}</dd>
+    <div class="pec-fiche-ref">
+      <section class="pec-panneau">
+        <div class="pec-panneau__tete">
+          <span class="pec-panneau__titre">Direction</span>
+        </div>
+        <div class="pec-panneau__corps">
+          <dl class="pec-defs">
+            <dt>Code</dt>
+            <dd class="pec-defs--mono">{{ directionRef.code || '—' }}</dd>
 
-          <dt>Nom</dt>
-          <dd>{{ directionRef.nom || '—' }}</dd>
+            <dt>Nom</dt>
+            <dd>{{ directionRef.nom || '—' }}</dd>
 
-          <dt>Région</dt>
-          <dd>
-            @if (directionRef.region) {
-              <a [routerLink]="['/region', directionRef.region.id, 'view']">{{ directionRef.region.nom }}</a>
-            } @else {
-              <span class="pec-muted">—</span>
-            }
-          </dd>
-        </dl>
-      </div>
-    </section>
+            <dt>Région</dt>
+            <dd>
+              @if (directionRef.region) {
+                <a [routerLink]="['/region', directionRef.region.id, 'view']">{{ directionRef.region.nom }}</a>
+              } @else {
+                <span class="pec-muted">—</span>
+              }
+            </dd>
+          </dl>
+        </div>
+      </section>
+
+      <jhi-elements-rattaches [id]="directionRef.id" nature="direction" [regionId]="directionRef.region?.id" />
+    </div>
 
     <div class="pec-dossier__actions">
       <button

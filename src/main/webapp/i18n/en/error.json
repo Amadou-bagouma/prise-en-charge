@@ -14,6 +14,7 @@
       "500": "Internal server error."
     },
     "concurrencyFailure": "Another user modified this data at the same time as you. Your changes were rejected.",
+    "integrite": "This cannot be done: the item is still used elsewhere, or a value that must be unique already exists.",
     "validation": {
       "dejafaite": "Ce rattachement a déjà été vérifié.",
       "supprime": {

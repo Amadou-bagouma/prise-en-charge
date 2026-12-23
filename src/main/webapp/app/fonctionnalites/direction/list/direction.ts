@@ -1,5 +1,5 @@
 import { HttpHeaders } from '@angular/common/http';
-import { Component, effect, inject, signal, untracked } from '@angular/core';
+import { Component, OnInit, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Data, ParamMap, Router, RouterLink } from '@angular/router';
 
@@ -11,6 +11,8 @@ import { combineLatest, filter, map, tap } from 'rxjs';
 
 import { DEFAULT_SORT_DATA, ITEMS_PER_PAGE, ITEM_DELETED_EVENT, PAGE_HEADER, SORT, TOTAL_COUNT_RESPONSE_HEADER } from 'app/config';
 import { AccountService } from 'app/core/auth';
+import { IRegion } from 'app/fonctionnalites/region/region.model';
+import { RegionService } from 'app/fonctionnalites/region/service/region.service';
 import { Alert, AlertError } from 'app/shared/alert';
 import { HasAnyAuthorityDirective } from 'app/shared/auth';
 import { Authority } from 'app/shared/jhipster/constants';
@@ -43,8 +45,9 @@ import { DirectionService } from '../service/direction.service';
     ItemCount,
   ],
 })
-export class Direction {
+export class Direction implements OnInit {
   readonly directions = signal<IDirection[]>([]);
+  readonly regions = signal<IRegion[]>([]);
 
   private readonly accountService = inject(AccountService);
 
@@ -79,6 +82,7 @@ export class Direction {
   protected readonly sortService = inject(SortService);
   protected readonly filterOptions = toSignal(this.filters.filterChanges);
   protected modalService = inject(NgbModal);
+  private readonly regionService = inject(RegionService);
 
   constructor() {
     effect(() => {
@@ -108,6 +112,10 @@ export class Direction {
         });
       }
     });
+  }
+
+  ngOnInit(): void {
+    this.regionService.query({ size: 1000, sort: ['nom,asc'] }).subscribe(reponse => this.regions.set(reponse.body ?? []));
   }
 
   trackId = (item: IDirection): number => this.directionService.getDirectionIdentifier(item);
@@ -147,6 +155,15 @@ export class Direction {
     const otherFilters = this.filters.filterOptions.filter(option => option.name !== this.searchFilterName);
     const filterOptions = term ? [...otherFilters, new FilterOption(this.searchFilterName, [term])] : otherFilters;
     this.handleNavigation(1, this.sortState(), filterOptions);
+  }
+
+  valeurFiltre(nom: string): string {
+    return this.filters.filterOptions.find(option => option.name === nom)?.values[0] ?? '';
+  }
+
+  definirFiltre(nom: string, valeur: string): void {
+    const autres = this.filters.filterOptions.filter(option => option.name !== nom);
+    this.handleNavigation(1, this.sortState(), valeur ? [...autres, new FilterOption(nom, [valeur])] : autres);
   }
 
   protected fillComponentAttributeFromRoute(params: ParamMap, data: Data): void {

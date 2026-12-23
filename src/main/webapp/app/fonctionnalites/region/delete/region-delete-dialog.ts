@@ -1,18 +1,15 @@
 import { Component, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 
-import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap/modal';
 
 import { ITEM_DELETED_EVENT } from 'app/config';
-import { AlertError } from 'app/shared/alert';
-import { TranslateDirective } from 'app/shared/language';
+import { SuppressionReferentiel } from 'app/shared/referentiel';
 import { IRegion } from '../region.model';
 import { RegionService } from '../service/region.service';
 
 @Component({
   templateUrl: './region-delete-dialog.html',
-  imports: [TranslateDirective, FormsModule, FontAwesomeModule, AlertError],
+  imports: [SuppressionReferentiel],
 })
 export class RegionDeleteDialog {
   region?: IRegion;

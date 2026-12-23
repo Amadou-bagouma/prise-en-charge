@@ -7,17 +7,21 @@
     <jhi-alert-error />
     <jhi-alert />
 
-    <section class="pec-panneau">
-      <div class="pec-panneau__tete">
-        <span class="pec-panneau__titre">Région</span>
-      </div>
-      <div class="pec-panneau__corps">
-        <dl class="pec-defs">
-          <dt>Nom</dt>
-          <dd>{{ regionRef.nom || '—' }}</dd>
-        </dl>
-      </div>
-    </section>
+    <div class="pec-fiche-ref">
+      <section class="pec-panneau">
+        <div class="pec-panneau__tete">
+          <span class="pec-panneau__titre">Région</span>
+        </div>
+        <div class="pec-panneau__corps">
+          <dl class="pec-defs">
+            <dt>Nom</dt>
+            <dd>{{ regionRef.nom || '—' }}</dd>
+          </dl>
+        </div>
+      </section>
+
+      <jhi-elements-rattaches [id]="regionRef.id" nature="region" [regionId]="regionRef.id" />
+    </div>
 
     <div class="pec-dossier__actions">
       <button

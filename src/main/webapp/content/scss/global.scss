@@ -2879,3 +2879,70 @@ Dossier de prise en charge
     hyphens: auto;
   }
 }
+
+/* ==========================================================================
+Référentiel
+========================================================================== */
+
+/* L'identité à gauche, ce qui en dépend à droite ; l'un sous l'autre quand la place manque. */
+.pec-fiche-ref {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.pec-rattaches {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-3);
+}
+
+.pec-rattache {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-100);
+  border-radius: var(--radius-lg);
+  color: var(--ink-900);
+  text-decoration: none;
+}
+
+a.pec-rattache:hover {
+  border-color: var(--brand-600);
+  background: var(--brand-100);
+}
+
+.pec-rattache__ico {
+  color: var(--brand-600);
+}
+
+.pec-rattache__nb {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.pec-rattache__voir {
+  margin-top: var(--space-1);
+  color: var(--brand-600);
+  font-weight: 600;
+}
+
+.pec-etiquettes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.filter-display {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}

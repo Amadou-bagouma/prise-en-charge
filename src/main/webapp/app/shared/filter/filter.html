@@ -1,20 +1,11 @@
 @if (filters().hasAnyFilterSet()) {
-  <div class="filter-display">
-    <span jhiTranslate="entity.filters.set">Following filters are set</span>
-    <button class="btn" (click)="clearAllFilters()">
-      <fa-icon icon="times" title="{{ 'entity.filters.clearAll' | translate }}" />
+  <div class="filter-display" data-cy="filtresPoses">
+    @if (criteres().length) {
+      <span class="pec-muted">Filtré par {{ criteres().join(', ') }}</span>
+    }
+    <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" (click)="clearAllFilters()" data-cy="effacerFiltres">
+      <fa-icon class="pec-btn__ico" icon="times" />
+      <span>Effacer les filtres</span>
     </button>
-    <ul>
-      @for (filterOption of filters().filterOptions; track filterOption.name) {
-        @for (value of filterOption.values; track value) {
-          <li>
-            <span>{{ filterOption.name }}:</span> {{ value }}
-            <button class="btn" (click)="clearFilter(filterOption.name, value)">
-              <fa-icon icon="times" title="{{ 'entity.filters.clear' | translate }}" />
-            </button>
-          </li>
-        }
-      }
-    </ul>
   </div>
 }

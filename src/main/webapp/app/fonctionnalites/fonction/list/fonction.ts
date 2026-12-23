@@ -44,6 +44,9 @@ export class Fonction {
 
   sortState = sortStateSignal({});
 
+  /** Envoyé au serveur : chercher dans la page affichée passerait à côté des suivantes. */
+  readonly searchTerm = signal('');
+
   readonly itemsPerPage = signal(ITEMS_PER_PAGE);
   readonly totalItems = signal(0);
   readonly page = signal(1);
@@ -108,10 +111,16 @@ export class Fonction {
     this.handleNavigation(page, this.sortState());
   }
 
+  /** Applique la recherche, en repartant de la première page. */
+  search(): void {
+    this.handleNavigation(1, this.sortState());
+  }
+
   protected fillComponentAttributeFromRoute(params: ParamMap, data: Data): void {
     const page = params.get(PAGE_HEADER);
     this.page.set(+(page ?? 1));
     this.sortState.set(this.sortService.parseSortParam(params.get(SORT) ?? data[DEFAULT_SORT_DATA]));
+    this.searchTerm.set(params.get('recherche') ?? '');
   }
 
   protected fillComponentAttributesFromResponseBody(data: IFonction[]): IFonction[] {
@@ -129,6 +138,7 @@ export class Fonction {
       size: this.itemsPerPage(),
       sort: this.sortService.buildSortParam(this.sortState()),
     };
+    if (this.searchTerm().trim()) queryObject.recherche = this.searchTerm().trim();
     this.fonctionService.fonctionsParams.set(queryObject);
   }
 
@@ -137,6 +147,7 @@ export class Fonction {
       page,
       size: this.itemsPerPage(),
       sort: this.sortService.buildSortParam(sortState),
+      ...(this.searchTerm().trim() ? { recherche: this.searchTerm().trim() } : {}),
     };
 
     this.router.navigate(['./'], {

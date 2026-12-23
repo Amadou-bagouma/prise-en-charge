@@ -57,6 +57,7 @@
                 <fa-icon class="p-1" icon="sort" />
               </div>
             </th>
+            <th scope="col">Directions</th>
             <th scope="col" class="pec-tbl__droite"><span class="visually-hidden">Actions</span></th>
           </tr>
         </thead>
@@ -65,6 +66,15 @@
             <tr data-cy="entityTable">
               <td>
                 <a class="pec-strong" [routerLink]="['/region', region.id, 'view']">{{ region.nom }}</a>
+              </td>
+              <td>
+                @if (directions().get(region.id); as nombre) {
+                  <a [routerLink]="['/direction']" [queryParams]="{ 'filter[regionId.equals]': region.id }"
+                    >{{ nombre }} direction{{ nombre > 1 ? 's' : '' }}</a
+                  >
+                } @else {
+                  <span class="pec-muted">Aucune</span>
+                }
               </td>
               <td class="pec-tbl__droite">
                 <div ngbDropdown container="body" class="d-inline-block">
@@ -101,9 +111,11 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="2" class="pec-tbl__vide">
+              <td colspan="3" class="pec-tbl__vide">
                 @if (isLoading()) {
                   Chargement…
+                } @else if (filters.hasAnyFilterSet()) {
+                  Aucun résultat pour ces critères. Modifiez la recherche ou effacez les filtres.
                 } @else {
                   <span jhiTranslate="peccnssApp.region.home.notFound">Aucune région</span>
                 }

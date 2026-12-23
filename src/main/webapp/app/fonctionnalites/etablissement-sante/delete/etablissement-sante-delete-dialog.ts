@@ -1,18 +1,15 @@
 import { Component, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 
-import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap/modal';
 
 import { ITEM_DELETED_EVENT } from 'app/config';
-import { AlertError } from 'app/shared/alert';
-import { TranslateDirective } from 'app/shared/language';
+import { SuppressionReferentiel } from 'app/shared/referentiel';
 import { IEtablissementSante } from '../etablissement-sante.model';
 import { EtablissementSanteService } from '../service/etablissement-sante.service';
 
 @Component({
   templateUrl: './etablissement-sante-delete-dialog.html',
-  imports: [TranslateDirective, FormsModule, FontAwesomeModule, AlertError],
+  imports: [SuppressionReferentiel],
 })
 export class EtablissementSanteDeleteDialog {
   etablissementSante?: IEtablissementSante;

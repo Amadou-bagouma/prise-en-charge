@@ -24,6 +24,23 @@
       />
     </div>
 
+    <div>
+      <label class="visually-hidden" for="filtreRegion">Filtrer par région</label>
+      <select
+        id="filtreRegion"
+        class="pec-champ__ctrl"
+        [value]="valeurFiltre('regionId.equals')"
+        (change)="definirFiltre('regionId.equals', $any($event.target).value)"
+        data-cy="filtreRegion"
+      >
+        <option value="">Toutes les régions</option>
+        @for (region of regions(); track region.id) {
+          <!-- `selected` : les régions arrivent après la valeur du filtre, que le navigateur aurait déjà oubliée. -->
+          <option [value]="region.id" [selected]="valeurFiltre('regionId.equals') === '' + region.id">{{ region.nom }}</option>
+        }
+      </select>
+    </div>
+
     <jhi-filter [filters]="filters" />
 
     <div class="pec-filtres__actions">
@@ -126,6 +143,8 @@
               <td colspan="4" class="pec-tbl__vide">
                 @if (isLoading()) {
                   Chargement…
+                } @else if (filters.hasAnyFilterSet()) {
+                  Aucun résultat pour ces critères. Modifiez la recherche ou effacez les filtres.
                 } @else {
                   <span jhiTranslate="peccnssApp.direction.home.notFound">Aucune direction</span>
                 }

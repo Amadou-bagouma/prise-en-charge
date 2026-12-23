@@ -67,4 +67,16 @@ describe('TypeSoin Management Update Component', () => {
       expect(comp.saisieIncomplete()).toBe(false);
     });
   });
+
+  it('propose un code valide d’après le libellé, sans toucher à celui que l’agent a écrit', () => {
+    comp.editForm.controls.libelle.setValue('Soins dentaires (œdème) & prothèses');
+    comp.proposerCode();
+    expect(comp.editForm.controls.code.value).toBe('SOINS_DENTAIRES_OEDEME_PROTHESES');
+    expect(comp.editForm.controls.code.valid).toBe(true);
+
+    comp.editForm.controls.code.setValue('DENT');
+    comp.editForm.controls.code.markAsDirty();
+    comp.proposerCode();
+    expect(comp.editForm.controls.code.value).toBe('DENT');
+  });
 });

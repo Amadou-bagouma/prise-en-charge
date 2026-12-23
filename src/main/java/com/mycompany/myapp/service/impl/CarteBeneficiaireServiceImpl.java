@@ -143,16 +143,16 @@ public class CarteBeneficiaireServiceImpl implements CarteBeneficiaireService {
         // La carte ne court pas au-dela de la fin de droit connue du titulaire (retraite
         // programmee, enfant atteignant l'age limite) : elle attesterait d'une couverture perdue.
         Optional<LocalDate> plafond = finDroitService.plafondDeValidite(carte.getAgent(), carte.getAyantDroit());
-        if (plafond.isPresent() && !plafond.get().isAfter(aujourdhui)) {
+        if (plafond.isPresent() && !plafond.orElseThrow().isAfter(aujourdhui)) {
             throw new BadRequestAlertException(
                 "Le droit de ce beneficiaire prend fin le " +
-                    plafond.get().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")),
+                    plafond.orElseThrow().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")),
                 ENTITY_NAME,
                 "findroit.atteinte"
             );
         }
-        if (plafond.isPresent() && plafond.get().isBefore(fin)) {
-            fin = plafond.get();
+        if (plafond.isPresent() && plafond.orElseThrow().isBefore(fin)) {
+            fin = plafond.orElseThrow();
         }
         carte.setDateFinValidite(fin);
         carte.setStatutValidation(StatutValidationCarte.EN_ATTENTE_VALIDATION_DRH_1);

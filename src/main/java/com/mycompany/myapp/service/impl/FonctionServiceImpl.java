@@ -79,6 +79,13 @@ public class FonctionServiceImpl implements FonctionService {
 
     @Override
     @Transactional(readOnly = true)
+    public Page<FonctionDTO> rechercher(String recherche, Pageable pageable) {
+        if (recherche == null || recherche.isBlank()) return findAll(pageable);
+        return fonctionRepository.findAllByLibelleContainingIgnoreCase(recherche.trim(), pageable).map(fonctionMapper::toDto);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<FonctionDTO> findOne(Long id) {
         LOG.debug("Request to get Fonction : {}", id);
         return fonctionRepository.findById(id).map(fonctionMapper::toDto);

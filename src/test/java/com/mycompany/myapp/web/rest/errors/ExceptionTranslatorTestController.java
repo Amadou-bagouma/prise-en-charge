@@ -3,6 +3,7 @@ package com.mycompany.myapp.web.rest.errors;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.dao.ConcurrencyFailureException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -11,6 +12,11 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/exception-translator-test")
 public class ExceptionTranslatorTestController {
+
+    @GetMapping("/data-integrity")
+    public void dataIntegrity() {
+        throw new DataIntegrityViolationException("test data integrity");
+    }
 
     @GetMapping("/concurrency-failure")
     public void concurrencyFailure() {

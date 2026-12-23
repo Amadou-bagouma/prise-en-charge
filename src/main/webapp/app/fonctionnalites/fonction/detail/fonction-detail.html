@@ -7,17 +7,21 @@
     <jhi-alert-error />
     <jhi-alert />
 
-    <section class="pec-panneau">
-      <div class="pec-panneau__tete">
-        <span class="pec-panneau__titre" jhiTranslate="peccnssApp.fonction.detail.title">Fonction</span>
-      </div>
-      <div class="pec-panneau__corps">
-        <dl class="pec-defs">
-          <dt jhiTranslate="peccnssApp.fonction.libelle">Libellé</dt>
-          <dd>{{ fonctionRef.libelle || '—' }}</dd>
-        </dl>
-      </div>
-    </section>
+    <div class="pec-fiche-ref">
+      <section class="pec-panneau">
+        <div class="pec-panneau__tete">
+          <span class="pec-panneau__titre" jhiTranslate="peccnssApp.fonction.detail.title">Fonction</span>
+        </div>
+        <div class="pec-panneau__corps">
+          <dl class="pec-defs">
+            <dt jhiTranslate="peccnssApp.fonction.libelle">Libellé</dt>
+            <dd>{{ fonctionRef.libelle || '—' }}</dd>
+          </dl>
+        </div>
+      </section>
+
+      <jhi-elements-rattaches [id]="fonctionRef.id" nature="fonction" />
+    </div>
 
     <div class="pec-dossier__actions">
       <button

@@ -42,6 +42,15 @@ public interface FonctionService {
     Page<FonctionDTO> findAll(Pageable pageable);
 
     /**
+     * Les fonctions dont le libelle contient le texte cherche, sans tenir compte de la casse.
+     *
+     * @param recherche le texte cherche ; vide ou absent, toutes les fonctions sont rendues.
+     * @param pageable the pagination information.
+     * @return the list of entities.
+     */
+    Page<FonctionDTO> rechercher(String recherche, Pageable pageable);
+
+    /**
      * Get the "id" fonction.
      *
      * @param id the id of the entity.

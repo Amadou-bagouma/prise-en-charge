@@ -33,13 +33,13 @@
           <dt>Pièces justificatives requises</dt>
           <dd>
             @if (typeSoinRef.piecesRequises?.length) {
-              <ul class="mb-0">
+              <ul class="pec-etiquettes">
                 @for (piece of typeSoinRef.piecesRequises; track piece) {
-                  <li>{{ piece }}</li>
+                  <li class="pec-badge pec-badge--info">{{ piece }}</li>
                 }
               </ul>
             } @else {
-              Aucune catégorie configurée
+              <span class="pec-muted">Aucune : une demande pour ce soin se soumet sans pièce particulière.</span>
             }
           </dd>
         </dl>
@@ -51,7 +51,7 @@
         type="button"
         [routerLink]="['/type-soin', typeSoinRef.id, 'edit']"
         *jhiHasAnyAuthority="['ROLE_REFERENTIEL_MODIFIER', 'ROLE_ADMIN']"
-        class="pec-btn pec-btn--secondaire"
+        class="pec-btn pec-btn--primaire"
       >
         <fa-icon class="pec-btn__ico" icon="pencil-alt" />
         <span jhiTranslate="entity.action.edit">Edit</span>

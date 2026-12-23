@@ -1,4 +1,5 @@
 import { MockInstance, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { HttpResponse } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
@@ -8,6 +9,8 @@ import { faEye, faPencilAlt, faPlus, faSearch, faSort, faSortDown, faSortUp, faS
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap/modal';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Subject, of } from 'rxjs';
+
+import { DirectionService } from 'app/fonctionnalites/direction/service/direction.service';
 
 import { sampleWithRequiredData } from '../region.test-samples';
 import { RegionService } from '../service/region.service';
@@ -56,6 +59,10 @@ describe('Region Management Component', () => {
       ],
     });
 
+    // L'écran lit aussi cette liste, pour ses effectifs : les specs ne portent que sur la sienne.
+    vi.spyOn(TestBed.inject(DirectionService), 'query').mockReturnValue(
+      of(new HttpResponse({ body: [{ id: 1, region: { id: 3454 } }, { id: 2, region: { id: 3454 } }, { id: 3 }] })),
+    );
     fixture = TestBed.createComponent(Region);
     comp = fixture.componentInstance;
     service = TestBed.inject(RegionService);
@@ -212,5 +219,12 @@ describe('Region Management Component', () => {
       expect(ngbModal.open).toHaveBeenCalled();
       expect(comp.load).not.toHaveBeenCalled();
     });
+  });
+
+  it('compte les directions de chaque région', () => {
+    comp.ngOnInit();
+
+    expect(comp.directions().get(3454)).toBe(2);
+    expect(comp.directions().get(1)).toBeUndefined();
   });
 });

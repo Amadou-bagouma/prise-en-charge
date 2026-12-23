@@ -140,6 +140,15 @@ export class TypeSoin {
     this.handleNavigation(1, this.sortState(), filterOptions);
   }
 
+  valeurFiltre(nom: string): string {
+    return this.filters.filterOptions.find(option => option.name === nom)?.values[0] ?? '';
+  }
+
+  definirFiltre(nom: string, valeur: string): void {
+    const autres = this.filters.filterOptions.filter(option => option.name !== nom);
+    this.handleNavigation(1, this.sortState(), valeur ? [...autres, new FilterOption(nom, [valeur])] : autres);
+  }
+
   protected fillComponentAttributeFromRoute(params: ParamMap, data: Data): void {
     const page = params.get(PAGE_HEADER);
     this.page.set(+(page ?? 1));
