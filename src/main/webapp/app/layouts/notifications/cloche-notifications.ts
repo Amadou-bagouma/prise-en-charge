@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
-import { filter } from 'rxjs';
+import { Subscription, filter } from 'rxjs';
 
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { NgbDropdown, NgbDropdownMenu, NgbDropdownToggle } from '@ng-bootstrap/ng-bootstrap/dropdown';
@@ -10,6 +10,8 @@ import { AccountService } from 'app/core/auth';
 import { INotification } from 'app/fonctionnalites/notification/notification.model';
 import { NotificationService } from 'app/fonctionnalites/notification/service/notification.service';
 import { FormatMediumDatetimePipe } from 'app/shared/date';
+import { Action } from 'app/shared/jhipster/actions.constants';
+import { Authority } from 'app/shared/jhipster/constants';
 import { AvisDiffuse, AvisTempsReelService } from './avis-temps-reel.service';
 
 /** Au-delà, la liste devient un écran : le lien « tout voir » prend le relais. */
@@ -46,6 +48,7 @@ export class ClocheNotifications {
   private readonly tempsReel = inject(AvisTempsReelService);
   private readonly accountService = inject(AccountService);
   private readonly router = inject(Router);
+  private lecture?: Subscription;
 
   /** Chaque changement d'ecran est une occasion de reverifier ce qui attend. */
   private readonly navigation = toSignal(this.router.events.pipe(filter(e => e instanceof NavigationEnd)), { initialValue: null });
@@ -131,13 +134,15 @@ export class ClocheNotifications {
    * perdre confiance dans tout le reste.
    */
   rafraichir(): void {
-    if (!this.accountService.account()) {
+    this.lecture?.unsubscribe();
+    if (!this.accountService.hasAnyAuthority([Action.NOTIFICATION_CONSULTER, Authority.ADMIN])) {
+      this.enCours.set(false);
       this.avis.set([]);
       this.nonLus.set(0);
       return;
     }
     this.enCours.set(true);
-    this.notificationService
+    this.lecture = this.notificationService
       .query({
         mesNotifications: true,
         'lu.equals': false,

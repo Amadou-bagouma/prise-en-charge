@@ -231,7 +231,7 @@ public class BoiteReceptionServiceImpl implements BoiteReceptionService {
         return boiteReceptionRepository.trouverParProfil(profil.getId()).orElseGet(() -> creerBoite(profil));
     }
 
-    /** Le profil de l'utilisateur courant, avec ses droits charges. */
+    /** Le profil de l'utilisateur courant et ses droits, pris dans le cache des comptes. */
     private Profil profilCourant() {
         User utilisateur = SecurityUtils.getCurrentUserLogin()
             .flatMap(userRepository::findOneWithAuthoritiesByLogin)
@@ -241,7 +241,7 @@ public class BoiteReceptionServiceImpl implements BoiteReceptionService {
             // Un utilisateur sans profil ne porte aucun droit : il ne peut donc voir aucune tache.
             throw new AccessDeniedException("Aucun profil n'est attribue a votre compte");
         }
-        return profilRepository.findOneWithAuthoritiesById(profil.getId()).orElse(profil);
+        return profil;
     }
 
     /** Recalcule les compteurs a partir des taches en portee et les reporte sur la boite. */

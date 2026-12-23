@@ -5,14 +5,17 @@ import { signal } from '@angular/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { AccountService } from 'app/core/auth';
+import { Action } from 'app/shared/jhipster/actions.constants';
 
 import { ChargeTravailService } from './charge-travail.service';
 
 describe('ChargeTravailService', () => {
   let service: ChargeTravailService;
   let httpMock: HttpTestingController;
+  let droits: string[];
 
   beforeEach(() => {
+    droits = [Action.DEMANDE_CONSULTER, Action.TACHE_CONSULTER, Action.NOTIFICATION_CONSULTER];
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -21,7 +24,7 @@ describe('ChargeTravailService', () => {
           provide: AccountService,
           useValue: {
             account: signal({ login: 'gestionnaire' }),
-            hasAnyAuthority: () => false,
+            hasAnyAuthority: (demandes: string | string[]) => [demandes].flat().some(droit => droits.includes(droit)),
           },
         },
       ],
@@ -63,6 +66,27 @@ describe('ChargeTravailService', () => {
     expect(service.notifications()).toBe(3);
     expect(service.demandesEcheanceDepassee()).toBe(4);
     expect(service.demandesEcheanceProche()).toBe(5);
+  });
+
+  it('ne demande que ce que les droits permettent de lire', () => {
+    droits = [Action.NOTIFICATION_CONSULTER];
+    service.rafraichir();
+
+    httpMock.expectOne(requete => requete.url.endsWith('api/notifications/count')).flush(2);
+
+    expect(service.notifications()).toBe(2);
+    expect(service.demandes()).toBeUndefined();
+    expect(service.taches()).toBeUndefined();
+  });
+
+  it('abandonne la lecture en cours quand une autre commence', () => {
+    service.rafraichir();
+    const premieres = httpMock.match(requete => requete.url.endsWith('/count'));
+    service.rafraichir();
+
+    expect(premieres.every(requete => requete.cancelled)).toBe(true);
+    httpMock.match(requete => requete.url.endsWith('/count')).forEach(requete => requete.flush(7));
+    expect(service.demandes()).toBe(7);
   });
 
   it('laisse vide un compteur indisponible, sans perdre les autres', () => {

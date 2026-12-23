@@ -121,7 +121,7 @@ public class NotificationServiceImpl implements NotificationService {
     /** L'agent ne solde que sa propre boite : l'identifiant vient du jeton, jamais du client. */
     private Long utilisateurCourantId() {
         return SecurityUtils.getCurrentUserLogin()
-            .flatMap(userRepository::findOneByLogin)
+            .flatMap(userRepository::findOneWithAuthoritiesByLogin)
             .map(User::getId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Current user could not be found"));
     }

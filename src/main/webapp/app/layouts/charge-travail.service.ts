@@ -1,11 +1,12 @@
 import { HttpClient } from '@angular/common/http';
 import { Service, inject, signal } from '@angular/core';
 
-import { forkJoin, of } from 'rxjs';
+import { Observable, Subscription, forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
 import { serverApiUrl } from 'app/config';
 import { AccountService } from 'app/core/auth';
+import { Action } from 'app/shared/jhipster/actions.constants';
 import { Authority } from 'app/shared/jhipster/constants';
 import { StatutDemande } from 'app/fonctionnalites/enumerations/statut-demande.model';
 
@@ -43,8 +44,11 @@ export class ChargeTravailService {
 
   private readonly http = inject(HttpClient);
   private readonly accountService = inject(AccountService);
+  private lecture?: Subscription;
 
   rafraichir(): void {
+    // Un écran quitté avant la réponse n'a plus besoin de ses compteurs : le suivant relit les siens.
+    this.lecture?.unsubscribe();
     if (!this.accountService.account()) {
       return;
     }
@@ -53,16 +57,20 @@ export class ChargeTravailService {
     const maintenant = new Date();
     const dansTroisJours = new Date(maintenant.getTime() + 3 * 24 * 60 * 60 * 1000);
 
-    forkJoin({
-      demandes: this.compter('demande-prise-en-charges', statutsAttendus.length ? { 'statut.in': statutsAttendus } : {}),
-      taches: this.compter('taches', { 'statut.in': ['A_FAIRE', 'EN_COURS', 'EN_ATTENTE'] }),
+    this.lecture = forkJoin({
+      demandes: this.compter(
+        Action.DEMANDE_CONSULTER,
+        'demande-prise-en-charges',
+        statutsAttendus.length ? { 'statut.in': statutsAttendus } : {},
+      ),
+      taches: this.compter(Action.TACHE_CONSULTER, 'taches', { 'statut.in': ['A_FAIRE', 'EN_COURS', 'EN_ATTENTE'] }),
       // Le meme perimetre que la boite de reception : mes notifications, pas celles de tous.
-      notifications: this.compter('notifications', { mesNotifications: 'true', 'lu.equals': 'false' }),
-      demandesEcheanceDepassee: this.compter('demande-prise-en-charges', {
+      notifications: this.compter(Action.NOTIFICATION_CONSULTER, 'notifications', { mesNotifications: 'true', 'lu.equals': 'false' }),
+      demandesEcheanceDepassee: this.compter(Action.DEMANDE_CONSULTER, 'demande-prise-en-charges', {
         'dateEcheance.lessThan': maintenant.toISOString(),
         'statut.in': STATUTS_OUVERTS,
       }),
-      demandesEcheanceProche: this.compter('demande-prise-en-charges', {
+      demandesEcheanceProche: this.compter(Action.DEMANDE_CONSULTER, 'demande-prise-en-charges', {
         'dateEcheance.greaterThanOrEqual': maintenant.toISOString(),
         'dateEcheance.lessThanOrEqual': dansTroisJours.toISOString(),
         'statut.in': STATUTS_OUVERTS,
@@ -98,8 +106,16 @@ export class ChargeTravailService {
     return statuts;
   }
 
-  /** Un compteur indisponible ne casse pas la navigation : il reste simplement vide. */
-  private compter(ressource: string, params: Record<string, string | string[]>) {
+  /**
+   * Un compteur indisponible ne casse pas la navigation : il reste simplement vide.
+   *
+   * Sans le droit de lecture, rien n'est demandé : le serveur refuserait à chaque changement d'écran,
+   * et chaque refus ferait relire le compte (voir droitsModifiesInterceptor).
+   */
+  private compter(droit: Action, ressource: string, params: Record<string, string | string[]>): Observable<number | undefined> {
+    if (!this.accountService.hasAnyAuthority([droit, Authority.ADMIN])) {
+      return of(undefined);
+    }
     return this.http
       .get<number>(`${serverApiUrl}api/${ressource}/count`, { params })
       .pipe(catchError(() => of(undefined as number | undefined)));

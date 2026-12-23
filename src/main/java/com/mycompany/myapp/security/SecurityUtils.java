@@ -100,7 +100,8 @@ public final class SecurityUtils {
      */
     public static boolean hasCurrentUserAnyOfAuthorities(String... authorities) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        return authentication != null && getAuthorities(authentication).anyMatch(authority -> List.of(authorities).contains(authority));
+        List<String> cherches = List.of(authorities);
+        return authentication != null && getAuthorities(authentication).anyMatch(cherches::contains);
     }
 
     /**

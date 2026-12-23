@@ -103,10 +103,14 @@ public class AccountResource {
     @GetMapping("/account")
     public AdminUserDTO getAccount() {
         LOG.debug("REST request to get account");
-        return userService
+        AdminUserDTO compte = userService
             .getUserWithAuthorities()
             .map(AdminUserDTO::new)
             .orElseThrow(() -> new AccountResourceException("User could not be found"));
+        // Lu a chaque ouverture de l'application, qui n'affiche pas l'image de la signature.
+        compte.setSignature(null);
+        compte.setSignatureContentType(null);
+        return compte;
     }
 
     /**

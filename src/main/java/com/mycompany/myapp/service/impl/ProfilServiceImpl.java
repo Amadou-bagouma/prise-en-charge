@@ -6,14 +6,17 @@ import com.mycompany.myapp.domain.User;
 import com.mycompany.myapp.repository.BoiteReceptionRepository;
 import com.mycompany.myapp.repository.ProfilRepository;
 import com.mycompany.myapp.repository.UserRepository;
+import com.mycompany.myapp.repository.UserRepository.TitulairesParProfil;
 import com.mycompany.myapp.service.CacheComptes;
 import com.mycompany.myapp.service.ProfilService;
 import com.mycompany.myapp.service.dto.ProfilDTO;
 import com.mycompany.myapp.service.mapper.ProfilMapper;
 import com.mycompany.myapp.web.rest.errors.BadRequestAlertException;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.cache.CacheManager;
@@ -139,7 +142,7 @@ public class ProfilServiceImpl implements ProfilService {
     @Transactional(readOnly = true)
     public Page<ProfilDTO> findAll(Pageable pageable) {
         LOG.debug("Request to get all Profils");
-        return profilRepository.findAll(pageable).map(profilMapper::toDto).map(this::avecTitulaires);
+        return avecTitulaires(profilRepository.findAll(pageable).map(profilMapper::toDto));
     }
 
     @Override
@@ -149,7 +152,7 @@ public class ProfilServiceImpl implements ProfilService {
             return findAll(pageable);
         }
         LOG.debug("Request to search Profils on {}", fragment);
-        return profilRepository.findByNomContainingIgnoreCase(fragment.trim(), pageable).map(profilMapper::toDto).map(this::avecTitulaires);
+        return avecTitulaires(profilRepository.findByNomContainingIgnoreCase(fragment.trim(), pageable).map(profilMapper::toDto));
     }
 
     @Override
@@ -163,6 +166,19 @@ public class ProfilServiceImpl implements ProfilService {
     private ProfilDTO avecTitulaires(ProfilDTO profil) {
         profil.setNombreTitulaires(userRepository.countByProfilId(profil.getId()));
         return profil;
+    }
+
+    /** Complete toute une page d'un coup, plutot que d'interroger la base profil par profil. */
+    private Page<ProfilDTO> avecTitulaires(Page<ProfilDTO> page) {
+        List<Long> ids = page.map(ProfilDTO::getId).getContent();
+        Map<Long, Long> titulaires = ids.isEmpty()
+            ? Map.of()
+            : userRepository
+                  .compterParProfil(ids)
+                  .stream()
+                  .collect(Collectors.toMap(TitulairesParProfil::getProfilId, TitulairesParProfil::getNombre));
+        page.forEach(profil -> profil.setNombreTitulaires(titulaires.getOrDefault(profil.getId(), 0L)));
+        return page;
     }
 
     @Override

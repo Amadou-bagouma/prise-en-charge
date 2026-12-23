@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Service, inject, signal } from '@angular/core';
+import { Service, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { TranslateService } from '@ngx-translate/core';
@@ -15,6 +15,8 @@ export class AccountService {
   private readonly userIdentity = signal<Account | null>(null);
   // eslint-disable-next-line @typescript-eslint/member-ordering
   readonly account = this.userIdentity.asReadonly();
+  /** Les droits du compte, indexés une fois par changement de compte : menus, boutons et lignes de tableau les consultent sans cesse. */
+  private readonly droits = computed(() => new Set(this.userIdentity()?.authorities ?? []));
   private accountCache$?: Observable<Account> | null;
 
   private readonly translateService = inject(TranslateService);
@@ -34,14 +36,8 @@ export class AccountService {
   }
 
   hasAnyAuthority(authorities: string[] | string): boolean {
-    const userIdentity = this.userIdentity();
-    if (!userIdentity) {
-      return false;
-    }
-    if (!Array.isArray(authorities)) {
-      authorities = [authorities];
-    }
-    return userIdentity.authorities.some((authority: string) => authorities.includes(authority));
+    const droits = this.droits();
+    return Array.isArray(authorities) ? authorities.some(authority => droits.has(authority)) : droits.has(authorities);
   }
 
   identity(force?: boolean): Observable<Account | null> {

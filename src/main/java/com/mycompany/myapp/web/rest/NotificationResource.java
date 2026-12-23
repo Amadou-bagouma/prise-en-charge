@@ -80,7 +80,7 @@ public class NotificationResource {
             return criteria;
         }
         Long currentUserId = SecurityUtils.getCurrentUserLogin()
-            .flatMap(userRepository::findOneByLogin)
+            .flatMap(userRepository::findOneWithAuthoritiesByLogin)
             .map(User::getId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Current user could not be found"));
 
@@ -109,7 +109,7 @@ public class NotificationResource {
 
     private Long currentUserId() {
         return SecurityUtils.getCurrentUserLogin()
-            .flatMap(userRepository::findOneByLogin)
+            .flatMap(userRepository::findOneWithAuthoritiesByLogin)
             .map(User::getId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Current user could not be found"));
     }
@@ -123,7 +123,7 @@ public class NotificationResource {
             return;
         }
         Long currentUserId = SecurityUtils.getCurrentUserLogin()
-            .flatMap(userRepository::findOneByLogin)
+            .flatMap(userRepository::findOneWithAuthoritiesByLogin)
             .map(User::getId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Current user could not be found"));
         boolean allowed = notificationRepository
@@ -314,7 +314,7 @@ public class NotificationResource {
         Optional<NotificationDTO> notificationDTO = notificationService.findOne(id);
         if (!SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.ADMIN)) {
             Long currentUserId = SecurityUtils.getCurrentUserLogin()
-                .flatMap(userRepository::findOneByLogin)
+                .flatMap(userRepository::findOneWithAuthoritiesByLogin)
                 .map(User::getId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Current user could not be found"));
             notificationDTO = notificationDTO.filter(

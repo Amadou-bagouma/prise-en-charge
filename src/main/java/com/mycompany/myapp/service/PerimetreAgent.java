@@ -96,6 +96,17 @@ public class PerimetreAgent {
     private static final long AUCUN_AGENT = -1L;
 
     /**
+     * Le compte connecte, servi par le cache des comptes que tout changement de droits purge.
+     *
+     * <p>Chaque appel verifie plusieurs fois son perimetre : relire le compte en base a chaque fois
+     * faisait la moitie des requetes d'un ecran. L'entite est detachee : on n'y lit que ce que
+     * {@code findOneWithAuthoritiesByLogin} charge.
+     */
+    private Optional<User> compteCourant() {
+        return SecurityUtils.getCurrentUserLogin().flatMap(userRepository::findOneWithAuthoritiesByLogin);
+    }
+
+    /**
      * L'agent auquel borner la reponse, present des que le compte courant est borne.
      *
      * <p>Vide seulement pour le personnel administratif, qui instruit les dossiers de tous. Un
@@ -107,13 +118,7 @@ public class PerimetreAgent {
         if (!estBorne()) {
             return Optional.empty();
         }
-        return Optional.of(
-            SecurityUtils.getCurrentUserLogin()
-                .flatMap(userRepository::findOneByLogin)
-                .map(User::getAgent)
-                .map(Agent::getId)
-                .orElse(AUCUN_AGENT)
-        );
+        return Optional.of(compteCourant().map(User::getAgent).map(Agent::getId).orElse(AUCUN_AGENT));
     }
 
     /**
@@ -173,13 +178,7 @@ public class PerimetreAgent {
         if (estBorne() || SecurityUtils.hasCurrentUserThisAuthority(AuthoritiesConstants.ADMIN)) {
             return Optional.empty();
         }
-        return Optional.of(
-            SecurityUtils.getCurrentUserLogin()
-                .flatMap(userRepository::findOneByLogin)
-                .map(User::getRegion)
-                .map(Region::getId)
-                .orElse(AUCUNE_REGION)
-        );
+        return Optional.of(compteCourant().map(User::getRegion).map(Region::getId).orElse(AUCUNE_REGION));
     }
 
     /**
@@ -194,12 +193,21 @@ public class PerimetreAgent {
         if (SecurityUtils.hasCurrentUserThisAuthority(AuthoritiesConstants.ADMIN)) {
             return Optional.empty();
         }
-        Optional<User> compte = SecurityUtils.getCurrentUserLogin().flatMap(userRepository::findOneByLogin);
+        Optional<User> compte = compteCourant();
         return Optional.of(
             compte
                 .map(User::getRegion)
                 .map(Region::getId)
-                .or(() -> compte.map(User::getAgent).map(Agent::getDirection).map(Direction::getRegion).map(Region::getId))
+                // La direction n'est pas chargee avec le compte en cache : on la lit sur la fiche de l'agent.
+                .or(() ->
+                    compte
+                        .map(User::getAgent)
+                        .map(Agent::getId)
+                        .flatMap(agentRepository::findById)
+                        .map(Agent::getDirection)
+                        .map(Direction::getRegion)
+                        .map(Region::getId)
+                )
                 .orElse(AUCUNE_REGION)
         );
     }

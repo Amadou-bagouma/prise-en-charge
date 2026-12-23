@@ -41,7 +41,7 @@ class PerimetreAgentTest {
         niamey.setId(1L);
         User compte = new User();
         compte.setRegion(niamey);
-        when(userRepository.findOneByLogin("awa")).thenReturn(Optional.of(compte));
+        when(userRepository.findOneWithAuthoritiesByLogin("awa")).thenReturn(Optional.of(compte));
 
         assertThatCode(() -> perimetreAgent.exigerRegionDuCompte(1L)).doesNotThrowAnyException();
         assertThatThrownBy(() -> perimetreAgent.exigerRegionDuCompte(2L)).isInstanceOf(AccessDeniedException.class);

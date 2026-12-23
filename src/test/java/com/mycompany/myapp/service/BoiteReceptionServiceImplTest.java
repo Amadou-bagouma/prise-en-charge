@@ -66,7 +66,6 @@ class BoiteReceptionServiceImplTest {
         compte.setId(9L);
         compte.setProfil(profil);
         when(comptes.findOneWithAuthoritiesByLogin("awa")).thenReturn(Optional.of(compte));
-        when(profils.findOneWithAuthoritiesById(4L)).thenReturn(Optional.of(profil));
         when(perimetre.regionDuCompteCourant()).thenReturn(Optional.of(NIAMEY));
         SecurityContextHolder.getContext().setAuthentication(new TestingAuthenticationToken("awa", "n/a"));
     }

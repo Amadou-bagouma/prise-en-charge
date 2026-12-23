@@ -2,12 +2,15 @@ package com.mycompany.myapp.repository;
 
 import com.mycompany.myapp.domain.User;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.*;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -74,4 +77,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * nombre.
      */
     long countByProfilId(Long profilId);
+
+    /** Le meme compte pour toute une page de profils, en une requete ; un profil sans titulaire n'y figure pas. */
+    @Query("select u.profil.id as profilId, count(u) as nombre from User u where u.profil.id in :profils group by u.profil.id")
+    List<TitulairesParProfil> compterParProfil(@Param("profils") Collection<Long> profils);
+
+    interface TitulairesParProfil {
+        Long getProfilId();
+
+        long getNombre();
+    }
 }

@@ -90,7 +90,7 @@ public class TacheResource {
             return criteria;
         }
         Long currentUserId = SecurityUtils.getCurrentUserLogin()
-            .flatMap(userRepository::findOneByLogin)
+            .flatMap(userRepository::findOneWithAuthoritiesByLogin)
             .map(User::getId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Current user could not be found"));
 
@@ -115,7 +115,7 @@ public class TacheResource {
             return;
         }
         Long currentUserId = SecurityUtils.getCurrentUserLogin()
-            .flatMap(userRepository::findOneByLogin)
+            .flatMap(userRepository::findOneWithAuthoritiesByLogin)
             .map(User::getId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Current user could not be found"));
         boolean allowed = tacheRepository
@@ -268,7 +268,7 @@ public class TacheResource {
         Optional<TacheDTO> tacheDTO = tacheService.findOne(id);
         if (!SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.ADMIN)) {
             Long currentUserId = SecurityUtils.getCurrentUserLogin()
-                .flatMap(userRepository::findOneByLogin)
+                .flatMap(userRepository::findOneWithAuthoritiesByLogin)
                 .map(User::getId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Current user could not be found"));
             tacheDTO = tacheDTO.filter(dto -> dto.getUtilisateur() != null && currentUserId.equals(dto.getUtilisateur().getId()));
