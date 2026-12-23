@@ -21,13 +21,17 @@ public final class CacheComptes {
     public static void purger(CacheManager cacheManager, User compte) {
         String login = compte.getLogin();
         String courriel = compte.getEmail();
-        retirer(cacheManager, login, courriel);
+        toutDeSuiteEtApresLaTransaction(() -> retirer(cacheManager, login, courriel));
+    }
+
+    static void toutDeSuiteEtApresLaTransaction(Runnable retrait) {
+        retrait.run();
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(
                 new TransactionSynchronization() {
                     @Override
                     public void afterCompletion(int statut) {
-                        retirer(cacheManager, login, courriel);
+                        retrait.run();
                     }
                 }
             );
@@ -39,7 +43,7 @@ public final class CacheComptes {
         retirer(cacheManager.getCache(UserRepository.USERS_BY_EMAIL_CACHE), courriel);
     }
 
-    private static void retirer(Cache cache, String cle) {
+    static void retirer(Cache cache, String cle) {
         if (cache != null && cle != null) {
             cache.evictIfPresent(cle);
         }

@@ -54,6 +54,7 @@ public class CacheConfiguration {
         return cm -> {
             createCache(cm, com.mycompany.myapp.repository.UserRepository.USERS_BY_LOGIN_CACHE, comptes);
             createCache(cm, com.mycompany.myapp.repository.UserRepository.USERS_BY_EMAIL_CACHE, comptes);
+            createCache(cm, com.mycompany.myapp.repository.ParametreRepository.VALEURS_CACHE, comptes);
             createCache(cm, com.mycompany.myapp.domain.User.class.getName(), comptes);
             createCache(cm, com.mycompany.myapp.domain.Authority.class.getName(), comptes);
             createCache(cm, com.mycompany.myapp.domain.User.class.getName() + ".authorities", comptes);
@@ -67,6 +68,7 @@ public class CacheConfiguration {
             createCache(cm, com.mycompany.myapp.domain.Fonction.class.getName());
             createCache(cm, com.mycompany.myapp.domain.TypeSoin.class.getName());
             createCache(cm, com.mycompany.myapp.domain.TypeSoin.class.getName() + ".demandes");
+            createCache(cm, com.mycompany.myapp.domain.TypeSoin.class.getName() + ".piecesRequises");
             createCache(cm, com.mycompany.myapp.domain.EtablissementSante.class.getName());
             createCache(cm, com.mycompany.myapp.domain.DemandePriseEnCharge.class.getName());
             createCache(cm, com.mycompany.myapp.domain.DemandePriseEnCharge.class.getName() + ".typeSoins");
@@ -94,6 +96,8 @@ public class CacheConfiguration {
             cache.clear();
         } else {
             cm.createCache(cacheName, configuration);
+            // Sans releve, l'ecran « Metriques » affiche zero partout et rien ne dit si un cache sert.
+            cm.enableStatistics(cacheName, true);
         }
     }
 }

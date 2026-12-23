@@ -5,6 +5,7 @@ import com.mycompany.myapp.repository.ParametreRepository;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -112,9 +113,13 @@ public class Parametres {
     }
 
     private Optional<String> texteBrut(String code) {
-        return parametreRepository
-            .findOneByCode(code)
-            .map(Parametre::getValeur)
-            .filter(valeur -> !valeur.isBlank());
+        return parametreRepository.findValeurByCode(code).filter(valeur -> !valeur.isBlank());
+    }
+
+    /** A appeler des qu'un reglage est modifie : sans cela, l'ancienne valeur resterait appliquee. */
+    public static void oublier(CacheManager cacheManager, String code) {
+        CacheComptes.toutDeSuiteEtApresLaTransaction(() ->
+            CacheComptes.retirer(cacheManager.getCache(ParametreRepository.VALEURS_CACHE), code)
+        );
     }
 }

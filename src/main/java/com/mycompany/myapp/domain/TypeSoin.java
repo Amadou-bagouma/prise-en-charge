@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 
@@ -84,6 +85,8 @@ public class TypeSoin extends AbstractAuditingEntity<Long> implements Serializab
     @CollectionTable(name = "rel_type_soin__piece_requise", joinColumns = @JoinColumn(name = "type_soin_id"))
     @OrderColumn(name = "ordre")
     @Column(name = "piece_requise", length = 100, nullable = false)
+    @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
+    @BatchSize(size = 20)
     private List<String> piecesRequises = new ArrayList<>();
 
     @ManyToMany(mappedBy = "typeSoins")

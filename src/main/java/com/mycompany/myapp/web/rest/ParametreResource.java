@@ -14,6 +14,7 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.CacheManager;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -47,8 +48,11 @@ public class ParametreResource {
 
     private final ParametreRepository parametreRepository;
 
-    public ParametreResource(ParametreRepository parametreRepository) {
+    private final CacheManager cacheManager;
+
+    public ParametreResource(ParametreRepository parametreRepository, CacheManager cacheManager) {
         this.parametreRepository = parametreRepository;
+        this.cacheManager = cacheManager;
     }
 
     /**
@@ -138,6 +142,7 @@ public class ParametreResource {
             parametre.setValeurBinaireContentType(parametreDTO.getValeurBinaireContentType());
         }
         parametre = parametreRepository.save(parametre);
+        Parametres.oublier(cacheManager, parametre.getCode());
         return ResponseEntity.ok()
             .headers(HeaderUtil.createEntityUpdateAlert(applicationName, true, ENTITY_NAME, parametre.getCode()))
             .body(toDto(parametre));
