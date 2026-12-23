@@ -35,6 +35,7 @@
 <p class="print-aide no-print" role="status" data-cy="etatCartesRegion">
   @if (chargement()) {
     Chargement des cartes : {{ cartes().length }} / {{ total() }}…
+    <progress class="pec-avancement" [value]="cartes().length" [max]="total() || 1" aria-label="Cartes chargées"></progress>
   } @else if (complet() && cartes().length === 0) {
     Aucune carte à imprimer dans cette région.
   } @else if (complet()) {

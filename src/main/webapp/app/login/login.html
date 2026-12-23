@@ -77,7 +77,15 @@
           <span>Rester connecté sur ce poste</span>
         </label>
 
-        <button type="submit" class="login-button" [disabled]="loginForm.invalid" data-cy="submit">Se connecter</button>
+        <button
+          type="submit"
+          class="login-button"
+          [disabled]="loginForm.invalid || connexionEnCours()"
+          [attr.aria-busy]="connexionEnCours()"
+          data-cy="submit"
+        >
+          {{ connexionEnCours() ? 'Connexion…' : 'Se connecter' }}
+        </button>
       </form>
 
       <p class="login-pied">En cas d'oubli de mot de passe, contactez l'administrateur de l'application.</p>

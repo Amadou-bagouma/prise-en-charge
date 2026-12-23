@@ -16,6 +16,7 @@ import { Filter, FilterOption, FilterOptions, IFilterOption, IFilterOptions } fr
 import { TranslateDirective } from 'app/shared/language';
 import { ItemCount } from 'app/shared/pagination';
 import { SortByDirective, SortDirective, SortService, type SortState, sortStateSignal } from 'app/shared/sort';
+import { Squelette, garderPendantChargement } from 'app/shared/squelette';
 import { TypeSoinDeleteDialog } from '../delete/type-soin-delete-dialog';
 import { ITypeSoin } from '../type-soin.model';
 import { TypeSoinService } from '../service/type-soin.service';
@@ -24,6 +25,7 @@ import { TypeSoinService } from '../service/type-soin.service';
   selector: 'jhi-type-soin',
   templateUrl: './type-soin.html',
   imports: [
+    Squelette,
     HasAnyAuthorityDirective,
     RouterLink,
     FontAwesomeModule,
@@ -83,9 +85,11 @@ export class TypeSoin {
         this.fillComponentAttributesFromResponseHeader(headers);
       }
     });
-    effect(() => {
-      this.typeSoins.set(this.fillComponentAttributesFromResponseBody([...this.typeSoinService.typeSoins()]));
-    });
+    garderPendantChargement(
+      this.typeSoins,
+      () => this.fillComponentAttributesFromResponseBody([...this.typeSoinService.typeSoins()]),
+      this.isLoading,
+    );
     effect(() => {
       const activatedRouteState = this.activatedRouteState();
       untracked(() => {

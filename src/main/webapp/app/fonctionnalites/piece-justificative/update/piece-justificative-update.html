@@ -250,7 +250,10 @@
           [disabled]="isSaving() || lectureEnCours()"
           class="pec-btn pec-btn--primaire"
         >
-          <fa-icon class="pec-btn__ico" icon="save" /><span jhiTranslate="entity.action.save">Sauvegarder</span>
+          <fa-icon class="pec-btn__ico" [icon]="isSaving() ? 'sync' : 'save'" [animation]="isSaving() ? 'spin' : undefined" /><span
+            jhiTranslate="entity.action.save"
+            >Sauvegarder</span
+          >
         </button>
       }
     </div>

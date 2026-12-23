@@ -16,6 +16,7 @@ import { TranslateDirective } from 'app/shared/language';
 import { ItemCount } from 'app/shared/pagination';
 import { SortByDirective, SortDirective, SortService, type SortState, sortStateSignal } from 'app/shared/sort';
 import { AuthorityService } from 'app/fonctionnalites/admin/authority/service/authority.service';
+import { Squelette, garderPendantChargement } from 'app/shared/squelette';
 import { ProfilDeleteDialog } from '../delete/profil-delete-dialog';
 import { IProfil } from '../profil.model';
 import { ProfilService } from '../service/profil.service';
@@ -24,6 +25,7 @@ import { ProfilService } from '../service/profil.service';
   selector: 'jhi-profil',
   templateUrl: './profil.html',
   imports: [
+    Squelette,
     HasAnyAuthorityDirective,
     RouterLink,
     FontAwesomeModule,
@@ -105,9 +107,11 @@ export class Profil {
         this.fillComponentAttributesFromResponseHeader(headers);
       }
     });
-    effect(() => {
-      this.profils.set(this.fillComponentAttributesFromResponseBody([...this.profilService.profils()]));
-    });
+    garderPendantChargement(
+      this.profils,
+      () => this.fillComponentAttributesFromResponseBody([...this.profilService.profils()]),
+      this.isLoading,
+    );
     effect(() => {
       const activatedRouteState = this.activatedRouteState();
       untracked(() => {

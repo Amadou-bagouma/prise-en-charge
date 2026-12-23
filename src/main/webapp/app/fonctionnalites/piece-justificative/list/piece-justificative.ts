@@ -16,6 +16,7 @@ import { FormatMediumDatetimePipe } from 'app/shared/date';
 import { TranslateDirective } from 'app/shared/language';
 import { ItemCount } from 'app/shared/pagination';
 import { SortByDirective, SortDirective, SortService, type SortState, sortStateSignal } from 'app/shared/sort';
+import { Squelette, garderPendantChargement } from 'app/shared/squelette';
 import { PieceJustificativeDeleteDialog } from '../delete/piece-justificative-delete-dialog';
 import { IPieceJustificative, pieceModifiable } from '../piece-justificative.model';
 import { PieceJustificativeService } from '../service/piece-justificative.service';
@@ -24,6 +25,7 @@ import { PieceJustificativeService } from '../service/piece-justificative.servic
   selector: 'jhi-piece-justificative',
   templateUrl: './piece-justificative.html',
   imports: [
+    Squelette,
     HasAnyAuthorityDirective,
     RouterLink,
     FontAwesomeModule,
@@ -73,9 +75,11 @@ export class PieceJustificative {
         this.fillComponentAttributesFromResponseHeader(headers);
       }
     });
-    effect(() => {
-      this.pieceJustificatives.set(this.fillComponentAttributesFromResponseBody([...this.pieceJustificativeService.pieceJustificatives()]));
-    });
+    garderPendantChargement(
+      this.pieceJustificatives,
+      () => this.fillComponentAttributesFromResponseBody([...this.pieceJustificativeService.pieceJustificatives()]),
+      this.isLoading,
+    );
     effect(() => {
       const activatedRouteState = this.activatedRouteState();
       untracked(() => {

@@ -62,7 +62,7 @@
       <!-- Dire qu'il n'y a rien vaut mieux qu'un menu vide, qui se lit comme une panne. -->
       <p class="cloche__vide" data-cy="aucunAvis">
         @if (enCours()) {
-          Chargement…
+          <jhi-squelette [lignes]="3" />
         } @else {
           Aucun avis en attente.
         }

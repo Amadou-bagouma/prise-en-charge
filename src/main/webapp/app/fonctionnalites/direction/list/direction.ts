@@ -20,6 +20,7 @@ import { Filter, FilterOption, FilterOptions, IFilterOption, IFilterOptions } fr
 import { TranslateDirective } from 'app/shared/language';
 import { ItemCount } from 'app/shared/pagination';
 import { SortByDirective, SortDirective, SortService, type SortState, sortStateSignal } from 'app/shared/sort';
+import { Squelette, garderPendantChargement } from 'app/shared/squelette';
 import { DirectionDeleteDialog } from '../delete/direction-delete-dialog';
 import { IDirection } from '../direction.model';
 import { DirectionService } from '../service/direction.service';
@@ -28,6 +29,7 @@ import { DirectionService } from '../service/direction.service';
   selector: 'jhi-direction',
   templateUrl: './direction.html',
   imports: [
+    Squelette,
     HasAnyAuthorityDirective,
     RouterLink,
     FontAwesomeModule,
@@ -91,9 +93,11 @@ export class Direction implements OnInit {
         this.fillComponentAttributesFromResponseHeader(headers);
       }
     });
-    effect(() => {
-      this.directions.set(this.fillComponentAttributesFromResponseBody([...this.directionService.directions()]));
-    });
+    garderPendantChargement(
+      this.directions,
+      () => this.fillComponentAttributesFromResponseBody([...this.directionService.directions()]),
+      this.isLoading,
+    );
     effect(() => {
       const activatedRouteState = this.activatedRouteState();
       untracked(() => {

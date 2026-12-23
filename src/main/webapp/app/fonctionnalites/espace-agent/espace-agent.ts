@@ -19,6 +19,7 @@ import { Alert, AlertError } from 'app/shared/alert';
 import { FormatMediumDatePipe, FormatMediumDatetimePipe } from 'app/shared/date';
 import { TranslateDirective } from 'app/shared/language';
 import { STATUTS_AGENT, STATUTS_AYANT_DROIT, libelleStatut, tonStatut } from 'app/shared/statut/statuts';
+import { Squelette } from 'app/shared/squelette';
 
 /** Les derniers dossiers suffisent à savoir où l'on en est ; la liste complète est à un clic. */
 const DOSSIERS_AFFICHES = 5;
@@ -37,7 +38,17 @@ const DOSSIERS_AFFICHES = 5;
 @Component({
   selector: 'jhi-espace-agent',
   templateUrl: './espace-agent.html',
-  imports: [NgClass, RouterLink, FontAwesomeModule, Alert, AlertError, TranslateDirective, FormatMediumDatePipe, FormatMediumDatetimePipe],
+  imports: [
+    Squelette,
+    NgClass,
+    RouterLink,
+    FontAwesomeModule,
+    Alert,
+    AlertError,
+    TranslateDirective,
+    FormatMediumDatePipe,
+    FormatMediumDatetimePipe,
+  ],
 })
 export class EspaceAgent {
   readonly moi = signal<IAgent | null>(null);

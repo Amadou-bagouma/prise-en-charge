@@ -26,11 +26,13 @@ import { libelleValidite, tonValidite } from '../validite';
 import { CarteBeneficiaireDeleteDialog } from '../delete/carte-beneficiaire-delete-dialog';
 import { CarteBeneficiaireService } from '../service/carte-beneficiaire.service';
 import { ExportTableau } from 'app/shared/export/export-tableau';
+import { Squelette, garderPendantChargement } from 'app/shared/squelette';
 
 @Component({
   selector: 'jhi-carte-beneficiaire',
   templateUrl: './carte-beneficiaire.html',
   imports: [
+    Squelette,
     ExportTableau,
     HasAnyAuthorityDirective,
     NgClass,
@@ -131,9 +133,11 @@ export class CarteBeneficiaire {
         this.fillComponentAttributesFromResponseHeader(headers);
       }
     });
-    effect(() => {
-      this.carteBeneficiaires.set(this.fillComponentAttributesFromResponseBody([...this.carteBeneficiaireService.carteBeneficiaires()]));
-    });
+    garderPendantChargement(
+      this.carteBeneficiaires,
+      () => this.fillComponentAttributesFromResponseBody([...this.carteBeneficiaireService.carteBeneficiaires()]),
+      this.isLoading,
+    );
     effect(() => {
       const activatedRouteState = this.activatedRouteState();
       untracked(() => {

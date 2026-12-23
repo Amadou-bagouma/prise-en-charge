@@ -5,7 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 
 import { FaIconLibrary } from '@fortawesome/angular-fontawesome';
-import { faBan, faInfoCircle, faSave, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
+import { faBan, faInfoCircle, faSave, faSync, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Subject, from, of } from 'rxjs';
 
@@ -263,7 +263,7 @@ describe('DemandePriseEnCharge Management Update Component', () => {
 
   describe('enregistrer', () => {
     beforeEach(() => {
-      TestBed.inject(FaIconLibrary).addIcons(faBan, faInfoCircle, faSave, faTriangleExclamation);
+      TestBed.inject(FaIconLibrary).addIcons(faBan, faInfoCircle, faSave, faSync, faTriangleExclamation);
       vi.spyOn(demandePriseEnChargeService, 'create').mockReturnValue(new Subject<IDemandePriseEnCharge>());
       activatedRoute.data = of({ demandePriseEnCharge: null });
     });

@@ -5,13 +5,14 @@ import { NgbPagination } from '@ng-bootstrap/ng-bootstrap/pagination';
 
 import { TOTAL_COUNT_RESPONSE_HEADER } from 'app/config';
 import { ItemCount } from 'app/shared/pagination';
+import { Squelette } from 'app/shared/squelette';
 import { IJournalAudit } from '../journal-audit.model';
 import { JournalAuditService } from '../service/journal-audit.service';
 
 @Component({
   selector: 'jhi-journal-audit',
   templateUrl: './journal-audit.html',
-  imports: [FontAwesomeModule, NgbPagination, ItemCount],
+  imports: [Squelette, FontAwesomeModule, NgbPagination, ItemCount],
 })
 export class JournalAudit {
   readonly entrees = signal<IJournalAudit[]>([]);

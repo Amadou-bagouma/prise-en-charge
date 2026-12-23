@@ -43,7 +43,7 @@
   </div>
 
   <div class="pec-panneau">
-    <div class="pec-tbl-zone" id="entities">
+    <div class="pec-tbl-zone" [class.pec-tbl-zone--charge]="isLoading()" [attr.aria-busy]="isLoading()" id="entities">
       <table class="pec-tbl" aria-describedby="page-heading">
         <thead>
           <tr jhiSort [(sortState)]="sortState" (sortChange)="navigateToWithComponentValues($event)">
@@ -103,7 +103,13 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="5" class="pec-tbl__vide">{{ isLoading() ? 'Chargement…' : 'Aucune action enregistrée' }}</td>
+              <td colspan="5" class="pec-tbl__vide">
+                @if (isLoading()) {
+                  <jhi-squelette [colonnes]="5" />
+                } @else {
+                  Aucune action enregistrée
+                }
+              </td>
             </tr>
           }
         </tbody>

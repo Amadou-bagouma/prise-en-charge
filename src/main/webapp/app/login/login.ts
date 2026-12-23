@@ -2,6 +2,8 @@ import { AfterViewInit, Component, ElementRef, OnInit, inject, signal, viewChild
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
+import { finalize } from 'rxjs';
+
 import { AccountService } from 'app/core/auth';
 import { LoginService } from 'app/login/login.service';
 
@@ -16,6 +18,9 @@ export default class Login implements OnInit, AfterViewInit {
   readonly username = viewChild.required<ElementRef>('username');
 
   readonly authenticationError = signal(false);
+
+  /** Vrai pendant la vérification : un second clic ne relance rien. */
+  readonly connexionEnCours = signal(false);
 
   /** Un mot de passe saisi sur un poste partagé doit pouvoir être relu avant d'être envoyé. */
   readonly motDePasseVisible = signal(false);
@@ -51,15 +56,19 @@ export default class Login implements OnInit, AfterViewInit {
   }
 
   login(): void {
-    this.loginService.login(this.loginForm.getRawValue()).subscribe({
-      next: () => {
-        this.authenticationError.set(false);
-        if (!this.router.currentNavigation()) {
-          // There were no routing during login (eg from navigationToStoredUrl)
-          this.router.navigate(['']);
-        }
-      },
-      error: () => this.authenticationError.set(true),
-    });
+    this.connexionEnCours.set(true);
+    this.loginService
+      .login(this.loginForm.getRawValue())
+      .pipe(finalize(() => this.connexionEnCours.set(false)))
+      .subscribe({
+        next: () => {
+          this.authenticationError.set(false);
+          if (!this.router.currentNavigation()) {
+            // There were no routing during login (eg from navigationToStoredUrl)
+            this.router.navigate(['']);
+          }
+        },
+        error: () => this.authenticationError.set(true),
+      });
   }
 }

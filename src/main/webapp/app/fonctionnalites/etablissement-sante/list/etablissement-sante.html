@@ -82,7 +82,7 @@
   </div>
 
   <div class="pec-panneau">
-    <div class="pec-tbl-zone" id="entities">
+    <div class="pec-tbl-zone" [class.pec-tbl-zone--charge]="isLoading()" [attr.aria-busy]="isLoading()" id="entities">
       <table class="pec-tbl" aria-describedby="page-heading">
         <thead>
           <tr jhiSort [(sortState)]="sortState" (sortChange)="navigateToWithComponentValues($event)">
@@ -182,7 +182,7 @@
             <tr>
               <td colspan="7" class="pec-tbl__vide">
                 @if (isLoading()) {
-                  Chargement…
+                  <jhi-squelette [colonnes]="7" />
                 } @else if (filters.hasAnyFilterSet()) {
                   Aucun résultat pour ces critères. Modifiez la recherche ou effacez les filtres.
                 } @else {

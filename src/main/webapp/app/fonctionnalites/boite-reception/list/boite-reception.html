@@ -61,7 +61,7 @@
 
   @if (premierChargement()) {
     <section class="pec-panneau">
-      <div class="pec-panneau__corps"><span class="pec-muted">Chargement de votre boîte…</span></div>
+      <div class="pec-panneau__corps"><jhi-squelette [lignes]="6" [colonnes]="4" libelle="Chargement de votre boîte…" /></div>
     </section>
   } @else if (taches().length === 0) {
     <section class="pec-panneau">

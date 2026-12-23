@@ -15,6 +15,7 @@ import { HasAnyAuthorityDirective } from 'app/shared/auth';
 import { TranslateDirective } from 'app/shared/language';
 import { ItemCount } from 'app/shared/pagination';
 import { SortByDirective, SortDirective, SortService, type SortState, sortStateSignal } from 'app/shared/sort';
+import { Squelette, garderPendantChargement } from 'app/shared/squelette';
 import { FonctionDeleteDialog } from '../delete/fonction-delete-dialog';
 import { IFonction } from '../fonction.model';
 import { FonctionService } from '../service/fonction.service';
@@ -23,6 +24,7 @@ import { FonctionService } from '../service/fonction.service';
   selector: 'jhi-fonction',
   templateUrl: './fonction.html',
   imports: [
+    Squelette,
     HasAnyAuthorityDirective,
     RouterLink,
     FontAwesomeModule,
@@ -72,9 +74,11 @@ export class Fonction {
         this.fillComponentAttributesFromResponseHeader(headers);
       }
     });
-    effect(() => {
-      this.fonctions.set(this.fillComponentAttributesFromResponseBody([...this.fonctionService.fonctions()]));
-    });
+    garderPendantChargement(
+      this.fonctions,
+      () => this.fillComponentAttributesFromResponseBody([...this.fonctionService.fonctions()]),
+      this.isLoading,
+    );
     effect(() => {
       const activatedRouteState = this.activatedRouteState();
       untracked(() => {

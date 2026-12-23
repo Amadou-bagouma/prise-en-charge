@@ -10,6 +10,7 @@ import { voitBeneficiaires, voitReferentiel } from 'app/shared/auth';
 import { Action } from 'app/shared/jhipster/actions.constants';
 import { Authority } from 'app/shared/jhipster/constants';
 import { StatutDemande } from 'app/fonctionnalites/enumerations/statut-demande.model';
+import { Squelette } from 'app/shared/squelette';
 import { PilotageDemandesService } from './pilotage-demandes.service';
 
 interface RaccourciAccueil {
@@ -24,7 +25,7 @@ interface RaccourciAccueil {
   selector: 'jhi-home',
   templateUrl: './home.html',
   styleUrl: './home.scss',
-  imports: [RouterLink, FontAwesomeModule],
+  imports: [Squelette, RouterLink, FontAwesomeModule],
 })
 export default class Home {
   private readonly accountService = inject(AccountService);

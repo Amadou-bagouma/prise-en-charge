@@ -15,6 +15,7 @@ import { HasAnyAuthorityDirective } from 'app/shared/auth';
 import { TranslateDirective } from 'app/shared/language';
 import { ItemCount } from 'app/shared/pagination';
 import { SortByDirective, SortDirective, SortService, type SortState, sortStateSignal } from 'app/shared/sort';
+import { Squelette, garderPendantChargement } from 'app/shared/squelette';
 import { GestionDeleteDialog } from '../delete/gestion-delete-dialog';
 import { IGestion } from '../gestion.model';
 import { GestionService } from '../service/gestion.service';
@@ -23,6 +24,7 @@ import { GestionService } from '../service/gestion.service';
   selector: 'jhi-gestion',
   templateUrl: './gestion.html',
   imports: [
+    Squelette,
     HasAnyAuthorityDirective,
     RouterLink,
     FontAwesomeModule,
@@ -72,9 +74,11 @@ export class Gestion {
         this.fillComponentAttributesFromResponseHeader(headers);
       }
     });
-    effect(() => {
-      this.gestions.set(this.fillComponentAttributesFromResponseBody([...this.gestionService.gestions()]));
-    });
+    garderPendantChargement(
+      this.gestions,
+      () => this.fillComponentAttributesFromResponseBody([...this.gestionService.gestions()]),
+      this.isLoading,
+    );
     effect(() => {
       const activatedRouteState = this.activatedRouteState();
       untracked(() => {

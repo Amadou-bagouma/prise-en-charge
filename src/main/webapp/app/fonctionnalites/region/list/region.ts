@@ -17,6 +17,7 @@ import { Filter, FilterOption, FilterOptions, IFilterOption, IFilterOptions } fr
 import { TranslateDirective } from 'app/shared/language';
 import { ItemCount } from 'app/shared/pagination';
 import { SortByDirective, SortDirective, SortService, type SortState, sortStateSignal } from 'app/shared/sort';
+import { Squelette, garderPendantChargement } from 'app/shared/squelette';
 import { RegionDeleteDialog } from '../delete/region-delete-dialog';
 import { IRegion } from '../region.model';
 import { RegionService } from '../service/region.service';
@@ -25,6 +26,7 @@ import { RegionService } from '../service/region.service';
   selector: 'jhi-region',
   templateUrl: './region.html',
   imports: [
+    Squelette,
     HasAnyAuthorityDirective,
     RouterLink,
     FontAwesomeModule,
@@ -87,9 +89,11 @@ export class Region implements OnInit {
         this.fillComponentAttributesFromResponseHeader(headers);
       }
     });
-    effect(() => {
-      this.regions.set(this.fillComponentAttributesFromResponseBody([...this.regionService.regions()]));
-    });
+    garderPendantChargement(
+      this.regions,
+      () => this.fillComponentAttributesFromResponseBody([...this.regionService.regions()]),
+      this.isLoading,
+    );
     effect(() => {
       const activatedRouteState = this.activatedRouteState();
       untracked(() => {

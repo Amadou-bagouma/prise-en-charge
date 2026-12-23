@@ -81,7 +81,7 @@
         </div>
         <div class="pec-panneau__corps">
           @if (chargement()) {
-            <span class="pec-muted">Chargement…</span>
+            <jhi-squelette [lignes]="4" [colonnes]="4" />
           } @else if (dossiers().length === 0) {
             <span class="pec-muted">Aucune demande à ce jour.</span>
           } @else {

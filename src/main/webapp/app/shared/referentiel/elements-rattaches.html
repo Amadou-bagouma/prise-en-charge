@@ -5,7 +5,7 @@
     </div>
     <div class="pec-panneau__corps pec-rattaches">
       @if (comptes.isLoading()) {
-        <span class="pec-muted">Chargement…</span>
+        <jhi-squelette [lignes]="2" [colonnes]="3" />
       } @else {
         @for (element of comptes.value() ?? []; track element.ressource) {
           @if (element.route && element.nombre) {

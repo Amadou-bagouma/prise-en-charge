@@ -21,11 +21,13 @@ import { libelleAction } from '../libelle-action';
 import { HistoriqueActionService } from '../service/historique-action.service';
 import { Action } from 'app/shared/jhipster/actions.constants';
 import { ExportTableau } from 'app/shared/export/export-tableau';
+import { Squelette, garderPendantChargement } from 'app/shared/squelette';
 
 @Component({
   selector: 'jhi-historique-action',
   templateUrl: './historique-action.html',
   imports: [
+    Squelette,
     ExportTableau,
     RouterLink,
     FontAwesomeModule,
@@ -88,9 +90,11 @@ export class HistoriqueAction {
         this.fillComponentAttributesFromResponseHeader(headers);
       }
     });
-    effect(() => {
-      this.historiqueActions.set(this.fillComponentAttributesFromResponseBody([...this.historiqueActionService.historiqueActions()]));
-    });
+    garderPendantChargement(
+      this.historiqueActions,
+      () => this.fillComponentAttributesFromResponseBody([...this.historiqueActionService.historiqueActions()]),
+      this.isLoading,
+    );
     effect(() => {
       const activatedRouteState = this.activatedRouteState();
       untracked(() => {

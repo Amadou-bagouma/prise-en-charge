@@ -20,6 +20,7 @@ import {
 import { FinDroitService } from 'app/shared/fin-droit/fin-droit.service';
 import { Action } from 'app/shared/jhipster/actions.constants';
 import { Authority } from 'app/shared/jhipster/constants';
+import { Squelette } from 'app/shared/squelette';
 
 type Onglet = 'A_VENIR' | 'HISTORIQUE';
 type Nature = 'TOUTES' | 'DECIDEES' | 'AUTOMATIQUES';
@@ -57,7 +58,7 @@ const normaliser = (texte: string): string =>
   selector: 'jhi-fins-droit',
   templateUrl: './fins-droit.html',
   styleUrl: './fins-droit.scss',
-  imports: [NgClass, NgTemplateOutlet, RouterLink, FontAwesomeModule, FormatMediumDatePipe, FormatMediumDatetimePipe],
+  imports: [Squelette, NgClass, NgTemplateOutlet, RouterLink, FontAwesomeModule, FormatMediumDatePipe, FormatMediumDatetimePipe],
 })
 export class FinsDroit {
   readonly onglet = signal<Onglet>('A_VENIR');

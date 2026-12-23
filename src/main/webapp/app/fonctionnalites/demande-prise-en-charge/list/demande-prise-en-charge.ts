@@ -26,11 +26,13 @@ import { agentNomme, assurePourExport, echeance, nomAgent, nomBeneficiaire } fro
 import { DemandePriseEnChargeService } from '../service/demande-prise-en-charge.service';
 import { Action } from 'app/shared/jhipster/actions.constants';
 import { ExportTableau } from 'app/shared/export/export-tableau';
+import { Squelette, garderPendantChargement } from 'app/shared/squelette';
 
 @Component({
   selector: 'jhi-demande-prise-en-charge',
   templateUrl: './demande-prise-en-charge.html',
   imports: [
+    Squelette,
     ExportTableau,
     RouterLink,
     FontAwesomeModule,
@@ -113,11 +115,11 @@ export class DemandePriseEnCharge {
         this.fillComponentAttributesFromResponseHeader(headers);
       }
     });
-    effect(() => {
-      this.demandePriseEnCharges.set(
-        this.fillComponentAttributesFromResponseBody([...this.demandePriseEnChargeService.demandePriseEnCharges()]),
-      );
-    });
+    garderPendantChargement(
+      this.demandePriseEnCharges,
+      () => this.fillComponentAttributesFromResponseBody([...this.demandePriseEnChargeService.demandePriseEnCharges()]),
+      this.isLoading,
+    );
     effect(() => {
       const activatedRouteState = this.activatedRouteState();
       untracked(() => {

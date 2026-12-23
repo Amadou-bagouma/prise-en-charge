@@ -12,6 +12,7 @@ import { FormatMediumDatetimePipe } from 'app/shared/date';
 import { TranslateDirective } from 'app/shared/language';
 import { ItemCount } from 'app/shared/pagination';
 import { ITache } from 'app/fonctionnalites/tache/tache.model';
+import { Squelette } from 'app/shared/squelette';
 import { IBoiteReception } from '../boite-reception.model';
 import { BoiteReceptionService } from '../service/boite-reception.service';
 
@@ -22,6 +23,7 @@ type Vue = 'aTraiter' | 'toutes';
   selector: 'jhi-boite-reception',
   templateUrl: './boite-reception.html',
   imports: [
+    Squelette,
     NgClass,
     RouterLink,
     FontAwesomeModule,

@@ -16,7 +16,7 @@
     @if (erreur()) {
       <p class="pec-tbl__vide mb-0" role="alert">Impossible de charger le journal d’audit.</p>
     } @else if (chargement() && entrees().length === 0) {
-      <p class="pec-tbl__vide mb-0" role="status">Chargement du journal d’audit…</p>
+      <jhi-squelette [colonnes]="5" libelle="Chargement du journal d’audit…" />
     } @else {
       <div class="pec-tbl-zone">
         <table class="pec-tbl" aria-labelledby="page-heading">

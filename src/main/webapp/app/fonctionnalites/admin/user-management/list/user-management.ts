@@ -18,6 +18,7 @@ import { FormatMediumDatetimePipe } from 'app/shared/date';
 import { TranslateDirective } from 'app/shared/language';
 import { ItemCount } from 'app/shared/pagination';
 import { SortByDirective, SortDirective, SortService, type SortState, sortStateSignal } from 'app/shared/sort';
+import { Squelette, garderPendantChargement } from 'app/shared/squelette';
 import { UserManagementDeleteDialog } from '../delete/user-management-delete-dialog';
 import { UserManagementService } from '../service/user-management.service';
 import { MotDePasseProvisoireDialog } from '../mot-de-passe/mot-de-passe-provisoire-dialog';
@@ -27,6 +28,7 @@ import { IUserManagement } from '../user-management.model';
   selector: 'jhi-user-management',
   templateUrl: './user-management.html',
   imports: [
+    Squelette,
     RouterLink,
     FontAwesomeModule,
     AlertError,
@@ -79,9 +81,11 @@ export class UserManagement {
         this.fillComponentAttributesFromResponseHeader(headers);
       }
     });
-    effect(() => {
-      this.userManagements.set(this.fillComponentAttributesFromResponseBody([...this.userManagementService.userManagements()]));
-    });
+    garderPendantChargement(
+      this.userManagements,
+      () => this.fillComponentAttributesFromResponseBody([...this.userManagementService.userManagements()]),
+      this.isLoading,
+    );
     effect(() => {
       const activatedRouteState = this.activatedRouteState();
       untracked(() => {

@@ -168,7 +168,7 @@
                 <tr>
                   <td colspan="5" class="pec-tbl__vide" data-cy="aucuneFinDroitAVenir">
                     @if (chargement()) {
-                      Chargement…
+                      <jhi-squelette [colonnes]="5" />
                     } @else if (aVenir().length) {
                       Aucune fin de droit ne correspond à cette recherche.
                       <button
@@ -235,7 +235,11 @@
               } @empty {
                 <tr>
                   <td colspan="6" class="pec-tbl__vide" data-cy="aucuneDecision">
-                    {{ chargement() ? 'Chargement…' : 'Aucune décision dans cet état.' }}
+                    @if (chargement()) {
+                      <jhi-squelette [colonnes]="6" />
+                    } @else {
+                      Aucune décision dans cet état.
+                    }
                   </td>
                 </tr>
               }

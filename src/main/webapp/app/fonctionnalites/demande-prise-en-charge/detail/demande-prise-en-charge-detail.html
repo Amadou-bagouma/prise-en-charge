@@ -155,7 +155,7 @@
               </ul>
             }
             @if (chargementPieces()) {
-              <span class="pec-muted">Chargement…</span>
+              <jhi-squelette [lignes]="3" [colonnes]="4" />
             } @else if (pieces().length === 0) {
               <span class="pec-muted" jhiTranslate="peccnssApp.demandePriseEnCharge.pieces.aucune"
                 >Aucune pièce justificative n'est jointe à ce dossier.</span

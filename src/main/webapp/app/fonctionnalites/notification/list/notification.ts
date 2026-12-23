@@ -18,6 +18,7 @@ import { ConfirmService } from 'app/shared/confirm';
 import { TranslateDirective } from 'app/shared/language';
 import { ItemCount } from 'app/shared/pagination';
 import { SortByDirective, SortDirective, SortService, type SortState, sortStateSignal } from 'app/shared/sort';
+import { Squelette, garderPendantChargement } from 'app/shared/squelette';
 import { NotificationDeleteDialog } from '../delete/notification-delete-dialog';
 import { INotification } from '../notification.model';
 import { NotificationService } from '../service/notification.service';
@@ -26,6 +27,7 @@ import { NotificationService } from '../service/notification.service';
   selector: 'jhi-notification',
   templateUrl: './notification.html',
   imports: [
+    Squelette,
     NgClass,
     RouterLink,
     FontAwesomeModule,
@@ -87,9 +89,11 @@ export class Notification {
         this.fillComponentAttributesFromResponseHeader(headers);
       }
     });
-    effect(() => {
-      this.notifications.set(this.fillComponentAttributesFromResponseBody([...this.notificationService.notifications()]));
-    });
+    garderPendantChargement(
+      this.notifications,
+      () => this.fillComponentAttributesFromResponseBody([...this.notificationService.notifications()]),
+      this.isLoading,
+    );
     effect(() => {
       const activatedRouteState = this.activatedRouteState();
       untracked(() => {

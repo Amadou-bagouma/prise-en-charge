@@ -27,11 +27,13 @@ import { enSaisie, libelleValidation, tonValidation } from '../validation-rattac
 import { AyantDroitDeleteDialog } from '../delete/ayant-droit-delete-dialog';
 import { AyantDroitService } from '../service/ayant-droit.service';
 import { ExportTableau } from 'app/shared/export/export-tableau';
+import { Squelette, garderPendantChargement } from 'app/shared/squelette';
 
 @Component({
   selector: 'jhi-ayant-droit',
   templateUrl: './ayant-droit.html',
   imports: [
+    Squelette,
     ExportTableau,
     HasAnyAuthorityDirective,
     NgClass,
@@ -97,9 +99,11 @@ export class AyantDroit {
         this.fillComponentAttributesFromResponseHeader(headers);
       }
     });
-    effect(() => {
-      this.ayantDroits.set(this.fillComponentAttributesFromResponseBody([...this.ayantDroitService.ayantDroits()]));
-    });
+    garderPendantChargement(
+      this.ayantDroits,
+      () => this.fillComponentAttributesFromResponseBody([...this.ayantDroitService.ayantDroits()]),
+      this.isLoading,
+    );
     effect(() => {
       const activatedRouteState = this.activatedRouteState();
       untracked(() => {

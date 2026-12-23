@@ -42,6 +42,9 @@ export class ChargeTravailService {
   readonly demandesEcheanceDepassee = signal<number | undefined>(undefined);
   readonly demandesEcheanceProche = signal<number | undefined>(undefined);
 
+  /** Faux jusqu'à la première réponse : l'accueil montre alors la place des compteurs, et non un tiret. */
+  readonly recue = signal(false);
+
   private readonly http = inject(HttpClient);
   private readonly accountService = inject(AccountService);
   private lecture?: Subscription;
@@ -76,6 +79,7 @@ export class ChargeTravailService {
         'statut.in': STATUTS_OUVERTS,
       }),
     }).subscribe(comptes => {
+      this.recue.set(true);
       this.demandes.set(comptes.demandes);
       this.taches.set(comptes.taches);
       this.notifications.set(comptes.notifications);

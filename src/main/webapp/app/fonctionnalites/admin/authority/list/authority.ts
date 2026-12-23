@@ -12,6 +12,7 @@ import { Alert, AlertError } from 'app/shared/alert';
 import { intituleDroit } from 'app/shared/auth';
 import { TranslateDirective } from 'app/shared/language';
 import { SortByDirective, SortDirective, SortService, type SortState, sortStateSignal } from 'app/shared/sort';
+import { Squelette, garderPendantChargement } from 'app/shared/squelette';
 import { IAuthority } from '../authority.model';
 import { AuthorityDeleteDialog } from '../delete/authority-delete-dialog';
 import { AuthorityService } from '../service/authority.service';
@@ -20,6 +21,7 @@ import { AuthorityService } from '../service/authority.service';
   selector: 'jhi-authority',
   templateUrl: './authority.html',
   imports: [
+    Squelette,
     RouterLink,
     FontAwesomeModule,
     AlertError,
@@ -62,9 +64,11 @@ export class Authority {
   protected modalService = inject(NgbModal);
 
   constructor() {
-    effect(() => {
-      this.authorities.set(this.fillComponentAttributesFromResponseBody([...this.authorityService.authorities()]));
-    });
+    garderPendantChargement(
+      this.authorities,
+      () => this.fillComponentAttributesFromResponseBody([...this.authorityService.authorities()]),
+      this.isLoading,
+    );
     effect(() => {
       const activatedRouteState = this.activatedRouteState();
       untracked(() => {

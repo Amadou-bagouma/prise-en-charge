@@ -12,6 +12,7 @@ import { NotificationService } from 'app/fonctionnalites/notification/service/no
 import { FormatMediumDatetimePipe } from 'app/shared/date';
 import { Action } from 'app/shared/jhipster/actions.constants';
 import { Authority } from 'app/shared/jhipster/constants';
+import { Squelette } from 'app/shared/squelette';
 import { AvisDiffuse, AvisTempsReelService } from './avis-temps-reel.service';
 
 /** Au-delà, la liste devient un écran : le lien « tout voir » prend le relais. */
@@ -28,7 +29,7 @@ const AVIS_AFFICHES = 6;
 @Component({
   selector: 'jhi-cloche-notifications',
   templateUrl: './cloche-notifications.html',
-  imports: [FontAwesomeModule, RouterLink, FormatMediumDatetimePipe, NgbDropdown, NgbDropdownMenu, NgbDropdownToggle],
+  imports: [Squelette, FontAwesomeModule, RouterLink, FormatMediumDatetimePipe, NgbDropdown, NgbDropdownMenu, NgbDropdownToggle],
 })
 export class ClocheNotifications {
   /** Les derniers avis non lus, du plus récent au plus ancien. */

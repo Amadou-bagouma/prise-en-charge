@@ -21,6 +21,7 @@ import { TranslateDirective } from 'app/shared/language';
 import { Authority } from 'app/shared/jhipster/constants';
 import { ItemCount } from 'app/shared/pagination';
 import { SortByDirective, SortDirective, SortService, type SortState, sortStateSignal } from 'app/shared/sort';
+import { Squelette, garderPendantChargement } from 'app/shared/squelette';
 import { EtablissementSanteDeleteDialog } from '../delete/etablissement-sante-delete-dialog';
 import { IEtablissementSante } from '../etablissement-sante.model';
 import { EtablissementSanteService } from '../service/etablissement-sante.service';
@@ -29,6 +30,7 @@ import { EtablissementSanteService } from '../service/etablissement-sante.servic
   selector: 'jhi-etablissement-sante',
   templateUrl: './etablissement-sante.html',
   imports: [
+    Squelette,
     HasAnyAuthorityDirective,
     NgClass,
     RouterLink,
@@ -84,9 +86,11 @@ export class EtablissementSante implements OnInit {
         this.fillComponentAttributesFromResponseHeader(headers);
       }
     });
-    effect(() => {
-      this.etablissementSantes.set(this.fillComponentAttributesFromResponseBody([...this.etablissementSanteService.etablissementSantes()]));
-    });
+    garderPendantChargement(
+      this.etablissementSantes,
+      () => this.fillComponentAttributesFromResponseBody([...this.etablissementSanteService.etablissementSantes()]),
+      this.isLoading,
+    );
     effect(() => {
       const activatedRouteState = this.activatedRouteState();
       untracked(() => {

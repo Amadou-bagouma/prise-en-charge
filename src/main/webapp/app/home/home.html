@@ -24,7 +24,13 @@
         <a class="accueil-stat" routerLink="/demande-prise-en-charge">
           <span class="accueil-stat__icone accueil-stat__icone--bleu" aria-hidden="true"><fa-icon icon="clipboard-list" /></span>
           <span class="accueil-stat__libelle">Demandes à traiter</span>
-          <strong class="accueil-stat__valeur">{{ chargeTravail.demandes() ?? '—' }}</strong>
+          <strong class="accueil-stat__valeur">
+            @if (chargeTravail.recue()) {
+              {{ chargeTravail.demandes() ?? '—' }}
+            } @else {
+              <jhi-squelette forme="nombre" />
+            }
+          </strong>
           <span class="accueil-stat__detail">Dans votre périmètre</span>
           <fa-icon class="accueil-stat__fleche" icon="chevron-right" aria-hidden="true" />
         </a>
@@ -33,7 +39,13 @@
         <a class="accueil-stat" routerLink="/tache">
           <span class="accueil-stat__icone accueil-stat__icone--ambre" aria-hidden="true"><fa-icon icon="tasks" /></span>
           <span class="accueil-stat__libelle">Tâches ouvertes</span>
-          <strong class="accueil-stat__valeur">{{ chargeTravail.taches() ?? '—' }}</strong>
+          <strong class="accueil-stat__valeur">
+            @if (chargeTravail.recue()) {
+              {{ chargeTravail.taches() ?? '—' }}
+            } @else {
+              <jhi-squelette forme="nombre" />
+            }
+          </strong>
           <span class="accueil-stat__detail">À suivre ou à terminer</span>
           <fa-icon class="accueil-stat__fleche" icon="chevron-right" aria-hidden="true" />
         </a>
@@ -42,7 +54,13 @@
         <a class="accueil-stat" routerLink="/notification">
           <span class="accueil-stat__icone accueil-stat__icone--vert" aria-hidden="true"><fa-icon icon="bell" /></span>
           <span class="accueil-stat__libelle">Avis non lus</span>
-          <strong class="accueil-stat__valeur">{{ chargeTravail.notifications() ?? '—' }}</strong>
+          <strong class="accueil-stat__valeur">
+            @if (chargeTravail.recue()) {
+              {{ chargeTravail.notifications() ?? '—' }}
+            } @else {
+              <jhi-squelette forme="nombre" />
+            }
+          </strong>
           <span class="accueil-stat__detail">Nouveaux avis reçus</span>
           <fa-icon class="accueil-stat__fleche" icon="chevron-right" aria-hidden="true" />
         </a>
@@ -51,14 +69,26 @@
         <a class="accueil-stat" routerLink="/demande-prise-en-charge" [queryParams]="filtresEcheanceDepassee()">
           <span class="accueil-stat__icone accueil-stat__icone--danger" aria-hidden="true"><fa-icon icon="bell" /></span>
           <span class="accueil-stat__libelle">Échéances dépassées</span>
-          <strong class="accueil-stat__valeur">{{ chargeTravail.demandesEcheanceDepassee() ?? '—' }}</strong>
+          <strong class="accueil-stat__valeur">
+            @if (chargeTravail.recue()) {
+              {{ chargeTravail.demandesEcheanceDepassee() ?? '—' }}
+            } @else {
+              <jhi-squelette forme="nombre" />
+            }
+          </strong>
           <span class="accueil-stat__detail">Dossiers ouverts dont le délai est dépassé</span>
           <fa-icon class="accueil-stat__fleche" icon="chevron-right" aria-hidden="true" />
         </a>
         <a class="accueil-stat" routerLink="/demande-prise-en-charge" [queryParams]="filtresEcheanceProche()">
           <span class="accueil-stat__icone accueil-stat__icone--ambre" aria-hidden="true"><fa-icon icon="clock-rotate-left" /></span>
           <span class="accueil-stat__libelle">Échéance sous 3 jours</span>
-          <strong class="accueil-stat__valeur">{{ chargeTravail.demandesEcheanceProche() ?? '—' }}</strong>
+          <strong class="accueil-stat__valeur">
+            @if (chargeTravail.recue()) {
+              {{ chargeTravail.demandesEcheanceProche() ?? '—' }}
+            } @else {
+              <jhi-squelette forme="nombre" />
+            }
+          </strong>
           <span class="accueil-stat__detail">Dossiers ouverts à traiter rapidement</span>
           <fa-icon class="accueil-stat__fleche" icon="chevron-right" aria-hidden="true" />
         </a>
@@ -81,9 +111,11 @@
             </select>
           </label>
         </div>
-        <p class="accueil-pilotage__resume">Demandes créées sur la période sélectionnée : {{ pilotageDemandes.total() }}.</p>
+        <p class="accueil-pilotage__resume">
+          Demandes créées sur la période sélectionnée : {{ pilotageDemandes.enChargement() ? '…' : pilotageDemandes.total() }}.
+        </p>
         @if (pilotageDemandes.enChargement()) {
-          <p class="accueil-pilotage__etat" role="status">Chargement des indicateurs…</p>
+          <jhi-squelette [lignes]="5" [colonnes]="2" libelle="Chargement des indicateurs…" />
         } @else if (pilotageDemandes.erreur()) {
           <p class="accueil-pilotage__etat" role="status">Les indicateurs sont momentanément indisponibles.</p>
         } @else if (pilotageDemandes.statuts().length) {

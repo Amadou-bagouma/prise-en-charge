@@ -817,3 +817,122 @@ select.pec-champ__ctrl {
   display: grid;
   gap: var(--space-5);
 }
+
+/* ── Attente ──────────────────────────────────────────── */
+/* La forme de ce qui arrive. Le délai évite de faire clignoter une réponse rapide. */
+.pec-squelette {
+  display: block;
+  width: 100%;
+  animation: pec-apparait 160ms 120ms ease-out backwards;
+}
+.pec-squelette__rang {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+}
+.pec-squelette__rang + .pec-squelette__rang {
+  border-top: 1px solid var(--border-100);
+}
+.pec-squelette__trait {
+  display: block;
+  height: 12px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(100deg, var(--surface-200) 30%, var(--surface-300) 50%, var(--surface-200) 70%) 0 0 / 300% 100%;
+  animation: pec-miroite 1.5s linear infinite;
+}
+.pec-squelette--nombre {
+  display: inline-block;
+  width: auto;
+}
+.pec-squelette__trait--nombre {
+  width: 2ch;
+  height: 0.8em;
+}
+.pec-squelette__trait--image {
+  width: 160px;
+  height: 72px;
+}
+/* La cellule du message « aucun résultat » centre son texte : le squelette, lui, occupe la largeur. */
+.pec-tbl__vide:has(> jhi-squelette) {
+  padding: 0;
+  text-align: left;
+}
+.pec-tbl tbody tr:has(jhi-squelette):hover {
+  background: none;
+}
+
+/* Page suivante en route : les lignes en place s'estompent au lieu de disparaître. */
+.pec-boite--charge,
+.pec-tbl-zone--charge .pec-tbl tbody tr:not(:has(jhi-squelette)) {
+  opacity: 0.5;
+  transition: opacity 160ms 120ms ease-out;
+}
+
+/* Un autre écran s'ouvre. */
+.pec-progression {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 1090;
+  height: 3px;
+  overflow: hidden;
+  background: var(--brand-200);
+  pointer-events: none;
+}
+.pec-progression > i {
+  position: absolute;
+  inset-block: 0;
+  width: 35%;
+  background: var(--brand-600);
+  animation: pec-avance 1.2s ease-in-out infinite;
+}
+.pec-avancement {
+  display: block;
+  width: min(320px, 100%);
+  height: 6px;
+  margin-top: var(--space-2);
+  accent-color: var(--brand-600);
+}
+
+/* Le contenu se pose au lieu de surgir. Opacité seule : un déplacement gênerait les éléments fixes. */
+.pec-ecran {
+  animation: pec-apparait 160ms ease-out;
+}
+
+@keyframes pec-apparait {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pec-miroite {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+@keyframes pec-avance {
+  from {
+    left: -35%;
+  }
+  to {
+    left: 100%;
+  }
+}
+
+/* Sans mouvement, l'attente reste visible : traits immobiles, barre pleine. */
+@media (prefers-reduced-motion: reduce) {
+  .pec-squelette,
+  .pec-squelette__trait,
+  .pec-ecran {
+    animation: none;
+  }
+  .pec-progression > i {
+    width: 100%;
+    animation: none;
+  }
+}

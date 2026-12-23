@@ -62,7 +62,11 @@
     </div>
   </div>
 
-  @if (notifications().length === 0) {
+  @if (isLoading() && notifications().length === 0) {
+    <section class="pec-panneau">
+      <jhi-squelette [lignes]="6" [colonnes]="3" />
+    </section>
+  } @else if (notifications().length === 0) {
     <section class="pec-panneau">
       <div class="pec-panneau__corps">
         <span class="pec-muted">
@@ -75,7 +79,7 @@
       </div>
     </section>
   } @else {
-    <ul class="pec-boite">
+    <ul class="pec-boite" [class.pec-boite--charge]="isLoading()" [attr.aria-busy]="isLoading()">
       @for (notification of notifications(); track trackId(notification)) {
         <!-- Une notification non lue se distingue au premier coup d'œil, sans avoir à lire. -->
         <li class="pec-boite__item" [class.pec-boite__item--non-lue]="!notification.lu" data-cy="entityTable">

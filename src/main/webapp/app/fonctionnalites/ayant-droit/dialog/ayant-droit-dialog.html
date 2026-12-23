@@ -130,7 +130,10 @@
       <fa-icon icon="ban" />&nbsp;<span jhiTranslate="entity.action.cancel">Annuler</span>
     </button>
     <button type="submit" class="btn btn-accent" data-cy="enregistrerAyantDroit" [disabled]="editForm.invalid || isSaving()">
-      <fa-icon icon="save" />&nbsp;<span jhiTranslate="entity.action.save">Enregistrer</span>
+      <fa-icon [icon]="isSaving() ? 'sync' : 'save'" [animation]="isSaving() ? 'spin' : undefined" />&nbsp;<span
+        jhiTranslate="entity.action.save"
+        >Enregistrer</span
+      >
     </button>
   </div>
 </form>

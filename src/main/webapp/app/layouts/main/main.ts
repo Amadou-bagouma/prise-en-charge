@@ -9,12 +9,13 @@ import { AccountService } from 'app/core/auth';
 import { Toasts } from 'app/shared/alert';
 import { LayoutService } from '../layout.service';
 import PageRibbon from '../profiles/page-ribbon';
+import { BarreProgression } from '../progression/barre-progression';
 
 @Component({
   selector: 'jhi-main',
   templateUrl: './main.html',
   providers: [AppPageTitleStrategy],
-  imports: [RouterOutlet, PageRibbon, Toasts],
+  imports: [BarreProgression, RouterOutlet, PageRibbon, Toasts],
 })
 export default class Main implements OnInit {
   private readonly renderer: Renderer2;

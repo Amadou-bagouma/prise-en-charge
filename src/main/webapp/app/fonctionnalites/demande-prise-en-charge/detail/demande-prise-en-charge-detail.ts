@@ -27,6 +27,7 @@ import { IPieceJustificative } from 'app/fonctionnalites/piece-justificative/pie
 import { PieceJustificativeDeleteDialog } from 'app/fonctionnalites/piece-justificative/delete/piece-justificative-delete-dialog';
 import { PieceJustificativeDialog } from 'app/fonctionnalites/piece-justificative/dialog/piece-justificative-dialog';
 import { PieceJustificativeService } from 'app/fonctionnalites/piece-justificative/service/piece-justificative.service';
+import { Squelette } from 'app/shared/squelette';
 import { DemandePriseEnChargeDeleteDialog } from '../delete/demande-prise-en-charge-delete-dialog';
 import { IDemandePriseEnCharge } from '../demande-prise-en-charge.model';
 import { agentNomme, echeance, nomAgent, nomBeneficiaire } from '../lecture-demande';
@@ -67,6 +68,7 @@ const ATTENTES: Partial<Record<string, string>> = {
   selector: 'jhi-demande-prise-en-charge-detail',
   templateUrl: './demande-prise-en-charge-detail.html',
   imports: [
+    Squelette,
     NgClass,
     FontAwesomeModule,
     Alert,

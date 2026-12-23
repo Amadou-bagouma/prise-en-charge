@@ -23,11 +23,13 @@ import { TacheService } from '../service/tache.service';
 import { ITache } from '../tache.model';
 import { Action } from 'app/shared/jhipster/actions.constants';
 import { ExportTableau } from 'app/shared/export/export-tableau';
+import { Squelette, garderPendantChargement } from 'app/shared/squelette';
 
 @Component({
   selector: 'jhi-tache',
   templateUrl: './tache.html',
   imports: [
+    Squelette,
     ExportTableau,
     RouterLink,
     FontAwesomeModule,
@@ -97,9 +99,11 @@ export class Tache {
         this.fillComponentAttributesFromResponseHeader(headers);
       }
     });
-    effect(() => {
-      this.taches.set(this.fillComponentAttributesFromResponseBody([...this.tacheService.taches()]));
-    });
+    garderPendantChargement(
+      this.taches,
+      () => this.fillComponentAttributesFromResponseBody([...this.tacheService.taches()]),
+      this.isLoading,
+    );
     effect(() => {
       const activatedRouteState = this.activatedRouteState();
       untracked(() => {

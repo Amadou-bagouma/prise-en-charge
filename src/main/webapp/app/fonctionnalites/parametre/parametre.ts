@@ -5,6 +5,7 @@ import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 
 import { Alert, AlertError } from 'app/shared/alert';
 import { ConfirmService } from 'app/shared/confirm';
+import { Squelette } from 'app/shared/squelette';
 import { IParametre } from './parametre.model';
 import { ParametreService } from './service/parametre.service';
 
@@ -27,7 +28,7 @@ const TYPES_IMAGE = ['image/png', 'image/jpeg', 'image/webp'];
 @Component({
   selector: 'jhi-parametre',
   templateUrl: './parametre.html',
-  imports: [FormsModule, FontAwesomeModule, Alert, AlertError],
+  imports: [Squelette, FormsModule, FontAwesomeModule, Alert, AlertError],
 })
 export class Parametre {
   readonly parametres = signal<IParametre[]>([]);
