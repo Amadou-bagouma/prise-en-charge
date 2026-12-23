@@ -372,7 +372,7 @@ public class RapportDemandeService {
         Paragraph avertissement = new Paragraph();
         avertissement.setLeading(10.8f);
         Font alerte = new Font(GRAS_ITALIQUE, 7.2f, Font.NORMAL, ROUGE_TEXTE);
-        avertissement.add(new Chunk("NB : Le bon est strictement personnel et incessible. ", alerte));
+        avertissement.add(new Chunk("NB : Ce bon est strictement personnel et incessible. ", alerte));
         avertissement.add(
             new Chunk(
                 "Tout usage frauduleux, falsification, contrefaçon, prêt ou cession du présent bon de prise en charge à un tiers " +

@@ -55,7 +55,7 @@ const ETAPES_CIRCUIT: { libelle: string; statuts: string[] }[] = [
 ];
 
 const ATTENTES: Partial<Record<string, string>> = {
-  EN_SAISIE: 'Vérifiez les informations, joignez les pièces exigées, puis soumettez le dossier à l’infirmerie.',
+  EN_SAISIE: 'Vérifiez les informations, puis soumettez le dossier à l’infirmerie. Les pièces peuvent être jointes plus tard.',
   EN_ATTENTE_VALIDATION_INFIRMERIE: 'L’infirmerie du personnel doit donner son avis.',
   EN_VERIFICATION_RH: 'Les ressources humaines doivent contrôler les pièces.',
   EN_ATTENTE_VALIDATION_DRH: 'La direction des ressources humaines doit rendre la décision.',

@@ -65,13 +65,4 @@ public interface PieceJustificativeRepository extends JpaRepository<PieceJustifi
         countQuery = "select count(p) from PieceJustificative p where p.demande.agent.id = :agentId"
     )
     Page<PieceJustificative> findAllDeLAgent(@Param("agentId") Long agentId, Pageable pageable);
-
-    boolean existsByDemande_IdAndContenuIsNotNull(Long demandeId);
-
-    @Query(
-        "select distinct pieceJustificative.naturePiece from PieceJustificative pieceJustificative " +
-            "where pieceJustificative.demande.id = :demandeId and pieceJustificative.contenu is not null " +
-            "and pieceJustificative.naturePiece is not null"
-    )
-    List<String> findNaturesByDemandeIdAndContenuIsNotNull(@Param("demandeId") Long demandeId);
 }

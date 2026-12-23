@@ -11,6 +11,7 @@ import com.mycompany.myapp.repository.TacheRepository;
 import com.mycompany.myapp.repository.UserRepository;
 import com.mycompany.myapp.security.SecurityUtils;
 import com.mycompany.myapp.service.BoiteReceptionService;
+import com.mycompany.myapp.service.PerimetreAgent;
 import com.mycompany.myapp.service.RoutageBoiteReception;
 import com.mycompany.myapp.service.RoutageBoiteReception.Portee;
 import com.mycompany.myapp.service.dto.BoiteReceptionDTO;
@@ -52,6 +53,7 @@ public class BoiteReceptionServiceImpl implements BoiteReceptionService {
     private final TacheRepository tacheRepository;
     private final TacheMapper tacheMapper;
     private final RoutageBoiteReception routage;
+    private final PerimetreAgent perimetreAgent;
 
     public BoiteReceptionServiceImpl(
         BoiteReceptionRepository boiteReceptionRepository,
@@ -60,7 +62,8 @@ public class BoiteReceptionServiceImpl implements BoiteReceptionService {
         UserRepository userRepository,
         TacheRepository tacheRepository,
         TacheMapper tacheMapper,
-        RoutageBoiteReception routage
+        RoutageBoiteReception routage,
+        PerimetreAgent perimetreAgent
     ) {
         this.boiteReceptionRepository = boiteReceptionRepository;
         this.boiteReceptionMapper = boiteReceptionMapper;
@@ -69,6 +72,7 @@ public class BoiteReceptionServiceImpl implements BoiteReceptionService {
         this.tacheRepository = tacheRepository;
         this.tacheMapper = tacheMapper;
         this.routage = routage;
+        this.perimetreAgent = perimetreAgent;
     }
 
     @Override
@@ -115,9 +119,10 @@ public class BoiteReceptionServiceImpl implements BoiteReceptionService {
         if (portee.tout()) {
             page = ouvertesSeulement ? tacheRepository.trouverOuvertes(STATUTS_OUVERTS, pageable) : tacheRepository.trouverToutes(pageable);
         } else {
+            Long region = regionCourante();
             page = ouvertesSeulement
-                ? tacheRepository.trouverOuvertesPourDroits(portee.droits(), STATUTS_OUVERTS, pageable)
-                : tacheRepository.trouverPourDroits(portee.droits(), pageable);
+                ? tacheRepository.trouverOuvertesPourDroits(portee.droits(), STATUTS_OUVERTS, region, pageable)
+                : tacheRepository.trouverPourDroits(portee.droits(), region, pageable);
         }
         return page.map(tacheMapper::toDto);
     }
@@ -179,11 +184,21 @@ public class BoiteReceptionServiceImpl implements BoiteReceptionService {
         });
     }
 
-    /** Une tache adressee a un autre droit n'est pas consultable depuis sa propre boite. */
+    /**
+     * La region des dossiers que le compte courant peut ouvrir, ou {@code null} pour tout le pays.
+     *
+     * <p>Montrer la tache d'une autre region menerait a un dossier refuse.
+     */
+    private Long regionCourante() {
+        return perimetreAgent.regionDuCompteCourant().orElse(null);
+    }
+
+    /** Une tache adressee a un autre droit, ou d'une autre region, n'est pas consultable depuis sa propre boite. */
     private void exigerAdresseeAMaBoite(Portee portee, Tache tache) {
         if (!portee.tout() && !portee.droits().contains(tache.getDroitRequis())) {
             throw new AccessDeniedException("Cette tache n'est pas adressee a votre boite de reception");
         }
+        perimetreAgent.exigerDemandeDansLePerimetre(tache.getDemande() == null ? null : tache.getDemande().getId());
     }
 
     @Override
@@ -250,19 +265,21 @@ public class BoiteReceptionServiceImpl implements BoiteReceptionService {
             dto.setNombreTaches(tacheRepository.count());
             dto.setNombreOuvertes(tacheRepository.countByStatutIn(STATUTS_OUVERTS));
         } else {
-            dto.setNombreNonLus((int) tacheRepository.countByDroitRequisInAndLuFalse(portee.droits()));
-            dto.setNombreTaches(tacheRepository.trouverPourDroits(portee.droits(), Pageable.ofSize(1)).getTotalElements());
-            dto.setNombreOuvertes(tacheRepository.countByDroitRequisInAndStatutIn(portee.droits(), STATUTS_OUVERTS));
+            Long region = regionCourante();
+            dto.setNombreNonLus((int) tacheRepository.compterNonLuesPourDroits(portee.droits(), region));
+            dto.setNombreTaches(tacheRepository.compterPourDroits(portee.droits(), region));
+            dto.setNombreOuvertes(tacheRepository.compterOuvertesPourDroits(portee.droits(), STATUTS_OUVERTS, region));
         }
         return dto;
     }
 
+    /** Pour toutes les regions : la boite est commune a tous les comptes du profil. */
     private long compterNonLues(Profil profil) {
         Portee portee = routage.porteeDe(profil);
         if (portee.rienAVoir()) {
             return 0L;
         }
-        return portee.tout() ? tacheRepository.countByLuFalse() : tacheRepository.countByDroitRequisInAndLuFalse(portee.droits());
+        return portee.tout() ? tacheRepository.countByLuFalse() : tacheRepository.compterNonLuesPourDroits(portee.droits(), null);
     }
 
     /** L'utilisateur authentifie, pour l'attribution d'une tache. */

@@ -8,6 +8,7 @@ import com.mycompany.myapp.repository.UserRepository;
 import com.mycompany.myapp.security.ActionsConstants;
 import com.mycompany.myapp.security.AuthoritiesConstants;
 import com.mycompany.myapp.security.SecurityUtils;
+import com.mycompany.myapp.service.PerimetreAgent;
 import com.mycompany.myapp.service.TacheQueryService;
 import com.mycompany.myapp.service.TacheService;
 import com.mycompany.myapp.service.criteria.TacheCriteria;
@@ -62,16 +63,20 @@ public class TacheResource {
 
     private final UserRepository userRepository;
 
+    private final PerimetreAgent perimetreAgent;
+
     public TacheResource(
         TacheService tacheService,
         TacheRepository tacheRepository,
         TacheQueryService tacheQueryService,
-        UserRepository userRepository
+        UserRepository userRepository,
+        PerimetreAgent perimetreAgent
     ) {
         this.tacheService = tacheService;
         this.tacheRepository = tacheRepository;
         this.tacheQueryService = tacheQueryService;
         this.userRepository = userRepository;
+        this.perimetreAgent = perimetreAgent;
     }
 
     /**
@@ -231,7 +236,7 @@ public class TacheResource {
         LOG.debug("REST request to get Taches by criteria: {}", criteria);
 
         criteria = restrictToCurrentUser(criteria);
-        Page<TacheDTO> page = tacheQueryService.findByCriteria(criteria, pageable);
+        Page<TacheDTO> page = tacheQueryService.findByCriteria(criteria, perimetreAgent.regionDuCompteCourant().orElse(null), pageable);
         HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), page);
         return ResponseEntity.ok().headers(headers).body(page.getContent());
     }
@@ -247,7 +252,7 @@ public class TacheResource {
     public ResponseEntity<Long> countTaches(TacheCriteria criteria) {
         LOG.debug("REST request to count Taches by criteria: {}", criteria);
         criteria = restrictToCurrentUser(criteria);
-        return ResponseEntity.ok().body(tacheQueryService.countByCriteria(criteria));
+        return ResponseEntity.ok().body(tacheQueryService.countByCriteria(criteria, perimetreAgent.regionDuCompteCourant().orElse(null)));
     }
 
     /**

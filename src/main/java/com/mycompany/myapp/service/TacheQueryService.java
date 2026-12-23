@@ -40,26 +40,40 @@ public class TacheQueryService extends QueryService<Tache> {
     /**
      * Return a {@link Page} of {@link TacheDTO} which matches the criteria from the database.
      * @param criteria The object which holds all the filters, which the entities should match.
+     * @param regionId la region a laquelle se borner, ou {@code null} pour tout le pays.
      * @param page The page, which should be returned.
      * @return the matching entities.
      */
     @Transactional(readOnly = true)
-    public Page<TacheDTO> findByCriteria(TacheCriteria criteria, Pageable page) {
+    public Page<TacheDTO> findByCriteria(TacheCriteria criteria, Long regionId, Pageable page) {
         LOG.debug("find by criteria : {}, page: {}", criteria, page);
-        final Specification<Tache> specification = createSpecification(criteria);
+        final Specification<Tache> specification = createSpecification(criteria).and(dansLaRegion(regionId));
         return tacheRepository.findAll(specification, page).map(tacheMapper::toDto);
     }
 
     /**
      * Return the number of matching entities in the database.
      * @param criteria The object which holds all the filters, which the entities should match.
+     * @param regionId la region a laquelle se borner, ou {@code null} pour tout le pays.
      * @return the number of matching entities.
      */
     @Transactional(readOnly = true)
-    public long countByCriteria(TacheCriteria criteria) {
+    public long countByCriteria(TacheCriteria criteria, Long regionId) {
         LOG.debug("count by criteria : {}", criteria);
-        final Specification<Tache> specification = createSpecification(criteria);
+        final Specification<Tache> specification = createSpecification(criteria).and(dansLaRegion(regionId));
         return tacheRepository.count(specification);
+    }
+
+    /** Ecarte les taches dont le dossier releve d'une autre region : celle de la direction de son agent. */
+    private static Specification<Tache> dansLaRegion(Long regionId) {
+        if (regionId == null) {
+            return Specification.unrestricted();
+        }
+        return (root, query, builder) ->
+            builder.equal(
+                root.join(Tache_.demande).join(DemandePriseEnCharge_.agent).join(Agent_.direction).join(Direction_.region).get(Region_.id),
+                regionId
+            );
     }
 
     /**

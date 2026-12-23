@@ -682,8 +682,7 @@ public class DemandePriseEnChargeServiceImpl implements DemandePriseEnChargeServ
         if (demande.getGestionnaireCreateur() == null || !currentUser.getId().equals(demande.getGestionnaireCreateur().getId())) {
             throw new AccessDeniedException("Seul l'auteur de la demande peut la resoumettre");
         }
-        // Meme porte d'entree dans le circuit, meme exigence : sans cela un retour pour piece
-        // manquante pourrait etre renvoye tel quel.
+        // Meme porte d'entree dans le circuit, meme exigence.
         controleCompletudeDemande.exigerCompletude(demande);
         // Le dossier corrige repart au debut du circuit : une correction peut porter sur le soin
         // lui-meme, et sauter l'avis medical reviendrait a valider administrativement quelque

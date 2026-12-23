@@ -16,6 +16,16 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public interface TacheRepository extends JpaRepository<Tache, Long>, JpaSpecificationExecutor<Tache> {
+    String JOINDRE_LA_REGION = "left join demande.agent agent left join agent.direction direction left join direction.region region ";
+
+    /** Ecarte les taches dont le dossier releve d'une autre region ; {@code null} pour tout le pays. */
+    String DANS_LA_REGION = "(:regionId is null or region.id = :regionId)";
+
+    String DEPUIS_LES_TACHES = "from Tache tache left join tache.demande demande " + JOINDRE_LA_REGION;
+
+    String DEPUIS_LES_TACHES_CHARGEES =
+        "from Tache tache left join fetch tache.demande demande left join fetch tache.utilisateur " + JOINDRE_LA_REGION;
+
     @Query("select tache from Tache tache where tache.utilisateur.login = ?#{authentication.name}")
     List<Tache> findByUtilisateurIsCurrentUser();
 
@@ -56,28 +66,49 @@ public interface TacheRepository extends JpaRepository<Tache, Long>, JpaSpecific
      *
      * <p>L'appelant ne doit jamais passer une collection vide - un profil sans droit ne voit
      * aucune tache, et {@code in ()} est refuse par le dialecte.
+     *
+     * @param regionId la region a laquelle se borner, ou {@code null} pour tout le pays.
      */
     @Query(
-        value = "select tache from Tache tache left join fetch tache.demande left join fetch tache.utilisateur " +
-            "where tache.droitRequis in :droits",
-        countQuery = "select count(tache) from Tache tache where tache.droitRequis in :droits"
+        value = "select tache " + DEPUIS_LES_TACHES_CHARGEES + "where tache.droitRequis in :droits and " + DANS_LA_REGION,
+        countQuery = "select count(tache) " + DEPUIS_LES_TACHES + "where tache.droitRequis in :droits and " + DANS_LA_REGION
     )
-    Page<Tache> trouverPourDroits(@Param("droits") Collection<String> droits, Pageable pageable);
+    Page<Tache> trouverPourDroits(@Param("droits") Collection<String> droits, @Param("regionId") Long regionId, Pageable pageable);
 
     @Query(
-        value = "select tache from Tache tache left join fetch tache.demande left join fetch tache.utilisateur " +
-            "where tache.droitRequis in :droits and tache.statut in :statutsTache",
-        countQuery = "select count(tache) from Tache tache where tache.droitRequis in :droits and tache.statut in :statutsTache"
+        value = "select tache " +
+            DEPUIS_LES_TACHES_CHARGEES +
+            "where tache.droitRequis in :droits and tache.statut in :statutsTache and " +
+            DANS_LA_REGION,
+        countQuery = "select count(tache) " +
+            DEPUIS_LES_TACHES +
+            "where tache.droitRequis in :droits and tache.statut in :statutsTache and " +
+            DANS_LA_REGION
     )
     Page<Tache> trouverOuvertesPourDroits(
         @Param("droits") Collection<String> droits,
         @Param("statutsTache") Collection<StatutTache> statutsTache,
+        @Param("regionId") Long regionId,
         Pageable pageable
     );
 
-    long countByDroitRequisInAndLuFalse(Collection<String> droits);
+    @Query("select count(tache) " + DEPUIS_LES_TACHES + "where tache.droitRequis in :droits and " + DANS_LA_REGION)
+    long compterPourDroits(@Param("droits") Collection<String> droits, @Param("regionId") Long regionId);
 
-    long countByDroitRequisInAndStatutIn(Collection<String> droits, Collection<StatutTache> statuts);
+    @Query("select count(tache) " + DEPUIS_LES_TACHES + "where tache.droitRequis in :droits and tache.lu = false and " + DANS_LA_REGION)
+    long compterNonLuesPourDroits(@Param("droits") Collection<String> droits, @Param("regionId") Long regionId);
+
+    @Query(
+        "select count(tache) " +
+            DEPUIS_LES_TACHES +
+            "where tache.droitRequis in :droits and tache.statut in :statutsTache and " +
+            DANS_LA_REGION
+    )
+    long compterOuvertesPourDroits(
+        @Param("droits") Collection<String> droits,
+        @Param("statutsTache") Collection<StatutTache> statutsTache,
+        @Param("regionId") Long regionId
+    );
 
     /** Les memes decomptes pour un administrateur, dont la boite n'est bornee par aucun droit. */
     long countByLuFalse();
