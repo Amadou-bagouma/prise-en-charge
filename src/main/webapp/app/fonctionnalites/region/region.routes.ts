@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { DESC } from 'app/config';
+import { ASC } from 'app/config';
 import { userRouteAccessService } from 'app/core/auth';
 import { Action } from 'app/shared/jhipster/actions.constants';
 import { Authority } from 'app/shared/jhipster/constants';
@@ -12,7 +12,7 @@ const regionRoute: Routes = [
     path: '',
     loadComponent: () => import('./list/region').then(m => m.Region),
     data: {
-      defaultSort: `id,${DESC}`,
+      defaultSort: `nom,${ASC}`,
       authorities: [Action.REFERENTIEL_CONSULTER, Authority.ADMIN],
     },
     canActivate: [userRouteAccessService],

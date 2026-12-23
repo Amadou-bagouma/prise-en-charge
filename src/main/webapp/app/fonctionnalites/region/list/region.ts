@@ -1,5 +1,5 @@
 import { HttpHeaders } from '@angular/common/http';
-import { Component, effect, inject, signal, untracked } from '@angular/core';
+import { Component, OnInit, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Data, ParamMap, Router, RouterLink } from '@angular/router';
 
@@ -10,6 +10,7 @@ import { NgbPagination } from '@ng-bootstrap/ng-bootstrap/pagination';
 import { combineLatest, filter, map, tap } from 'rxjs';
 
 import { DEFAULT_SORT_DATA, ITEMS_PER_PAGE, ITEM_DELETED_EVENT, PAGE_HEADER, SORT, TOTAL_COUNT_RESPONSE_HEADER } from 'app/config';
+import { DirectionService } from 'app/fonctionnalites/direction/service/direction.service';
 import { Alert, AlertError } from 'app/shared/alert';
 import { HasAnyAuthorityDirective } from 'app/shared/auth';
 import { Filter, FilterOption, FilterOptions, IFilterOption, IFilterOptions } from 'app/shared/filter';
@@ -41,8 +42,10 @@ import { RegionService } from '../service/region.service';
     ItemCount,
   ],
 })
-export class Region {
+export class Region implements OnInit {
   readonly regions = signal<IRegion[]>([]);
+  /** Nombre de directions par région. */
+  readonly directions = signal(new Map<number, number>());
 
   sortState = sortStateSignal({});
   filters: IFilterOptions = new FilterOptions();
@@ -75,6 +78,7 @@ export class Region {
   protected readonly sortService = inject(SortService);
   protected readonly filterOptions = toSignal(this.filters.filterChanges);
   protected modalService = inject(NgbModal);
+  private readonly directionService = inject(DirectionService);
 
   constructor() {
     effect(() => {
@@ -103,6 +107,16 @@ export class Region {
           this.handleNavigation(1, this.sortState(), filterOptions);
         });
       }
+    });
+  }
+
+  ngOnInit(): void {
+    this.directionService.query({ size: 1000, sort: ['nom,asc'], eagerload: true }).subscribe(reponse => {
+      const effectifs = new Map<number, number>();
+      for (const { region } of reponse.body ?? []) {
+        if (region) effectifs.set(region.id, (effectifs.get(region.id) ?? 0) + 1);
+      }
+      this.directions.set(effectifs);
     });
   }
 

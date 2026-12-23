@@ -1,0 +1,29 @@
+@if (liens().length) {
+  <section class="pec-panneau" aria-labelledby="section-rattaches" data-cy="elementsRattaches">
+    <div class="pec-panneau__tete">
+      <h2 class="pec-panneau__titre mb-0" id="section-rattaches">Éléments rattachés</h2>
+    </div>
+    <div class="pec-panneau__corps pec-rattaches">
+      @if (comptes.isLoading()) {
+        <span class="pec-muted">Chargement…</span>
+      } @else {
+        @for (element of comptes.value() ?? []; track element.ressource) {
+          @if (element.route && element.nombre) {
+            <a class="pec-rattache" [routerLink]="element.route" [queryParams]="filtre(element.critere, element.id)">
+              <span class="pec-rattache__ico"><fa-icon [icon]="element.icone" /></span>
+              <span class="pec-rattache__nb">{{ element.nombre }}</span>
+              <span class="pec-rattache__lib">{{ element.nombre > 1 ? element.pluriel : element.singulier }}</span>
+              <span class="pec-rattache__voir">Voir la liste</span>
+            </a>
+          } @else {
+            <div class="pec-rattache">
+              <span class="pec-rattache__ico"><fa-icon [icon]="element.icone" /></span>
+              <span class="pec-rattache__nb">{{ element.nombre ?? '—' }}</span>
+              <span class="pec-rattache__lib">{{ (element.nombre ?? 0) > 1 ? element.pluriel : element.singulier }}</span>
+            </div>
+          }
+        }
+      }
+    </div>
+  </section>
+}

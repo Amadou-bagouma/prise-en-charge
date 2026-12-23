@@ -6,12 +6,13 @@ import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { Alert, AlertError } from 'app/shared/alert';
 import { HasAnyAuthorityDirective } from 'app/shared/auth';
 import { TranslateDirective } from 'app/shared/language';
+import { ElementsRattaches } from 'app/shared/referentiel';
 import { IRegion } from '../region.model';
 
 @Component({
   selector: 'jhi-region-detail',
   templateUrl: './region-detail.html',
-  imports: [HasAnyAuthorityDirective, FontAwesomeModule, Alert, AlertError, TranslateDirective, RouterLink],
+  imports: [ElementsRattaches, HasAnyAuthorityDirective, FontAwesomeModule, Alert, AlertError, TranslateDirective, RouterLink],
 })
 export class RegionDetail {
   readonly region = input<IRegion | null>(null);

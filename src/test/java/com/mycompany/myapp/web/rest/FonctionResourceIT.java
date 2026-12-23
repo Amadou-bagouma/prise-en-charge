@@ -157,6 +157,22 @@ class FonctionResourceIT {
 
     @Test
     @Transactional
+    void rechercherFonctions() throws Exception {
+        insertedFonction = fonctionRepository.saveAndFlush(fonction);
+
+        // Une partie du mot suffit, quelle que soit la casse
+        restFonctionMockMvc
+            .perform(get(ENTITY_API_URL + "?sort=id,desc&recherche=aaaa"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.[*].id").value(hasItem(fonction.getId().intValue())));
+        restFonctionMockMvc
+            .perform(get(ENTITY_API_URL + "?sort=id,desc&recherche=introuvable"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    @Transactional
     void getAllFonctions() throws Exception {
         // Initialize the database
         insertedFonction = fonctionRepository.saveAndFlush(fonction);

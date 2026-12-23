@@ -71,6 +71,13 @@ public class GestionServiceImpl implements GestionService {
 
     @Override
     @Transactional(readOnly = true)
+    public Page<GestionDTO> rechercher(String recherche, Pageable pageable) {
+        if (recherche == null || recherche.isBlank()) return findAll(pageable);
+        return gestionRepository.findAllByNomContainingIgnoreCase(recherche.trim(), pageable).map(gestionMapper::toDto);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<GestionDTO> findOne(Long id) {
         LOG.debug("Request to get Gestion : {}", id);
         return gestionRepository.findById(id).map(gestionMapper::toDto);

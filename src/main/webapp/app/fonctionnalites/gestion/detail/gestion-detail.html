@@ -7,25 +7,29 @@
     <jhi-alert-error />
     <jhi-alert />
 
-    <section class="pec-panneau">
-      <div class="pec-panneau__tete">
-        <span class="pec-panneau__titre">Gestion</span>
-      </div>
-      <div class="pec-panneau__corps">
-        <dl class="pec-defs">
-          <dt>Nom</dt>
-          <dd>{{ gestionRef.nom || '—' }}</dd>
+    <div class="pec-fiche-ref">
+      <section class="pec-panneau">
+        <div class="pec-panneau__tete">
+          <span class="pec-panneau__titre">Gestion</span>
+        </div>
+        <div class="pec-panneau__corps">
+          <dl class="pec-defs">
+            <dt>Nom</dt>
+            <dd>{{ gestionRef.nom || '—' }}</dd>
 
-          <dt>Type</dt>
-          <dd>
-            <span class="pec-badge pec-badge--info">
-              <span class="pec-badge__pt"></span>
-              <span [jhiTranslate]="'peccnssApp.TypeGestion.' + (gestionRef.type ?? 'null')">{{ gestionRef.type }}</span>
-            </span>
-          </dd>
-        </dl>
-      </div>
-    </section>
+            <dt>Type</dt>
+            <dd>
+              <span class="pec-badge pec-badge--info">
+                <span class="pec-badge__pt"></span>
+                <span [jhiTranslate]="'peccnssApp.TypeGestion.' + (gestionRef.type ?? 'null')">{{ gestionRef.type }}</span>
+              </span>
+            </dd>
+          </dl>
+        </div>
+      </section>
+
+      <jhi-elements-rattaches [id]="gestionRef.id" nature="gestion" />
+    </div>
 
     <div class="pec-dossier__actions">
       <button

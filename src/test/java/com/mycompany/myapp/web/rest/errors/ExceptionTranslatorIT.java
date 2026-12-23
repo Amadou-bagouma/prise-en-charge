@@ -26,6 +26,14 @@ class ExceptionTranslatorIT {
     private MockMvc mockMvc;
 
     @Test
+    void testDataIntegrity() throws Exception {
+        mockMvc
+            .perform(get("/api/exception-translator-test/data-integrity"))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.message").value(ErrorConstants.ERR_INTEGRITE));
+    }
+
+    @Test
     void testConcurrencyFailure() throws Exception {
         mockMvc
             .perform(get("/api/exception-translator-test/concurrency-failure"))

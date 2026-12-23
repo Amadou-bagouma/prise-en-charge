@@ -1,0 +1,44 @@
+<form name="deleteForm" (submit)="$event.preventDefault(); confirmer.emit()">
+  <div class="modal-header">
+    <h2 class="modal-title" data-cy="titreSuppression">Supprimer {{ quoi() }}</h2>
+    <button type="button" class="btn-close" aria-label="Fermer" (click)="annuler.emit()"></button>
+  </div>
+
+  <div class="modal-body">
+    <jhi-alert-error />
+    @if (comptes.isLoading()) {
+      <p class="pec-muted mb-0">Vérification des éléments rattachés…</p>
+    } @else if (utilises().length) {
+      <div class="pec-alerte pec-alerte--warn" role="status" data-cy="suppressionImpossible">
+        <fa-icon class="pec-alerte__ico" icon="triangle-exclamation" />
+        <div class="pec-alerte__corps">
+          <span class="pec-alerte__titre">« {{ nom() }} » sert encore</span>
+          <span class="pec-alerte__txt"
+            >{{ utilises().join(', ') }} : modifiez d’abord {{ utilises().length > 1 ? 'ces éléments' : 'leur rattachement' }}, puis revenez
+            supprimer {{ quoi() }}.</span
+          >
+        </div>
+      </div>
+    } @else {
+      <p>
+        Vous allez supprimer {{ quoi() }} <strong>« {{ nom() }} »</strong>.
+      </p>
+      <p class="pec-muted mb-0">Cette suppression est définitive. {{ conseil() }}</p>
+    }
+  </div>
+
+  <div class="modal-footer">
+    <button type="button" class="pec-btn pec-btn--secondaire" data-dismiss="modal" (click)="annuler.emit()">
+      @if (utilises().length) {
+        Fermer
+      } @else {
+        <span jhiTranslate="entity.action.cancel">Annuler</span>
+      }
+    </button>
+    @if (!utilises().length) {
+      <button type="submit" class="pec-btn pec-btn--danger" [disabled]="comptes.isLoading()" data-cy="entityConfirmDeleteButton">
+        <span jhiTranslate="entity.action.delete">Supprimer</span>
+      </button>
+    }
+  </div>
+</form>

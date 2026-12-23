@@ -9,6 +9,21 @@
   <jhi-alert />
 
   <div class="pec-filtres">
+    <!-- Recherche à gauche, actions à droite : même disposition partout. -->
+    <div class="pec-filtres__rech">
+      <span class="pec-filtres__loupe"><fa-icon icon="search" /></span>
+      <input
+        type="search"
+        class="pec-champ__ctrl"
+        placeholder="Libellé de la fonction"
+        aria-label="Rechercher une fonction par son libellé"
+        data-cy="searchInput"
+        [value]="searchTerm()"
+        (input)="searchTerm.set($any($event.target).value)"
+        (keyup.enter)="search()"
+      />
+    </div>
+
     <div class="pec-filtres__actions">
       <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" (click)="load()" [disabled]="isLoading()" data-cy="actualiser">
         <fa-icon class="pec-btn__ico" icon="sync" [animation]="isLoading() ? 'spin' : undefined" />
@@ -87,6 +102,8 @@
               <td colspan="2" class="pec-tbl__vide">
                 @if (isLoading()) {
                   Chargement…
+                } @else if (searchTerm().trim()) {
+                  Aucun résultat pour cette recherche.
                 } @else {
                   <span jhiTranslate="peccnssApp.fonction.home.notFound">Aucune fonction</span>
                 }

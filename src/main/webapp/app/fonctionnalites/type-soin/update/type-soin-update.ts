@@ -45,6 +45,27 @@ export class TypeSoinUpdate implements OnInit {
     });
   }
 
+  /** Les pièces telles qu'elles seront retenues : sans doublon ni ligne vide. */
+  piecesSaisies(): string[] {
+    return this.typeSoinFormService.getTypeSoin(this.editForm).piecesRequises ?? [];
+  }
+
+  /** À la création, propose un code d'après le libellé, tant que l'agent n'a pas écrit le sien. */
+  proposerCode(): void {
+    const { code, libelle } = this.editForm.controls;
+    if (this.typeSoin || code.dirty) return;
+    code.setValue(
+      (libelle.value ?? '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/œ/gi, 'oe')
+        .toUpperCase()
+        .replace(/[^A-Z0-9]+/g, '_')
+        .replace(/^[_0-9]+|_+$/g, '')
+        .slice(0, 50),
+    );
+  }
+
   previousState(): void {
     globalThis.history.back();
   }

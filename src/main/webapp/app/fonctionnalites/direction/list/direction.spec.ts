@@ -1,4 +1,5 @@
 import { MockInstance, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { HttpResponse } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
@@ -8,6 +9,8 @@ import { faEye, faPencilAlt, faPlus, faSearch, faSort, faSortDown, faSortUp, faS
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap/modal';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Subject, of } from 'rxjs';
+
+import { RegionService } from 'app/fonctionnalites/region/service/region.service';
 
 import { sampleWithRequiredData } from '../direction.test-samples';
 import { DirectionService } from '../service/direction.service';
@@ -56,6 +59,8 @@ describe('Direction Management Component', () => {
       ],
     });
 
+    // L'écran lit aussi cette liste, pour ses filtres : les specs ne portent que sur la sienne.
+    vi.spyOn(TestBed.inject(RegionService), 'query').mockReturnValue(of(new HttpResponse({ body: [{ id: 1 }, { id: 2 }] })));
     fixture = TestBed.createComponent(Direction);
     comp = fixture.componentInstance;
     service = TestBed.inject(DirectionService);
@@ -212,5 +217,13 @@ describe('Direction Management Component', () => {
       expect(ngbModal.open).toHaveBeenCalled();
       expect(comp.load).not.toHaveBeenCalled();
     });
+  });
+
+  it('pose un filtre depuis sa liste déroulante, et le retire quand on choisit « toutes »', () => {
+    comp.definirFiltre('regionId.equals', '2');
+    expect(routerNavigateSpy.mock.lastCall?.[1].queryParams).toMatchObject({ page: 1, 'filter[regionId.equals]': ['2'] });
+
+    comp.definirFiltre('regionId.equals', '');
+    expect(routerNavigateSpy.mock.lastCall?.[1].queryParams).not.toHaveProperty('filter[regionId.equals]');
   });
 });

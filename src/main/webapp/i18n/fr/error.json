@@ -14,6 +14,7 @@
       "500": "Erreur interne du serveur."
     },
     "concurrencyFailure": "Un autre utilisateur a modifié ces données en même temps que vous. Vos changements n'ont pas été sauvegardés.",
+    "integrite": "Opération impossible : cet élément est encore utilisé ailleurs, ou une valeur qui doit être unique existe déjà.",
     "validation": {
       "dejafaite": "Ce rattachement a déjà été vérifié.",
       "supprime": {

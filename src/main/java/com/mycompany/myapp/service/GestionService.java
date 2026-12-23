@@ -42,6 +42,15 @@ public interface GestionService {
     Page<GestionDTO> findAll(Pageable pageable);
 
     /**
+     * Les gestions dont le nom contient le texte cherche, sans tenir compte de la casse.
+     *
+     * @param recherche le texte cherche ; vide ou absent, toutes les gestions sont rendues.
+     * @param pageable the pagination information.
+     * @return the list of entities.
+     */
+    Page<GestionDTO> rechercher(String recherche, Pageable pageable);
+
+    /**
      * Get the "id" gestion.
      *
      * @param id the id of the entity.

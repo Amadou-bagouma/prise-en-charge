@@ -149,9 +149,12 @@ public class FonctionResource {
      */
     @GetMapping("")
     @PreAuthorize("hasAnyAuthority('" + ActionsConstants.REFERENTIEL_CONSULTER + "', '" + AuthoritiesConstants.ADMIN + "')")
-    public ResponseEntity<List<FonctionDTO>> getAllFonctions(@org.springdoc.core.annotations.ParameterObject Pageable pageable) {
+    public ResponseEntity<List<FonctionDTO>> getAllFonctions(
+        @org.springdoc.core.annotations.ParameterObject Pageable pageable,
+        @RequestParam(required = false) String recherche
+    ) {
         LOG.debug("REST request to get a page of Fonctions");
-        Page<FonctionDTO> page = fonctionService.findAll(pageable);
+        Page<FonctionDTO> page = fonctionService.rechercher(recherche, pageable);
         HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), page);
         return ResponseEntity.ok().headers(headers).body(page.getContent());
     }

@@ -8,38 +8,42 @@
     <jhi-alert-error />
     <jhi-alert />
 
-    <section class="pec-panneau">
-      <div class="pec-panneau__tete">
-        <span class="pec-panneau__titre">Établissement de santé</span>
-      </div>
-      <div class="pec-panneau__corps">
-        <dl class="pec-defs">
-          <dt>Code</dt>
-          <dd class="pec-defs--mono">{{ etablissementSanteRef.code || '—' }}</dd>
+    <div class="pec-fiche-ref">
+      <section class="pec-panneau">
+        <div class="pec-panneau__tete">
+          <span class="pec-panneau__titre">Établissement de santé</span>
+        </div>
+        <div class="pec-panneau__corps">
+          <dl class="pec-defs">
+            <dt>Code</dt>
+            <dd class="pec-defs--mono">{{ etablissementSanteRef.code || '—' }}</dd>
 
-          <dt>Nom</dt>
-          <dd>{{ etablissementSanteRef.nom || '—' }}</dd>
+            <dt>Nom</dt>
+            <dd>{{ etablissementSanteRef.nom || '—' }}</dd>
 
-          <dt>Adresse</dt>
-          <dd>{{ etablissementSanteRef.adresse || '—' }}</dd>
+            <dt>Adresse</dt>
+            <dd>{{ etablissementSanteRef.adresse || '—' }}</dd>
 
-          <dt>Téléphone</dt>
-          <dd class="pec-defs--mono">{{ etablissementSanteRef.telephone || '—' }}</dd>
+            <dt>Téléphone</dt>
+            <dd class="pec-defs--mono">{{ etablissementSanteRef.telephone || '—' }}</dd>
 
-          <dt>Région</dt>
-          <dd>{{ etablissementSanteRef.region?.nom || 'À rattacher' }}</dd>
+            <dt>Région</dt>
+            <dd>{{ etablissementSanteRef.region?.nom || 'À rattacher' }}</dd>
 
-          <dt>Situation</dt>
-          <dd>
-            <!-- La pastille porte toujours son mot : la couleur seule ne se lit pas. -->
-            <span class="pec-badge" [ngClass]="etablissementSanteRef.actif ? 'pec-badge--ok' : 'pec-badge--neutre'">
-              <span class="pec-badge__pt"></span>
-              <span>{{ etablissementSanteRef.actif ? 'Conventionné' : 'Non conventionné' }}</span>
-            </span>
-          </dd>
-        </dl>
-      </div>
-    </section>
+            <dt>Situation</dt>
+            <dd>
+              <!-- La pastille porte toujours son mot : la couleur seule ne se lit pas. -->
+              <span class="pec-badge" [ngClass]="etablissementSanteRef.actif ? 'pec-badge--ok' : 'pec-badge--neutre'">
+                <span class="pec-badge__pt"></span>
+                <span>{{ etablissementSanteRef.actif ? 'Conventionné' : 'Non conventionné' }}</span>
+              </span>
+            </dd>
+          </dl>
+        </div>
+      </section>
+
+      <jhi-elements-rattaches [id]="etablissementSanteRef.id" nature="etablissement" />
+    </div>
 
     <div class="pec-dossier__actions">
       <button

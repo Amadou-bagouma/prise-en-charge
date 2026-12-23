@@ -135,9 +135,20 @@
             }
           </div>
 
-          <div class="form-check pec-form__pleine">
-            <input type="checkbox" class="form-check-input" name="actif" id="field_actif" data-cy="actif" formControlName="actif" />
-            <label class="form-check-label" for="field_actif" jhiTranslate="peccnssApp.etablissementSante.actif">Actif</label>
+          <div class="form-check form-switch pec-form__pleine">
+            <input
+              type="checkbox"
+              role="switch"
+              class="form-check-input"
+              name="actif"
+              id="field_actif"
+              data-cy="actif"
+              formControlName="actif"
+              aria-describedby="aide_actif"
+            />
+            <!-- Le même mot que dans la liste et sur la fiche. -->
+            <label class="form-check-label" for="field_actif">Établissement conventionné</label>
+            <span class="pec-champ__aide d-block" id="aide_actif">À cocher si une convention lie l'établissement à la CNSS.</span>
           </div>
         </div>
       </div>
@@ -161,7 +172,7 @@
             />
           </div>
 
-          <div class="pec-champ pec-form__pleine">
+          <div class="pec-champ">
             <label class="pec-champ__lib" for="field_adresse"
               ><span jhiTranslate="peccnssApp.etablissementSante.adresse">Adresse</span></label
             >

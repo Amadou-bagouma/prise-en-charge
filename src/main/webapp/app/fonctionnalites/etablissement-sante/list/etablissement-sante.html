@@ -26,6 +26,39 @@
       />
     </div>
 
+    @if (regions().length > 1) {
+      <div>
+        <label class="visually-hidden" for="filtreRegion">Filtrer par région</label>
+        <select
+          id="filtreRegion"
+          class="pec-champ__ctrl"
+          [value]="valeurFiltre('regionId.equals')"
+          (change)="definirFiltre('regionId.equals', $any($event.target).value)"
+          data-cy="filtreRegion"
+        >
+          <option value="">Toutes les régions</option>
+          @for (region of regions(); track region.id) {
+            <!-- `selected` : les régions arrivent après la valeur du filtre, que le navigateur aurait déjà oubliée. -->
+            <option [value]="region.id" [selected]="valeurFiltre('regionId.equals') === '' + region.id">{{ region.nom }}</option>
+          }
+        </select>
+      </div>
+    }
+    <div>
+      <label class="visually-hidden" for="filtreSituation">Filtrer par situation</label>
+      <select
+        id="filtreSituation"
+        class="pec-champ__ctrl"
+        [value]="valeurFiltre('actif.equals')"
+        (change)="definirFiltre('actif.equals', $any($event.target).value)"
+        data-cy="filtreSituation"
+      >
+        <option value="">Toutes les situations</option>
+        <option value="true">Conventionnés</option>
+        <option value="false">Non conventionnés</option>
+      </select>
+    </div>
+
     <jhi-filter [filters]="filters" />
 
     <div class="pec-filtres__actions">
@@ -80,7 +113,7 @@
             <th scope="col">Région</th>
             <th scope="col" jhiSortBy="actif">
               <div class="d-flex">
-                <span jhiTranslate="peccnssApp.etablissementSante.actif">Situation</span>
+                <span>Situation</span>
                 <fa-icon class="p-1" icon="sort" />
               </div>
             </th>
@@ -150,6 +183,8 @@
               <td colspan="7" class="pec-tbl__vide">
                 @if (isLoading()) {
                   Chargement…
+                } @else if (filters.hasAnyFilterSet()) {
+                  Aucun résultat pour ces critères. Modifiez la recherche ou effacez les filtres.
                 } @else {
                   <span jhiTranslate="peccnssApp.etablissementSante.home.notFound">Aucun établissement de santé</span>
                 }

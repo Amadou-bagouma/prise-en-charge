@@ -54,6 +54,7 @@
               [attr.aria-invalid]="libelleEnErreur ? 'true' : null"
               [attr.aria-describedby]="libelleEnErreur ? 'erreur_libelle' : null"
               aria-required="true"
+              (input)="proposerCode()"
             />
             @if (libelleEnErreur) {
               <span class="pec-champ__err" id="erreur_libelle" data-cy="erreur-libelle">
@@ -87,8 +88,8 @@
             <!-- Le code sert de clé : il figure sur l'imprimé officiel et ne se change plus ensuite
      sans risque. On le dit avant la saisie, pas après le refus. -->
             <span class="pec-champ__aide" id="aide_code"
-              >En majuscules, sans espace ni accent (par exemple SOINS_DENTAIRES). C'est la clé du type de soin : évitez de la modifier une
-              fois des demandes enregistrées.</span
+              >Proposé d'après le libellé. En majuscules, sans espace ni accent ; évitez de le modifier une fois des demandes
+              enregistrées.</span
             >
             @if (codeEnErreur) {
               <span class="pec-champ__err" id="erreur_code" data-cy="erreur-code">
@@ -100,6 +101,38 @@
                 }
                 @if (codeRef.errors?.maxlength) {
                   <span jhiTranslate="entity.validation.maxlength" [translateValues]="{ max: '50' }">Longueur incorrecte (max 50).</span>
+                }
+              </span>
+            }
+          </div>
+
+          @let ordreRef = editForm.controls.ordre;
+          @let ordreEnErreur = ordreRef.invalid && (ordreRef.dirty || ordreRef.touched);
+          <div class="pec-champ pec-champ--mono" [class.pec-champ--erreur]="ordreEnErreur">
+            <label class="pec-champ__lib" for="field_ordre"
+              ><span jhiTranslate="peccnssApp.typeSoin.ordre">Ordre</span> <span class="pec-champ__req" aria-hidden="true">*</span></label
+            >
+            <input
+              type="number"
+              class="pec-champ__ctrl"
+              name="ordre"
+              id="field_ordre"
+              data-cy="ordre"
+              formControlName="ordre"
+              [attr.aria-invalid]="ordreEnErreur ? 'true' : null"
+              [attr.aria-describedby]="ordreEnErreur ? 'erreur_ordre aide_ordre' : 'aide_ordre'"
+              aria-required="true"
+            />
+            <span class="pec-champ__aide" id="aide_ordre"
+              >Rang d'affichage dans la liste des types de soin, du plus petit au plus grand.</span
+            >
+            @if (ordreEnErreur) {
+              <span class="pec-champ__err" id="erreur_ordre" data-cy="erreur-ordre">
+                @if (ordreRef.errors?.required) {
+                  <span jhiTranslate="entity.validation.required">Ce champ est obligatoire.</span>
+                }
+                @if (ordreRef.errors?.min) {
+                  <span>L'ordre ne peut pas être négatif.</span>
                 }
               </span>
             }
@@ -128,6 +161,23 @@
                 }
               </span>
             }
+          </div>
+
+          <div class="form-check form-switch pec-form__pleine">
+            <input
+              type="checkbox"
+              role="switch"
+              class="form-check-input"
+              name="actif"
+              id="field_actif"
+              data-cy="actif"
+              formControlName="actif"
+              aria-describedby="aide_actif"
+            />
+            <label class="form-check-label" for="field_actif" jhiTranslate="peccnssApp.typeSoin.actif">En service</label
+            ><span class="pec-champ__aide d-block" id="aide_actif"
+              >Un type retiré du service reste sur les demandes où il figure déjà, mais n'est plus proposé à la saisie.</span
+            >
           </div>
         </div>
       </div>
@@ -172,61 +222,15 @@
                 }
               </span>
             }
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="pec-panneau" aria-labelledby="section-affichage">
-      <div class="pec-panneau__tete"><h2 class="pec-panneau__titre mb-0" id="section-affichage">Affichage</h2></div>
-      <div class="pec-panneau__corps">
-        <div class="pec-form__grille">
-          @let ordreRef = editForm.controls.ordre;
-          @let ordreEnErreur = ordreRef.invalid && (ordreRef.dirty || ordreRef.touched);
-          <div class="pec-champ pec-champ--mono" [class.pec-champ--erreur]="ordreEnErreur">
-            <label class="pec-champ__lib" for="field_ordre"
-              ><span jhiTranslate="peccnssApp.typeSoin.ordre">Ordre</span> <span class="pec-champ__req" aria-hidden="true">*</span></label
-            >
-            <input
-              type="number"
-              class="pec-champ__ctrl"
-              name="ordre"
-              id="field_ordre"
-              data-cy="ordre"
-              formControlName="ordre"
-              [attr.aria-invalid]="ordreEnErreur ? 'true' : null"
-              [attr.aria-describedby]="ordreEnErreur ? 'erreur_ordre aide_ordre' : 'aide_ordre'"
-              aria-required="true"
-            />
-            <span class="pec-champ__aide" id="aide_ordre"
-              >Rang d'affichage dans la liste des types de soin, du plus petit au plus grand.</span
-            >
-            @if (ordreEnErreur) {
-              <span class="pec-champ__err" id="erreur_ordre" data-cy="erreur-ordre">
-                @if (ordreRef.errors?.required) {
-                  <span jhiTranslate="entity.validation.required">Ce champ est obligatoire.</span>
-                }
-                @if (ordreRef.errors?.min) {
-                  <span>L'ordre ne peut pas être négatif.</span>
-                }
-              </span>
+            @if (piecesSaisies(); as pieces) {
+              @if (pieces.length) {
+                <ul class="pec-etiquettes" aria-label="Pièces qui seront exigées" aria-live="polite" data-cy="apercuPieces">
+                  @for (piece of pieces; track piece) {
+                    <li class="pec-badge pec-badge--info">{{ piece }}</li>
+                  }
+                </ul>
+              }
             }
-          </div>
-
-          <div class="form-check pec-form__pleine">
-            <input
-              type="checkbox"
-              class="form-check-input"
-              name="actif"
-              id="field_actif"
-              data-cy="actif"
-              formControlName="actif"
-              aria-describedby="aide_actif"
-            />
-            <label class="form-check-label" for="field_actif" jhiTranslate="peccnssApp.typeSoin.actif">En service</label
-            ><span class="pec-champ__aide d-block" id="aide_actif"
-              >Un type retiré du service reste sur les demandes où il figure déjà, mais n'est plus proposé à la saisie.</span
-            >
           </div>
         </div>
       </div>

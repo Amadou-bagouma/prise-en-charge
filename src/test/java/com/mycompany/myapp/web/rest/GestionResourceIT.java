@@ -177,6 +177,22 @@ class GestionResourceIT {
 
     @Test
     @Transactional
+    void rechercherGestions() throws Exception {
+        insertedGestion = gestionRepository.saveAndFlush(gestion);
+
+        // Une partie du mot suffit, quelle que soit la casse
+        restGestionMockMvc
+            .perform(get(ENTITY_API_URL + "?sort=id,desc&recherche=aaaa"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.[*].id").value(hasItem(gestion.getId().intValue())));
+        restGestionMockMvc
+            .perform(get(ENTITY_API_URL + "?sort=id,desc&recherche=introuvable"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    @Transactional
     void getAllGestions() throws Exception {
         // Initialize the database
         insertedGestion = gestionRepository.saveAndFlush(gestion);

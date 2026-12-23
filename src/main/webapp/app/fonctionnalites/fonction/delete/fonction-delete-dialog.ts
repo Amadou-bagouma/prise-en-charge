@@ -1,18 +1,15 @@
 import { Component, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 
-import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap/modal';
 
 import { ITEM_DELETED_EVENT } from 'app/config';
-import { AlertError } from 'app/shared/alert';
-import { TranslateDirective } from 'app/shared/language';
+import { SuppressionReferentiel } from 'app/shared/referentiel';
 import { IFonction } from '../fonction.model';
 import { FonctionService } from '../service/fonction.service';
 
 @Component({
   templateUrl: './fonction-delete-dialog.html',
-  imports: [TranslateDirective, FormsModule, FontAwesomeModule, AlertError],
+  imports: [SuppressionReferentiel],
 })
 export class FonctionDeleteDialog {
   fonction?: IFonction;

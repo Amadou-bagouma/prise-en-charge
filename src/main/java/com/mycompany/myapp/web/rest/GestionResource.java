@@ -149,9 +149,12 @@ public class GestionResource {
      */
     @GetMapping("")
     @PreAuthorize("hasAnyAuthority('" + ActionsConstants.REFERENTIEL_CONSULTER + "', '" + AuthoritiesConstants.ADMIN + "')")
-    public ResponseEntity<List<GestionDTO>> getAllGestions(@org.springdoc.core.annotations.ParameterObject Pageable pageable) {
+    public ResponseEntity<List<GestionDTO>> getAllGestions(
+        @org.springdoc.core.annotations.ParameterObject Pageable pageable,
+        @RequestParam(required = false) String recherche
+    ) {
         LOG.debug("REST request to get a page of Gestions");
-        Page<GestionDTO> page = gestionService.findAll(pageable);
+        Page<GestionDTO> page = gestionService.rechercher(recherche, pageable);
         HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), page);
         return ResponseEntity.ok().headers(headers).body(page.getContent());
     }
