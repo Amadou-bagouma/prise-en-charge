@@ -525,7 +525,7 @@ public class FinDroitService {
             }
         }
         Optional<LocalDate> plafond = plafondDeValidite(agent, ayantDroit);
-        if (plafond.isPresent() && !plafond.get().isAfter(aujourdhui())) {
+        if (plafond.isPresent() && !plafond.orElseThrow().isAfter(aujourdhui())) {
             throw new BadRequestAlertException("Le droit de ce beneficiaire a pris fin", ENTITY_NAME, "carte.droit.expire");
         }
     }
