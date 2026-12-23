@@ -34,14 +34,17 @@ public class SecurityJwtConfiguration {
             } catch (Exception e) {
                 if (e.getMessage().contains("Invalid signature")) {
                     metersService.trackTokenInvalidSignature();
+                    LOG.warn("Jeton refuse : signature invalide");
                 } else if (e.getMessage().contains("Jwt expired at")) {
                     metersService.trackTokenExpired();
+                    LOG.info("Jeton refuse : expire");
                 } else if (
                     e.getMessage().contains("Invalid JWT serialization") ||
                     e.getMessage().contains("Malformed token") ||
                     e.getMessage().contains("Invalid unsecured/JWS/JWE")
                 ) {
                     metersService.trackTokenMalformed();
+                    LOG.warn("Jeton refuse : illisible");
                 } else {
                     LOG.error("Unknown JWT error {}", e.getMessage());
                 }

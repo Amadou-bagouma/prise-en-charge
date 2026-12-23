@@ -71,6 +71,8 @@ fi
 echo "==> (Re)demarrage du service"
 systemctl restart $SERVICE
 echo "Demarrage en cours (30 a 60 s)."
-echo "  Logs  : sudo journalctl -u $SERVICE -f"
+echo "  Logs    : sudo tail -f /var/log/peccnss/peccnss.log"
+echo "  Erreurs : sudo tail -f /var/log/peccnss/peccnss-erreurs.log"
+echo "  Console : sudo journalctl -u $SERVICE -f"
 echo "  Etat  : sudo systemctl status $SERVICE"
 echo "  Acces : http://$(hostname -I | awk '{print $1}'):8080"

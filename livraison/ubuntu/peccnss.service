@@ -9,6 +9,11 @@ User=peccnss
 Group=peccnss
 WorkingDirectory=/opt/peccnss
 EnvironmentFile=/opt/peccnss/app.env
+# Fichiers de log dans /var/log/peccnss, lisibles seulement par root et peccnss
+LogsDirectory=peccnss
+LogsDirectoryMode=0750
+UMask=0027
+Environment=PRISECHARGE_LOGS=/var/log/peccnss
 ExecStart=/usr/bin/java $JAVA_OPTS -jar /opt/peccnss/peccnss.jar
 SuccessExitStatus=143
 Restart=on-failure

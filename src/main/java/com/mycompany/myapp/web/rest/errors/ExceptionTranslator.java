@@ -26,6 +26,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageConversionException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -65,7 +66,6 @@ public class ExceptionTranslator extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler
     public ResponseEntity<Object> handleAnyException(Throwable ex, NativeWebRequest request) {
-        LOG.debug("Converting Exception to Problem Details:", ex);
         ProblemDetailWithCause pdCause = wrapAndCustomizeProblem(ex, request);
         return handleExceptionInternal((Exception) ex, pdCause, buildHeaders(ex), HttpStatusCode.valueOf(pdCause.getStatus()), request);
     }
@@ -80,8 +80,44 @@ public class ExceptionTranslator extends ResponseEntityExceptionHandler {
         HttpStatusCode statusCode,
         WebRequest request
     ) {
+        journaliser(ex, statusCode);
         body = body == null ? wrapAndCustomizeProblem(ex, (NativeWebRequest) request) : body;
         return super.handleExceptionInternal(ex, body, headers, statusCode, request);
+    }
+
+    /**
+     * Une panne du serveur est ecrite avec sa trace complete ; une demande refusee, sur une ligne.
+     *
+     * <p>Le message d'une demande refusee n'est pas recopie : il reprend souvent la valeur saisie, donc
+     * un nom, un matricule ou un motif medical. Le motif et les champs en cause suffisent.
+     */
+    private static void journaliser(Exception ex, HttpStatusCode statut) {
+        if (ex instanceof AuthenticationException) {
+            LOG.debug("Authentification refusee : {}", ex.getClass().getSimpleName());
+        } else if (statut.is5xxServerError()) {
+            LOG.error("Erreur interne {}", statut.value(), ex);
+        } else if (statut.value() == HttpStatus.FORBIDDEN.value()) {
+            LOG.warn("Acces refuse : droit insuffisant");
+        } else {
+            LOG.info("Demande refusee {} : {}", statut.value(), motif(ex));
+        }
+    }
+
+    private static String motif(Exception ex) {
+        return switch (ex) {
+            case BadRequestAlertException alerte -> alerte.getEntityName() + "." + alerte.getErrorKey();
+            case MethodArgumentNotValidException invalide -> "champs invalides " +
+                invalide
+                    .getBindingResult()
+                    .getFieldErrors()
+                    .stream()
+                    .map(champ -> champ.getField() + ":" + champ.getCode())
+                    .toList();
+            case DataIntegrityViolationException integrite when (
+                integrite.getCause() instanceof org.hibernate.exception.ConstraintViolationException contrainte
+            ) -> "contrainte " + contrainte.getConstraintName();
+            default -> ex.getClass().getSimpleName();
+        };
     }
 
     protected ProblemDetailWithCause wrapAndCustomizeProblem(Throwable ex, NativeWebRequest request) {

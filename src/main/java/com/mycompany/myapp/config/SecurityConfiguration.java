@@ -5,6 +5,7 @@ import static org.springframework.security.config.Customizer.withDefaults;
 import com.mycompany.myapp.repository.UserRepository;
 import com.mycompany.myapp.security.*;
 import com.mycompany.myapp.service.JournalAuditService;
+import com.mycompany.myapp.web.filter.ContexteJournalFilter;
 import com.mycompany.myapp.web.filter.JournalAuditFilter;
 import com.mycompany.myapp.web.filter.MustChangePasswordFilter;
 import com.mycompany.myapp.web.filter.SpaWebFilter;
@@ -25,6 +26,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
+import org.springframework.security.web.session.DisableEncodeUrlFilter;
 import tech.jhipster.config.JHipsterProperties;
 
 @Configuration
@@ -56,6 +58,8 @@ public class SecurityConfiguration {
     public SecurityFilterChain filterChain(HttpSecurity http) {
         http.cors(withDefaults())
             .csrf(csrf -> csrf.disable())
+            .addFilterBefore(new ContexteJournalFilter(), DisableEncodeUrlFilter.class)
+            .addFilterAfter(new ContexteJournalFilter.Compte(), BasicAuthenticationFilter.class)
             .addFilterAfter(new SpaWebFilter(), BasicAuthenticationFilter.class)
             .addFilterAfter(new MustChangePasswordFilter(userRepository), SpaWebFilter.class)
             .addFilterAfter(new JournalAuditFilter(journalAuditService), AnonymousAuthenticationFilter.class)

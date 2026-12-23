@@ -11,6 +11,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import java.util.List;
+import java.util.Optional;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.Signature;
 import org.junit.jupiter.api.AfterEach;
@@ -66,8 +67,21 @@ class LoggingAspectTest {
 
         assertThat(result).isEqualTo("result");
         assertThat(messages()).containsExactly(
-            "Enter: loggedMethod() with argument[s] = [arg]",
-            "Exit: loggedMethod() with result = result"
+            "Enter: loggedMethod() with argument[s] = [texte(3)]",
+            "Exit: loggedMethod() with result = texte(6)"
+        );
+    }
+
+    @Test
+    void logAroundNEcritJamaisLeContenuDesTextes() throws Throwable {
+        when(joinPoint.getArgs()).thenReturn(new Object[] { 42L, "mot-de-passe", List.of("a", "b"), null });
+        when(joinPoint.proceed()).thenReturn(Optional.of("jeton"));
+
+        aspect.logAround(joinPoint);
+
+        assertThat(messages()).containsExactly(
+            "Enter: loggedMethod() with argument[s] = [42, texte(12), liste(2), null]",
+            "Exit: loggedMethod() with result = Optional[texte(5)]"
         );
     }
 
@@ -79,7 +93,7 @@ class LoggingAspectTest {
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage("invalid");
 
-        assertThat(messages()).contains("Illegal argument: [arg] in loggedMethod()");
+        assertThat(messages()).contains("Illegal argument: [texte(3)] in loggedMethod()");
     }
 
     @Test

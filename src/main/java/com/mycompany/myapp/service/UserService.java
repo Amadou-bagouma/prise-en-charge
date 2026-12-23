@@ -78,19 +78,17 @@ public class UserService {
     }
 
     public Optional<User> activateRegistration(String key) {
-        LOG.debug("Activating user for activation key {}", key);
         return userRepository.findOneByActivationKey(key).map(user -> {
             // activate given user for the registration key.
             user.setActivated(true);
             user.setActivationKey(null);
             this.clearUserCaches(user);
-            LOG.debug("Activated user: {}", user);
+            LOG.info("Compte {} active par son titulaire", user.getLogin());
             return user;
         });
     }
 
     public Optional<User> completePasswordReset(String newPassword, String key) {
-        LOG.debug("Reset user password for reset key {}", key);
         return userRepository
             .findOneByResetKey(key)
             .filter(user -> user.getResetDate().isAfter(Instant.now().minus(1, ChronoUnit.DAYS)))
@@ -100,6 +98,7 @@ public class UserService {
                 user.setResetDate(null);
                 user.setMustChangePassword(false);
                 this.clearUserCaches(user);
+                LOG.info("Mot de passe du compte {} redefini par lien de reinitialisation", user.getLogin());
                 return user;
             });
     }
@@ -112,6 +111,7 @@ public class UserService {
                 user.setResetKey(RandomUtil.generateResetKey());
                 user.setResetDate(Instant.now());
                 this.clearUserCaches(user);
+                LOG.info("Reinitialisation du mot de passe demandee pour le compte {}", user.getLogin());
                 return user;
             });
     }
@@ -157,7 +157,7 @@ public class UserService {
         newUser.setAuthorities(new HashSet<>(profilParDefaut.getAuthorities()));
         userRepository.save(newUser);
         this.clearUserCaches(newUser);
-        LOG.debug("Created Information for User: {}", newUser);
+        LOG.info("Compte {} cree par inscription, en attente d'activation", newUser.getLogin());
         return newUser;
     }
 
@@ -206,7 +206,7 @@ public class UserService {
         user.setAuthorities(new HashSet<>(profil.getAuthorities()));
         userRepository.save(user);
         this.clearUserCaches(user);
-        LOG.debug("Created Information for User: {}", user);
+        LOG.info("Compte {} cree avec le profil {}", user.getLogin(), profil.getNom());
         return user;
     }
 
@@ -313,6 +313,7 @@ public class UserService {
                 user.setActivated(userDTO.isActivated());
                 user.setLangKey(userDTO.getLangKey());
                 Profil profil = resolveProfilOrThrow(userDTO);
+                String ancienProfil = user.getProfil() == null ? "aucun" : user.getProfil().getNom();
                 user.setProfil(profil);
                 user.setAgent(resoudreAgent(userDTO, user.getId()));
                 user.setRegion(resoudreRegion(userDTO, profil, user.getAgent()));
@@ -321,7 +322,13 @@ public class UserService {
                 managedAuthorities.addAll(profil.getAuthorities());
                 userRepository.save(user);
                 this.clearUserCaches(user);
-                LOG.debug("Changed Information for User: {}", user);
+                LOG.info(
+                    "Compte {} modifie : profil {} (avant : {}), {}",
+                    user.getLogin(),
+                    profil.getNom(),
+                    ancienProfil,
+                    user.isActivated() ? "ouvert" : "ferme"
+                );
                 return user;
             })
             .map(AdminUserDTO::new);
@@ -402,7 +409,7 @@ public class UserService {
         userRepository.findOneByLogin(login).ifPresent(user -> {
             userRepository.delete(user);
             this.clearUserCaches(user);
-            LOG.debug("Deleted User: {}", user);
+            LOG.info("Compte {} supprime", user.getLogin());
         });
     }
 
@@ -428,7 +435,7 @@ public class UserService {
                 user.setImageUrl(imageUrl);
                 userRepository.save(user);
                 this.clearUserCaches(user);
-                LOG.debug("Changed Information for User: {}", user);
+                LOG.info("Informations personnelles du compte {} modifiees", user.getLogin());
             });
     }
 
@@ -445,7 +452,7 @@ public class UserService {
                 user.setPassword(encryptedPassword);
                 user.setMustChangePassword(false);
                 this.clearUserCaches(user);
-                LOG.debug("Changed password for User: {}", user);
+                LOG.info("Mot de passe du compte {} change par son titulaire", user.getLogin());
             });
     }
 

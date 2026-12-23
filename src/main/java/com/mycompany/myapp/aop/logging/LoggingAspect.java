@@ -1,6 +1,9 @@
 package com.mycompany.myapp.aop.logging;
 
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.Map;
+import java.util.Optional;
 import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.AfterThrowing;
@@ -87,7 +90,7 @@ public class LoggingAspect {
     public Object logAround(ProceedingJoinPoint joinPoint) throws Throwable {
         var log = logger(joinPoint);
         if (log.isDebugEnabled()) {
-            log.debug("Enter: {}() with argument[s] = {}", joinPoint.getSignature().getName(), Arrays.toString(joinPoint.getArgs()));
+            log.debug("Enter: {}() with argument[s] = {}", joinPoint.getSignature().getName(), resumerTous(joinPoint.getArgs()));
         }
         try {
             Object result = joinPoint.proceed();
@@ -99,15 +102,40 @@ public class LoggingAspect {
         }
     }
 
+    private static String resumerTous(Object[] valeurs) {
+        return Arrays.stream(valeurs).map(LoggingAspect::resumer).toList().toString();
+    }
+
+    /**
+     * Ce qu'une valeur est, sans ce qu'elle contient.
+     *
+     * <p>Les services recoivent et rendent des mots de passe, des jetons, des noms d'assures et des motifs
+     * medicaux. Seuls les nombres, booleens et enumerations sont ecrits tels quels ; un objet est
+     * reduit a son type, un texte a sa longueur, une liste a sa taille.
+     */
+    private static String resumer(Object valeur) {
+        return switch (valeur) {
+            case null -> "null";
+            case Number nombre -> nombre.toString();
+            case Boolean booleen -> booleen.toString();
+            case Enum<?> enumeration -> enumeration.name();
+            case CharSequence texte -> "texte(" + texte.length() + ")";
+            case Optional<?> optionnel -> optionnel.map(contenu -> "Optional[" + resumer(contenu) + "]").orElse("Optional.empty");
+            case Collection<?> liste -> "liste(" + liste.size() + ")";
+            case Map<?, ?> table -> "table(" + table.size() + ")";
+            default -> valeur.getClass().getSimpleName();
+        };
+    }
+
     private void logExit(Logger log, JoinPoint joinPoint, Object result) {
         if (log.isDebugEnabled()) {
-            log.debug("Exit: {}() with result = {}", joinPoint.getSignature().getName(), result);
+            log.debug("Exit: {}() with result = {}", joinPoint.getSignature().getName(), resumer(result));
         }
     }
 
     private void logIllegalArgument(Logger log, JoinPoint joinPoint) {
         if (log.isErrorEnabled()) {
-            log.error("Illegal argument: {} in {}()", Arrays.toString(joinPoint.getArgs()), joinPoint.getSignature().getName());
+            log.error("Illegal argument: {} in {}()", resumerTous(joinPoint.getArgs()), joinPoint.getSignature().getName());
         }
     }
 

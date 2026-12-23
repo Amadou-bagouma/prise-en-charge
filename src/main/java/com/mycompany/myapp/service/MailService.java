@@ -57,14 +57,7 @@ public class MailService {
     }
 
     private void sendEmailSync(String to, String subject, String content, boolean isMultipart, boolean isHtml) {
-        LOG.debug(
-            "Send email[multipart '{}' and html '{}'] to '{}' with subject '{}' and content={}",
-            isMultipart,
-            isHtml,
-            to,
-            subject,
-            content
-        );
+        LOG.debug("Send email[multipart '{}' and html '{}'] to '{}' with subject '{}'", isMultipart, isHtml, masquer(to), subject);
 
         // Prepare message using a Spring helper
         MimeMessage mimeMessage = javaMailSender.createMimeMessage();
@@ -75,10 +68,16 @@ public class MailService {
             message.setSubject(subject);
             message.setText(content, isHtml);
             javaMailSender.send(mimeMessage);
-            LOG.debug("Sent email to User '{}'", to);
+            LOG.info("Courriel envoye a {}", masquer(to));
         } catch (MailException | MessagingException e) {
-            LOG.warn("Email could not be sent to user '{}'", to, e);
+            LOG.warn("Courriel non envoye a {}", masquer(to), e);
         }
+    }
+
+    /** Garde de quoi reconnaitre l'adresse (a***@cnss.ne) sans l'ecrire en entier dans les logs. */
+    private static String masquer(String adresse) {
+        int arobase = adresse == null ? -1 : adresse.indexOf('@');
+        return arobase < 1 ? "***" : adresse.charAt(0) + "***" + adresse.substring(arobase);
     }
 
     @Async
@@ -102,19 +101,19 @@ public class MailService {
 
     @Async
     public void sendActivationEmail(User user) {
-        LOG.debug("Sending activation email to '{}'", user.getEmail());
+        LOG.debug("Sending activation email to '{}'", user.getLogin());
         sendEmailFromTemplateSync(user, "mail/activationEmail", "email.activation.title");
     }
 
     @Async
     public void sendCreationEmail(User user) {
-        LOG.debug("Sending creation email to '{}'", user.getEmail());
+        LOG.debug("Sending creation email to '{}'", user.getLogin());
         sendEmailFromTemplateSync(user, "mail/creationEmail", "email.activation.title");
     }
 
     @Async
     public void sendPasswordResetMail(User user) {
-        LOG.debug("Sending password reset email to '{}'", user.getEmail());
+        LOG.debug("Sending password reset email to '{}'", user.getLogin());
         sendEmailFromTemplateSync(user, "mail/passwordResetEmail", "email.reset.title");
     }
 }

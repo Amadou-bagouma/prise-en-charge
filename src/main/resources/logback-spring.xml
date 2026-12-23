@@ -4,28 +4,76 @@
 <configuration scan="true">
     <!-- Patterns based on https://github.com/spring-projects/spring-boot/blob/v3.0.0/spring-boot-project/spring-boot/src/main/resources/org/springframework/boot/logging/logback/defaults.xml -->
     <conversionRule conversionWord="crlf" converterClass="com.mycompany.myapp.config.CRLFLogConverter" />
-    <property name="CONSOLE_LOG_PATTERN" value="${CONSOLE_LOG_PATTERN:-%clr(%d{${LOG_DATEFORMAT_PATTERN:-yyyy-MM-dd'T'HH:mm:ss.SSSXXX}}){faint} %clr(${LOG_LEVEL_PATTERN:-%5p}) %clr(${PID:- }){magenta} %clr(---){faint} %clr([%15.15t]){faint} %clr(%-40.40logger{39}){cyan} %clr(:){faint} %crlf(%m){red} %n${LOG_EXCEPTION_CONVERSION_WORD:-%wEx}}"/>
-    <!-- The FILE and ASYNC appenders are here as examples for a production configuration -->
+    <property name="CONSOLE_LOG_PATTERN" value="${CONSOLE_LOG_PATTERN:-%clr(%d{${LOG_DATEFORMAT_PATTERN:-yyyy-MM-dd'T'HH:mm:ss.SSSXXX}}){faint} %clr(${LOG_LEVEL_PATTERN:-%5p}) %clr(${PID:- }){magenta} %clr(---){faint} %clr([%15.15t]){faint} %clr(%-40.40logger{39}){cyan} %clr([%X{requete:--} %X{utilisateur:--}]){faint} %clr(:){faint} %crlf(%m){red} %n${LOG_EXCEPTION_CONVERSION_WORD:-%wEx}}"/>
     <!--
-    <property name="FILE_LOG_PATTERN" value="${FILE_LOG_PATTERN:-%d{${LOG_DATEFORMAT_PATTERN:-yyyy-MM-dd'T'HH:mm:ss.SSSXXX}} ${LOG_LEVEL_PATTERN:-%5p} ${PID:- } &#45;&#45;&#45; [%t] %-40.40logger{39} : %crlf(%m) %n${LOG_EXCEPTION_CONVERSION_WORD:-%wEx}}"/>
+        Une ligne de fichier : date, niveau, numero de requete, compte, adresse, methode et chemin, classe, message.
+        %crlf neutralise les sauts de ligne : personne ne peut fabriquer une fausse ligne avec ce qu'il saisit.
     -->
+    <property name="FICHIER_LOG_PATTERN" value="%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [req=%X{requete:--}] [compte=%X{utilisateur:--}] [ip=%X{adresse:--}] [%X{methode:--} %X{chemin:--}] [%t] %logger{39} : %crlf(%m) %n%wEx"/>
 
     <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
     <include resource="org/springframework/boot/logging/logback/console-appender.xml" />
 
-    <!-- The FILE and ASYNC appenders are here as examples for a production configuration -->
     <!--
-    <include resource="org/springframework/boot/logging/logback/file-appender.xml" />
+        En production, deux fichiers :
+          peccnss.log          tout, a partir de INFO
+          peccnss-erreurs.log  avertissements et erreurs seulement, pour voir d'un coup d'oeil ce qui ne va pas
+        Un nouveau fichier par jour ou des 50 Mo, les anciens compresses puis effaces apres 180 jours.
+        Reglable par variables d'environnement : PRISECHARGE_LOGS (dossier), PRISECHARGE_LOGS_JOURS (duree).
 
-    <appender name="ASYNC" class="ch.qos.logback.classic.AsyncAppender">
-        <queueSize>512</queueSize>
-        <appender-ref ref="FILE"/>
-    </appender>
-
-    <root level="${logging.level.root}">
-        <appender-ref ref="ASYNC"/>
-    </root>
+        Le seuil INFO est volontaire : passer un module en DEBUG depuis l'ecran d'administration affiche des
+        donnees d'assures, qui ne doivent pas rester des mois dans un fichier.
     -->
+    <springProfile name="prod">
+        <property name="DOSSIER_LOGS" value="${PRISECHARGE_LOGS:-logs}"/>
+        <property name="JOURS_LOGS" value="${PRISECHARGE_LOGS_JOURS:-180}"/>
+
+        <appender name="FICHIER" class="ch.qos.logback.core.rolling.RollingFileAppender">
+            <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+                <level>INFO</level>
+            </filter>
+            <file>${DOSSIER_LOGS}/peccnss.log</file>
+            <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+                <fileNamePattern>${DOSSIER_LOGS}/archives/peccnss.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+                <maxFileSize>50MB</maxFileSize>
+                <maxHistory>${JOURS_LOGS}</maxHistory>
+                <totalSizeCap>5GB</totalSizeCap>
+            </rollingPolicy>
+            <encoder>
+                <pattern>${FICHIER_LOG_PATTERN}</pattern>
+                <charset>UTF-8</charset>
+            </encoder>
+        </appender>
+
+        <appender name="FICHIER_ERREURS" class="ch.qos.logback.core.rolling.RollingFileAppender">
+            <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+                <level>WARN</level>
+            </filter>
+            <file>${DOSSIER_LOGS}/peccnss-erreurs.log</file>
+            <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+                <fileNamePattern>${DOSSIER_LOGS}/archives/peccnss-erreurs.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+                <maxFileSize>50MB</maxFileSize>
+                <maxHistory>${JOURS_LOGS}</maxHistory>
+                <totalSizeCap>1GB</totalSizeCap>
+            </rollingPolicy>
+            <encoder>
+                <pattern>${FICHIER_LOG_PATTERN}</pattern>
+                <charset>UTF-8</charset>
+            </encoder>
+        </appender>
+
+        <!-- Ecriture en arriere-plan : l'application n'attend pas le disque, et aucune ligne n'est abandonnee. -->
+        <appender name="FICHIER_ASYNC" class="ch.qos.logback.classic.AsyncAppender">
+            <queueSize>1024</queueSize>
+            <discardingThreshold>0</discardingThreshold>
+            <appender-ref ref="FICHIER"/>
+        </appender>
+        <appender name="FICHIER_ERREURS_ASYNC" class="ch.qos.logback.classic.AsyncAppender">
+            <queueSize>256</queueSize>
+            <discardingThreshold>0</discardingThreshold>
+            <appender-ref ref="FICHIER_ERREURS"/>
+        </appender>
+    </springProfile>
 
     <logger name="com.mycompany.myapp" level="INFO"/>
 
@@ -44,6 +92,8 @@
     <logger name="org.bson" level="WARN"/>
     <logger name="org.hibernate.validator" level="WARN"/>
     <logger name="org.hibernate" level="WARN"/>
+    <!-- PostgreSQL y recopie la valeur refusee (matricule, nom...) : ExceptionTranslator dit deja quelle contrainte. -->
+    <logger name="org.hibernate.orm.jdbc.error" level="OFF"/>
     <logger name="org.hibernate.ejb.HibernatePersistence" level="OFF"/>
     <logger name="org.postgresql" level="WARN"/>
     <logger name="org.springframework" level="WARN"/>
@@ -69,6 +119,13 @@
     <root level="${log.level}">
         <appender-ref ref="CONSOLE" />
     </root>
+    <!-- S'ajoute au bloc precedent, en production seulement -->
+    <springProfile name="prod">
+        <root level="${log.level}">
+            <appender-ref ref="FICHIER_ASYNC" />
+            <appender-ref ref="FICHIER_ERREURS_ASYNC" />
+        </root>
+    </springProfile>
 
     <!-- Prevent logback from outputting its own status -->
     <statusListener class="ch.qos.logback.core.status.NopStatusListener"/>

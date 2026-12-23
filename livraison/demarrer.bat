@@ -20,6 +20,7 @@ if not defined SERVER_PORT set SERVER_PORT=8080
 echo.
 echo Demarrage de PECCNSS sur http://localhost:%SERVER_PORT% ...
 echo (fermez cette fenetre pour arreter l'application)
+echo Fichiers de log : dossier "logs", a cote de ce programme
 echo.
 java -jar peccnss.jar
 pause
