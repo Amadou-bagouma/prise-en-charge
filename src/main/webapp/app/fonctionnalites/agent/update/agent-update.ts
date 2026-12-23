@@ -23,7 +23,7 @@ import { AlertError } from 'app/shared/alert';
 import { ConfirmService } from 'app/shared/confirm';
 import { focaliserPremierChampEnErreur } from 'app/shared/formulaire/champ-en-erreur';
 import { TranslateDirective } from 'app/shared/language';
-import { IAgent } from '../agent.model';
+import { IAgent, neUnPremierJanvier } from '../agent.model';
 import { AgentService } from '../service/agent.service';
 
 import { AgentFormGroup, AgentFormService } from './agent-form.service';
@@ -43,6 +43,7 @@ export class AgentUpdate implements OnInit {
   sexeValues = Object.keys(Sexe);
   groupeAgentValues = Object.keys(GroupeAgent);
   readonly groupeSanguinValues = GROUPES_SANGUINS;
+  protected readonly neUnPremierJanvier = neUnPremierJanvier;
 
   directionsSharedCollection = signal<IDirection[]>([]);
   gestionsSharedCollection = signal<IGestion[]>([]);

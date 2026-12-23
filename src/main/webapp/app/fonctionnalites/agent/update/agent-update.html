@@ -153,6 +153,29 @@
             }
           </div>
 
+          @if (neUnPremierJanvier(editForm.controls.dateNaissance.value)) {
+            <div class="pec-champ">
+              <label class="pec-champ__lib" for="field_neVers"
+                ><span jhiTranslate="peccnssApp.agent.neVers.libelle">Né(e) un 1er janvier ou « né(e) vers » ?</span></label
+              >
+              <select
+                class="pec-champ__ctrl"
+                name="neVers"
+                id="field_neVers"
+                data-cy="neVers"
+                formControlName="neVers"
+                aria-describedby="aide_neVers"
+              >
+                <option [ngValue]="null">{{ 'peccnssApp.agent.neVers.aPreciser' | translate }}</option>
+                <option [ngValue]="true">{{ 'peccnssApp.agent.neVers.oui' | translate }}</option>
+                <option [ngValue]="false">{{ 'peccnssApp.agent.neVers.non' | translate }}</option>
+              </select>
+              <span class="pec-champ__aide" id="aide_neVers" jhiTranslate="peccnssApp.agent.neVers.aide"
+                >« Né(e) vers » quand l’acte ne donne que l’année.</span
+              >
+            </div>
+          }
+
           <div class="pec-champ">
             <label class="pec-champ__lib" for="field_lieuNaissance"
               ><span jhiTranslate="peccnssApp.agent.lieuNaissance">Lieu de naissance</span></label
@@ -306,6 +329,40 @@
               >
             }
           </div>
+
+          <div class="form-check form-switch pec-form__pleine">
+            <input
+              type="checkbox"
+              role="switch"
+              class="form-check-input"
+              name="detache"
+              id="field_detache"
+              data-cy="detache"
+              formControlName="detache"
+              aria-describedby="aide_detache"
+            />
+            <label class="form-check-label" for="field_detache" jhiTranslate="peccnssApp.agent.detache">Détaché à la CNSS</label>
+            <span class="pec-champ__aide d-block" id="aide_detache" jhiTranslate="peccnssApp.agent.detacheAide"
+              >Agent d’un autre organisme venu servir à la CNSS. La fin de droit pour retraite ne s’applique pas à lui.</span
+            >
+          </div>
+
+          @if (editForm.controls.detache.value) {
+            <div class="pec-champ">
+              <label class="pec-champ__lib" for="field_organismeOrigine"
+                ><span jhiTranslate="peccnssApp.agent.organismeOrigine">Organisme d’origine</span></label
+              >
+              <input
+                type="text"
+                class="pec-champ__ctrl"
+                name="organismeOrigine"
+                id="field_organismeOrigine"
+                data-cy="organismeOrigine"
+                formControlName="organismeOrigine"
+                maxlength="255"
+              />
+            </div>
+          }
         </div>
       </div>
     </section>
@@ -403,7 +460,10 @@
       </button>
 
       <button type="submit" id="save-entity" data-cy="entityCreateSaveButton" [disabled]="isSaving()" class="pec-btn pec-btn--primaire">
-        <fa-icon class="pec-btn__ico" icon="save" /><span jhiTranslate="entity.action.save">Sauvegarder</span>
+        <fa-icon class="pec-btn__ico" [icon]="isSaving() ? 'sync' : 'save'" [animation]="isSaving() ? 'spin' : undefined" /><span
+          jhiTranslate="entity.action.save"
+          >Sauvegarder</span
+        >
       </button>
     </div>
   </form>

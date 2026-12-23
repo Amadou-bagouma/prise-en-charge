@@ -35,13 +35,16 @@ export interface TypeFinDroit {
   temporaire?: boolean;
 }
 
+/** Ne s'applique pas à un agent détaché à la CNSS : il part à la retraite dans son organisme d'origine. */
+export const DEPART_RETRAITE = 'DEPART_RETRAITE';
+
 /**
  * Les causes de fin de droit d'un agent. Les valeurs reprennent celles de `TypeFinDroit` côté
  * serveur, qui refuse une cause inconnue ou qui ne s'applique pas à un agent.
  */
 export const TYPES_FIN_DROIT_AGENT: TypeFinDroit[] = [
   {
-    valeur: 'DEPART_RETRAITE',
+    valeur: DEPART_RETRAITE,
     libelle: 'Départ à la retraite',
     consequence: 'Situation « Retraité ». Ses ayants droit perdent aussi le droit.',
   },

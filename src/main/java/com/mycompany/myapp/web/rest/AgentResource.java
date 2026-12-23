@@ -3,8 +3,10 @@ package com.mycompany.myapp.web.rest;
 import com.mycompany.myapp.repository.AgentRepository;
 import com.mycompany.myapp.security.ActionsConstants;
 import com.mycompany.myapp.security.AuthoritiesConstants;
+import com.mycompany.myapp.security.SecurityUtils;
 import com.mycompany.myapp.service.AgentQueryService;
 import com.mycompany.myapp.service.AgentService;
+import com.mycompany.myapp.service.FinDroitService;
 import com.mycompany.myapp.service.PerimetreAgent;
 import com.mycompany.myapp.service.criteria.AgentCriteria;
 import com.mycompany.myapp.service.dto.AgentDTO;
@@ -53,12 +55,16 @@ public class AgentResource {
 
     private final AgentQueryService agentQueryService;
 
+    private final FinDroitService finDroitService;
+
     public AgentResource(
         AgentService agentService,
         AgentRepository agentRepository,
         AgentQueryService agentQueryService,
-        PerimetreAgent perimetreAgent
+        PerimetreAgent perimetreAgent,
+        FinDroitService finDroitService
     ) {
+        this.finDroitService = finDroitService;
         this.perimetreAgent = perimetreAgent;
         this.agentService = agentService;
         this.agentRepository = agentRepository;
@@ -129,10 +135,27 @@ public class AgentResource {
             throw new BadRequestAlertException("Entity not found", ENTITY_NAME, "idnotfound");
         }
 
-        agentDTO = agentService.update(agentDTO);
+        agentDTO = sansRetraiteInjustifiee(agentService.update(agentDTO));
         return ResponseEntity.ok()
             .headers(HeaderUtil.createEntityUpdateAlert(applicationName, true, ENTITY_NAME, agentDTO.getId().toString()))
             .body(agentDTO);
+    }
+
+    /**
+     * Un agent defini comme detache a la CNSS, ou comme « ne vers », perd la retraite posee trop tot.
+     *
+     * <p>C'est lui rendre des droits : il faut pouvoir changer la situation d'un agent. Sans ce droit, la
+     * fiche est enregistree et la reintegration reste a faire par qui l'a.
+     */
+    private AgentDTO sansRetraiteInjustifiee(AgentDTO agent) {
+        if (
+            (!Boolean.TRUE.equals(agent.getDetache()) && !Boolean.TRUE.equals(agent.getNeVers())) ||
+            !SecurityUtils.hasCurrentUserAnyOfAuthorities(ActionsConstants.AGENT_CHANGER_STATUT, AuthoritiesConstants.ADMIN)
+        ) {
+            return agent;
+        }
+        finDroitService.leverRetraiteInjustifiee(agent.getId());
+        return agentService.findOne(agent.getId()).orElse(agent);
     }
 
     /**
@@ -187,7 +210,7 @@ public class AgentResource {
             throw new BadRequestAlertException("Entity not found", ENTITY_NAME, "idnotfound");
         }
 
-        Optional<AgentDTO> result = agentService.partialUpdate(agentDTO);
+        Optional<AgentDTO> result = agentService.partialUpdate(agentDTO).map(this::sansRetraiteInjustifiee);
 
         return ResponseUtil.wrapOrNotFound(
             result,

@@ -333,6 +333,120 @@ class FinDroitServiceTest {
             .hasMessageContaining("retraite");
     }
 
+    @Test
+    void laRetraiteNeSAppliquePasAUnDetacheALaCnss() {
+        agent.setDetache(true);
+        agent.setDateNaissance(aujourdhui.minusYears(65));
+
+        assertThat(service.plafondDeValidite(agent, null)).isEmpty();
+        service.exigerDroitActifPourCarte(agent, null);
+        assertThatThrownBy(() ->
+            service.deciderPourAgent(1L, new DecisionFinDroitDTO(TypeFinDroit.DEPART_RETRAITE, aujourdhui, null, null))
+        )
+            .isInstanceOf(BadRequestAlertException.class)
+            .hasMessageContaining("detache");
+    }
+
+    @Test
+    void lesAutresFinsDeDroitSAppliquentAUnDetacheALaCnss() {
+        agent.setDetache(true);
+
+        service.deciderPourAgent(1L, new DecisionFinDroitDTO(TypeFinDroit.DECES, aujourdhui, null, null));
+
+        verify(agentService).changerStatut(eq(1L), eq("DECEDE"), anyString());
+    }
+
+    @Test
+    void uneRetraiteProgrammeeEstAnnuleeAuLieuDEtreAppliqueeAUnDetache() {
+        agent.setDetache(true);
+        FinDroit retraite = finDroit(TypeFinDroit.DEPART_RETRAITE, EtatFinDroit.PROGRAMMEE);
+        when(finDroitRepository.findByEtatAndDateEffetLessThanEqualOrderByDateEffetAsc(EtatFinDroit.PROGRAMMEE, aujourdhui)).thenReturn(
+            List.of(retraite)
+        );
+
+        assertThat(service.traiterEcheances()).isZero();
+
+        assertThat(retraite.getEtat()).isEqualTo(EtatFinDroit.ANNULEE);
+        verify(agentService, never()).changerStatut(anyLong(), anyString(), anyString());
+    }
+
+    @Test
+    void laRetraiteAutomatiqueEstLeveeQuandLAgentEstDefiniCommeDetache() {
+        agent.setStatut(StatutAgent.RETRAITE);
+        FinDroit retraite = finDroit(TypeFinDroit.DEPART_RETRAITE, EtatFinDroit.APPLIQUEE);
+        retraite.setCreePar(FinDroitService.AUTEUR_SYSTEME);
+        when(finDroitRepository.findDeLAgent(1L, EtatFinDroit.APPLIQUEE)).thenReturn(List.of(retraite));
+
+        service.leverRetraiteInjustifiee(1L);
+        verify(agentService, never()).changerStatut(anyLong(), anyString(), anyString());
+
+        agent.setDetache(true);
+        service.leverRetraiteInjustifiee(1L);
+        verify(agentService).changerStatut(eq(1L), eq("ACTIF"), anyString());
+        assertThat(retraite.getEtat()).isEqualTo(EtatFinDroit.LEVEE);
+    }
+
+    @Test
+    void uneRetraiteDecideeSurUnDetacheSeLeveParUneReintegration() {
+        agent.setDetache(true);
+        agent.setStatut(StatutAgent.RETRAITE);
+        agent.setDateNaissance(aujourdhui.minusYears(62));
+        FinDroit retraite = finDroit(TypeFinDroit.DEPART_RETRAITE, EtatFinDroit.APPLIQUEE);
+        retraite.setCreePar("awa");
+        when(finDroitRepository.findDeLAgent(1L, EtatFinDroit.APPLIQUEE)).thenReturn(List.of(retraite));
+
+        service.leverRetraiteInjustifiee(1L);
+        verify(agentService, never()).changerStatut(anyLong(), anyString(), anyString());
+
+        service.reintegrerAgent(1L, null);
+        verify(agentService).changerStatut(eq(1L), eq("ACTIF"), anyString());
+    }
+
+    @Test
+    void laRetraiteDUnAgentNeVersEstReporteeAuTrenteEtUnDecembre() {
+        agent.setDateNaissance(LocalDate.of(1966, 1, 1));
+        assertThat(agent.dateRetraite(60)).isEqualTo(LocalDate.of(2026, 1, 1));
+
+        agent.setNeVers(true);
+        assertThat(agent.dateRetraite(60)).isEqualTo(LocalDate.of(2026, 12, 31));
+        assertThat(service.plafondDeValidite(agent, null)).contains(LocalDate.of(2026, 12, 31));
+
+        agent.setDetache(true);
+        assertThat(agent.dateRetraite(60)).isNull();
+    }
+
+    @Test
+    void lEcheanceNeMetPasALaRetraiteUnAgentNeVersAvantLeTrenteEtUnDecembre() {
+        agent.setDateNaissance(LocalDate.of(aujourdhui.getYear() - 60, 1, 1));
+        agent.setNeVers(true);
+        when(agentRepository.findNesEntre(any(), eq(aujourdhui.minusYears(60)), any())).thenReturn(List.of(agent));
+
+        boolean dernierJour = aujourdhui.getDayOfYear() == aujourdhui.lengthOfYear();
+        assertThat(service.traiterEcheances()).isEqualTo(dernierJour ? 1 : 0);
+
+        agent.setDateNaissance(agent.getDateNaissance().minusYears(1));
+        assertThat(service.traiterEcheances()).isEqualTo(1);
+    }
+
+    @Test
+    void laRetraitePoseeTropTotEstLeveeQuandLAgentEstDefiniNeVers() {
+        // L'annee prochaine, pour que le 31 decembre soit a venir quel que soit le jour du test.
+        agent.setDateNaissance(LocalDate.of(aujourdhui.getYear() - 59, 1, 1));
+        agent.setNeVers(true);
+        agent.setStatut(StatutAgent.RETRAITE);
+        FinDroit retraite = finDroit(TypeFinDroit.DEPART_RETRAITE, EtatFinDroit.APPLIQUEE);
+        when(finDroitRepository.findDeLAgent(1L, EtatFinDroit.APPLIQUEE)).thenReturn(List.of(retraite));
+
+        retraite.setCreePar("awa");
+        service.leverRetraiteInjustifiee(1L);
+        verify(agentService, never()).changerStatut(anyLong(), anyString(), anyString());
+
+        retraite.setCreePar(FinDroitService.AUTEUR_SYSTEME);
+        service.leverRetraiteInjustifiee(1L);
+        verify(agentService).changerStatut(eq(1L), eq("ACTIF"), anyString());
+        assertThat(retraite.getMotifCloture()).contains("31/12");
+    }
+
     private FinDroit finDroit(TypeFinDroit type, EtatFinDroit etat) {
         FinDroit finDroit = new FinDroit();
         finDroit.setId(100L);

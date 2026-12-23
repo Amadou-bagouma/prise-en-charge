@@ -109,6 +109,9 @@
     "idinvalid": "Cet élément ne correspond pas à celui affiché. Rechargez la page.",
     "idnull": "Cet élément n'a pas d'identifiant. Rechargez la page.",
     "decede": "Une personne décédée ne peut pas être réintégrée.",
+    "retraite": {
+      "detache": "Cet agent est détaché à la CNSS : le départ à la retraite ne s'applique pas à lui."
+    },
     "findroit": {
       "workflow": {
         "requis": "La situation d'un agent se modifie par une fin de droit ou une réintégration."

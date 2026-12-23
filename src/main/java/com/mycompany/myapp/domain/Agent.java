@@ -11,6 +11,7 @@ import java.io.Serial;
 import java.io.Serializable;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.Month;
 import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 
@@ -117,6 +118,25 @@ public class Agent extends AbstractAuditingEntity<Long> implements Serializable 
     /** Date a laquelle le dossier de l'agent a ete valide. */
     @Column(name = "date_validation")
     private Instant dateValidation;
+
+    /**
+     * Pour une date de naissance au 1er janvier : vrai si l'agent est « ne vers » cette annee, dont seul
+     * l'an est connu, faux s'il est reellement ne ce jour-la, absent tant que ce n'est pas precise.
+     */
+    @Column(name = "ne_vers")
+    private Boolean neVers;
+
+    /**
+     * Agent d'un autre organisme venu servir a la CNSS. Il part a la retraite dans son organisme
+     * d'origine : la fin de droit pour retraite ne s'applique pas a lui. A ne pas confondre avec
+     * la fin de droit DETACHEMENT, qui vise un agent de la CNSS parti servir ailleurs.
+     */
+    @Column(name = "detache", nullable = false)
+    private boolean detache;
+
+    /** L'organisme d'ou vient un agent detache a la CNSS. */
+    @Column(name = "organisme_origine", length = 255)
+    private String organismeOrigine;
 
     // jhipster-needle-entity-add-field - JHipster will add fields here
 
@@ -401,6 +421,45 @@ public class Agent extends AbstractAuditingEntity<Long> implements Serializable 
         this.dateValidation = dateValidation;
     }
 
+    public Boolean getNeVers() {
+        return neVers;
+    }
+
+    public void setNeVers(Boolean neVers) {
+        this.neVers = neVers;
+    }
+
+    /**
+     * Le jour ou l'agent part a la retraite, ou {@code null} si la regle ne le concerne pas : detache a la
+     * CNSS, ou date de naissance inconnue.
+     *
+     * <p>« Ne vers » une annee, il est enregistre au 1er janvier alors qu'il a pu naitre jusqu'en decembre :
+     * sa retraite est reportee au 31 decembre, pour ne pas lui retirer de mois de couverture.
+     */
+    public LocalDate dateRetraite(int age) {
+        if (detache || dateNaissance == null) {
+            return null;
+        }
+        LocalDate anniversaire = dateNaissance.plusYears(age);
+        return Boolean.TRUE.equals(neVers) ? LocalDate.of(anniversaire.getYear(), Month.DECEMBER, 31) : anniversaire;
+    }
+
+    public boolean isDetache() {
+        return detache;
+    }
+
+    public void setDetache(boolean detache) {
+        this.detache = detache;
+    }
+
+    public String getOrganismeOrigine() {
+        return organismeOrigine;
+    }
+
+    public void setOrganismeOrigine(String organismeOrigine) {
+        this.organismeOrigine = organismeOrigine;
+    }
+
     // jhipster-needle-entity-add-getters-setters - JHipster will add getters and setters here
 
     @Override
@@ -437,6 +496,7 @@ public class Agent extends AbstractAuditingEntity<Long> implements Serializable 
             ", personneAContacter='" + getPersonneAContacter() + "'" +
             ", groupeSanguin='" + getGroupeSanguin() + "'" +
             ", statut='" + getStatut() + "'" +
+            ", detache='" + isDetache() + "'" +
             "}";
     }
 }

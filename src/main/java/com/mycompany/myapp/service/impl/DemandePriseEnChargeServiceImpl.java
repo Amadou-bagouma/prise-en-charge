@@ -296,10 +296,8 @@ public class DemandePriseEnChargeServiceImpl implements DemandePriseEnChargeServ
         if (agent.getStatut() == StatutAgent.ACTIF) {
             // Le statut ne passe a « retraite » qu'au traitement de la nuit : l'age est relu ici.
             int ageRetraite = parametres.entier(Parametres.AGE_RETRAITE_AGENT, Parametres.AGE_RETRAITE_PAR_DEFAUT);
-            if (
-                agent.getDateNaissance() != null &&
-                !agent.getDateNaissance().plusYears(ageRetraite).isAfter(LocalDate.now(ZoneId.systemDefault()))
-            ) {
+            LocalDate dateRetraite = agent.dateRetraite(ageRetraite);
+            if (dateRetraite != null && !dateRetraite.isAfter(LocalDate.now(ZoneId.systemDefault()))) {
                 throw new BadRequestAlertException(
                     "L'agent %s a atteint l'age de la retraite (%d ans) : il n'ouvre plus droit a la prise en charge.".formatted(
                         agent.getMatricule(),

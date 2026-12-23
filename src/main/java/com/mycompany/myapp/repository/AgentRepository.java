@@ -45,9 +45,16 @@ public interface AgentRepository extends JpaRepository<Agent, Long>, JpaSpecific
 
     Optional<Agent> findByMatricule(String matricule);
 
-    /** Les agents nes entre deux dates, dans l'un de ces statuts : ceux qui atteignent l'age de la retraite. */
+    /**
+     * Les agents nes entre deux dates, dans l'un de ces statuts : ceux qui atteignent l'age de la retraite.
+     * Les detaches a la CNSS n'en sont pas : ils partent a la retraite dans leur organisme d'origine.
+     */
     @Query(
-        "select a from Agent a where a.dateNaissance between :nesApres and :nesAvant and a.statut in :statuts order by a.dateNaissance asc"
+        """
+        select a from Agent a
+        where a.dateNaissance between :nesApres and :nesAvant and a.statut in :statuts and a.detache = false
+        order by a.dateNaissance asc
+        """
     )
     List<Agent> findNesEntre(
         @Param("nesApres") LocalDate nesApres,

@@ -32,11 +32,13 @@ import { GestionService } from 'app/fonctionnalites/gestion/service/gestion.serv
 import { Action } from 'app/shared/jhipster/actions.constants';
 import { Authority } from 'app/shared/jhipster/constants';
 import { ExportTableau } from 'app/shared/export/export-tableau';
+import { Squelette, garderPendantChargement } from 'app/shared/squelette';
 
 @Component({
   selector: 'jhi-agent',
   templateUrl: './agent.html',
   imports: [
+    Squelette,
     ExportTableau,
     HasAnyAuthorityDirective,
     NgClass,
@@ -107,9 +109,11 @@ export class Agent {
       }
     });
     this.chargerOptionsFiltres();
-    effect(() => {
-      this.agents.set(this.fillComponentAttributesFromResponseBody([...this.agentService.agents()]));
-    });
+    garderPendantChargement(
+      this.agents,
+      () => this.fillComponentAttributesFromResponseBody([...this.agentService.agents()]),
+      this.isLoading,
+    );
     effect(() => {
       const activatedRouteState = this.activatedRouteState();
       untracked(() => {
@@ -186,6 +190,25 @@ export class Agent {
     const autresFiltres = this.filters.filterOptions.filter(option => option.name !== nom);
     if (valeur) autresFiltres.push(new FilterOption(nom, [valeur]));
     this.handleNavigation(1, this.sortState(), autresFiltres);
+  }
+
+  /** « Né vers », date exacte ou à préciser : trois réponses à une seule question, pour deux critères du serveur. */
+  filtreNaissance(): string {
+    if (this.valeurFiltre('naissanceAPreciser.equals') === 'true') {
+      return 'aPreciser';
+    }
+    const neVers = this.valeurFiltre('neVers.equals');
+    return neVers === 'true' ? 'vers' : neVers === 'false' ? 'exacte' : '';
+  }
+
+  definirFiltreNaissance(choix: string): void {
+    const filtres = this.filters.filterOptions.filter(({ name }) => name !== 'neVers.equals' && name !== 'naissanceAPreciser.equals');
+    if (choix === 'aPreciser') {
+      filtres.push(new FilterOption('naissanceAPreciser.equals', ['true']));
+    } else if (choix) {
+      filtres.push(new FilterOption('neVers.equals', [String(choix === 'vers')]));
+    }
+    this.handleNavigation(1, this.sortState(), filtres);
   }
 
   protected fillComponentAttributeFromRoute(params: ParamMap, data: Data): void {

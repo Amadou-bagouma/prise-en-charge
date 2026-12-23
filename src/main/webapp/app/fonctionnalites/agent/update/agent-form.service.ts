@@ -14,7 +14,7 @@ type PartialWithRequiredKeyOf<T extends { id: unknown }> = Partial<Omit<T, 'id'>
  */
 type AgentFormGroupInput = IAgent | PartialWithRequiredKeyOf<NewAgent>;
 
-type AgentFormDefaults = Pick<NewAgent, 'id'>;
+type AgentFormDefaults = Pick<NewAgent, 'id' | 'detache'>;
 
 type AgentFormGroupContent = {
   id: FormControl<IAgent['id'] | NewAgent['id']>;
@@ -34,6 +34,9 @@ type AgentFormGroupContent = {
   photoContentType: FormControl<IAgent['photoContentType']>;
   direction: FormControl<IAgent['direction']>;
   gestion: FormControl<IAgent['gestion']>;
+  neVers: FormControl<IAgent['neVers']>;
+  detache: FormControl<IAgent['detache']>;
+  organismeOrigine: FormControl<IAgent['organismeOrigine']>;
 };
 
 export type AgentFormGroup = FormGroup<AgentFormGroupContent>;
@@ -78,6 +81,9 @@ export class AgentFormService {
       photoContentType: new FormControl(agentRawValue.photoContentType),
       direction: new FormControl(agentRawValue.direction),
       gestion: new FormControl(agentRawValue.gestion),
+      neVers: new FormControl(agentRawValue.neVers ?? null),
+      detache: new FormControl(agentRawValue.detache ?? false),
+      organismeOrigine: new FormControl(agentRawValue.organismeOrigine, { validators: [Validators.maxLength(255)] }),
     });
   }
 
@@ -96,6 +102,7 @@ export class AgentFormService {
   private getFormDefaults(): AgentFormDefaults {
     return {
       id: null,
+      detache: false,
     };
   }
 }

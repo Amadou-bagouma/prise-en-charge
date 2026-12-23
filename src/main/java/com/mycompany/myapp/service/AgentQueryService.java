@@ -7,6 +7,8 @@ import com.mycompany.myapp.service.criteria.AgentCriteria;
 import com.mycompany.myapp.service.dto.AgentDTO;
 import com.mycompany.myapp.service.mapper.AgentMapper;
 import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Predicate;
+import org.hibernate.query.criteria.HibernateCriteriaBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -15,6 +17,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tech.jhipster.service.QueryService;
+import tech.jhipster.service.filter.BooleanFilter;
 
 /**
  * Service for executing complex queries for {@link Agent} entities in the database.
@@ -85,6 +88,23 @@ public class AgentQueryService extends QueryService<Agent> {
             );
     }
 
+    /** Les agents nes un 1er janvier pour lesquels on n'a pas dit si la date est exacte ; faux : tous les autres. */
+    private static Specification<Agent> naissanceAPreciser(BooleanFilter filtre) {
+        if (filtre == null || filtre.getEquals() == null) {
+            return Specification.unrestricted();
+        }
+        return (root, query, builder) -> {
+            HibernateCriteriaBuilder dates = (HibernateCriteriaBuilder) builder;
+            Predicate aPreciser = builder.and(
+                builder.isNotNull(root.get(Agent_.dateNaissance)),
+                builder.equal(dates.month(root.get(Agent_.dateNaissance)), 1),
+                builder.equal(dates.day(root.get(Agent_.dateNaissance)), 1),
+                builder.isNull(root.get(Agent_.neVers))
+            );
+            return filtre.getEquals() ? aPreciser : builder.or(builder.isNull(root.get(Agent_.dateNaissance)), builder.not(aPreciser));
+        };
+    }
+
     /**
      * Function to convert {@link AgentCriteria} to a {@link Specification}
      * @param criteria The object which holds all the filters, which the entities should match.
@@ -111,6 +131,9 @@ public class AgentQueryService extends QueryService<Agent> {
                     buildStringSpecification(criteria.getPrenom(), Agent_.prenom),
                     buildRangeSpecification(criteria.getDateNaissance(), Agent_.dateNaissance),
                     buildStringSpecification(criteria.getTelephone(), Agent_.telephone),
+                    buildSpecification(criteria.getDetache(), Agent_.detache),
+                    buildSpecification(criteria.getNeVers(), Agent_.neVers),
+                    naissanceAPreciser(criteria.getNaissanceAPreciser()),
                     buildSpecification(criteria.getFonctionId(), root -> root.join(Agent_.fonction, JoinType.LEFT).get(Fonction_.id)),
                     buildSpecification(criteria.getDirectionId(), root -> root.join(Agent_.direction, JoinType.LEFT).get(Direction_.id)),
                     buildSpecification(criteria.getGestionId(), root -> root.join(Agent_.gestion, JoinType.LEFT).get(Gestion_.id)),

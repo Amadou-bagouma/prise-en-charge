@@ -34,6 +34,8 @@ public class JournalActions {
 
     public static final String CIBLE_CARTE_BENEFICIAIRE = "CARTE_BENEFICIAIRE";
 
+    private static final int DESCRIPTION_MAX = 255;
+
     private final HistoriqueActionRepository historiqueActionRepository;
 
     private final UserRepository userRepository;
@@ -68,10 +70,17 @@ public class JournalActions {
     private HistoriqueAction base(User utilisateur, String action, String description) {
         HistoriqueAction trace = new HistoriqueAction();
         trace.setAction(action);
-        trace.setDescription(description);
+        trace.setDescription(tronquer(description));
         trace.setDateAction(Instant.now());
         trace.setUtilisateur(utilisateur);
         return trace;
+    }
+
+    /** Une observation longue ne doit pas faire echouer la decision qu'elle accompagne : la colonne tient 255 caracteres. */
+    private static String tronquer(String description) {
+        return description == null || description.length() <= DESCRIPTION_MAX
+            ? description
+            : description.substring(0, DESCRIPTION_MAX - 1) + "…";
     }
 
     private User utilisateurCourant() {

@@ -44,7 +44,9 @@ import org.springframework.transaction.annotation.Transactional;
  * abreger les cartes qui couraient au-dela.
  *
  * <p>Les enfants qui atteignent l'age limite, et les agents qui atteignent l'age de la retraite,
- * recoivent leur fin de droit automatiquement.
+ * recoivent leur fin de droit automatiquement. Un agent detache a la CNSS fait exception : il part a
+ * la retraite dans son organisme d'origine, et seul le depart a la retraite ne le concerne pas. Un agent
+ * « ne vers » part au 31 decembre de l'annee (voir {@link Agent#dateRetraite}).
  */
 @Service
 @Transactional
@@ -56,6 +58,8 @@ public class FinDroitService {
 
     /** Auteur des fins de droit posees par le traitement quotidien. */
     static final String AUTEUR_SYSTEME = "systeme";
+
+    private static final String MOTIF_DETACHE = "Détaché à la CNSS : la retraite relève de son organisme d'origine";
 
     static final int AGE_LIMITE_PAR_DEFAUT = 21;
 
@@ -107,6 +111,13 @@ public class FinDroitService {
         TypeFinDroit type = decision.type();
         if (!type.pourAgent()) {
             throw new BadRequestAlertException("« " + type.getLibelle() + " » ne s'applique pas a un agent", ENTITY_NAME, "type.invalide");
+        }
+        if (agent.isDetache() && type == TypeFinDroit.DEPART_RETRAITE) {
+            throw new BadRequestAlertException(
+                "Cet agent est detache a la CNSS : le depart a la retraite ne s'applique pas a lui",
+                ENTITY_NAME,
+                "retraite.detache"
+            );
         }
         exigerObservationSiAutre(decision);
         if (!finDroitRepository.findDeLAgent(agentId, EtatFinDroit.PROGRAMMEE).isEmpty()) {
@@ -215,7 +226,7 @@ public class FinDroitService {
         if (agent.getStatut() == StatutAgent.DECEDE) {
             throw new BadRequestAlertException("Un agent decede ne se reintegre pas", ENTITY_NAME, "decede");
         }
-        if (agent.getDateNaissance() != null && !agent.getDateNaissance().plusYears(ageRetraite()).isAfter(aujourdhui())) {
+        if (ageRetraiteAtteint(agent)) {
             throw new BadRequestAlertException(
                 "Un agent qui a atteint l'age de la retraite ne peut pas etre reintegre",
                 ENTITY_NAME,
@@ -225,7 +236,7 @@ public class FinDroitService {
         FinDroit suspension = finDroitRepository
             .findDeLAgent(agentId, EtatFinDroit.APPLIQUEE)
             .stream()
-            .filter(f -> f.getType().temporaire())
+            .filter(f -> f.getType().temporaire() || retraiteInjustifiee(f))
             .findFirst()
             .orElseThrow(() ->
                 new BadRequestAlertException(
@@ -234,7 +245,7 @@ public class FinDroitService {
                     "reintegration.disponibilite"
                 )
             );
-        if (agent.getStatut() != StatutAgent.SUSPENDU) {
+        if (agent.getStatut() != StatutAgent.SUSPENDU && !retraiteInjustifiee(suspension)) {
             throw new BadRequestAlertException(
                 "L'agent n'est ni en disponibilite ni en detachement",
                 ENTITY_NAME,
@@ -301,6 +312,10 @@ public class FinDroitService {
             EtatFinDroit.PROGRAMMEE,
             aujourdhui
         )) {
+            if (retraiteSansObjet(finDroit)) {
+                annulerRetraiteDuDetache(finDroit);
+                continue;
+            }
             appliquer(finDroit);
             appliquees++;
         }
@@ -342,6 +357,11 @@ public class FinDroitService {
         int age = ageRetraite();
         int appliquees = 0;
         for (Agent agent : agentRepository.findNesEntre(LocalDate.of(1900, 1, 1), aujourdhui.minusYears(age), STATUTS_AVANT_RETRAITE)) {
+            LocalDate dateRetraite = agent.dateRetraite(age);
+            if (dateRetraite == null || dateRetraite.isAfter(aujourdhui)) {
+                // « Ne vers » : l'age est atteint au 1er janvier, la retraite n'est qu'au 31 decembre.
+                continue;
+            }
             // Une fin de droit encore programmee n'a plus d'objet, et changerait plus tard le statut d'un retraite.
             finDroitRepository
                 .findDeLAgent(agent.getId(), EtatFinDroit.PROGRAMMEE)
@@ -349,8 +369,8 @@ public class FinDroitService {
             FinDroit finDroit = new FinDroit();
             finDroit.setType(TypeFinDroit.DEPART_RETRAITE);
             finDroit.setEtat(EtatFinDroit.PROGRAMMEE);
-            finDroit.setDateEffet(agent.getDateNaissance().plusYears(age));
-            finDroit.setObservation("Posée automatiquement : " + age + " ans atteints le " + JOUR.format(finDroit.getDateEffet()) + ".");
+            finDroit.setDateEffet(dateRetraite);
+            finDroit.setObservation("Posée automatiquement : " + echeance(agent, age, dateRetraite) + ".");
             finDroit.setAgent(agent);
             finDroit.setCreePar(AUTEUR_SYSTEME);
             finDroit.setCreeLe(Instant.now());
@@ -359,6 +379,81 @@ public class FinDroitService {
             appliquees++;
         }
         return appliquees;
+    }
+
+    /**
+     * Retire a un agent la retraite que l'age lui avait value, quand sa fiche corrigee montre qu'elle ne
+     * s'applique pas : detache a la CNSS, ou « ne vers » et couvert jusqu'au 31 decembre.
+     *
+     * <p>Une retraite programmee est annulee. Une retraite deja appliquee par le traitement automatique
+     * est levee, et l'agent redevient actif avec ses ayants droit ; celle qu'une personne a decidee
+     * reste en place. Sans effet sur tout autre agent.
+     */
+    public void leverRetraiteInjustifiee(Long agentId) {
+        Agent agent = agentRepository.findById(agentId).orElse(null);
+        if (agent == null) {
+            return;
+        }
+        finDroitRepository
+            .findDeLAgent(agentId, EtatFinDroit.PROGRAMMEE)
+            .stream()
+            .filter(FinDroitService::retraiteSansObjet)
+            .forEach(this::annulerRetraiteDuDetache);
+        if (agent.getStatut() != StatutAgent.RETRAITE) {
+            return;
+        }
+        finDroitRepository
+            .findDeLAgent(agentId, EtatFinDroit.APPLIQUEE)
+            .stream()
+            .filter(f -> retraiteInjustifiee(f) && AUTEUR_SYSTEME.equals(f.getCreePar()))
+            .findFirst()
+            .ifPresent(retraite -> {
+                String motif = agent.isDetache()
+                    ? MOTIF_DETACHE
+                    : "Né(e) vers " +
+                      agent.getDateNaissance().getYear() +
+                      " : retraite reportée au " +
+                      JOUR.format(agent.dateRetraite(ageRetraite()));
+                agentService.changerStatut(agentId, StatutAgent.ACTIF.name(), motif);
+                cloturer(retraite, EtatFinDroit.LEVEE, motif);
+            });
+    }
+
+    private void annulerRetraiteDuDetache(FinDroit retraite) {
+        cloturer(retraite, EtatFinDroit.ANNULEE, MOTIF_DETACHE);
+        journaliser(retraite, "FIN_DROIT_ANNULEE", "Fin de droit annulee, agent detache a la CNSS : " + resume(retraite));
+    }
+
+    /** Vrai pour le depart a la retraite d'un agent detache a la CNSS : la regle ne le concerne pas. */
+    private static boolean retraiteSansObjet(FinDroit finDroit) {
+        return finDroit.getType() == TypeFinDroit.DEPART_RETRAITE && finDroit.getAgent() != null && finDroit.getAgent().isDetache();
+    }
+
+    /** Vrai aussi pour la retraite posee par le traitement automatique a une date qui n'est plus la bonne. */
+    private boolean retraiteInjustifiee(FinDroit finDroit) {
+        if (retraiteSansObjet(finDroit)) {
+            return true;
+        }
+        Agent agent = finDroit.getAgent();
+        return (
+            finDroit.getType() == TypeFinDroit.DEPART_RETRAITE &&
+            AUTEUR_SYSTEME.equals(finDroit.getCreePar()) &&
+            agent != null &&
+            Boolean.TRUE.equals(agent.getNeVers()) &&
+            !ageRetraiteAtteint(agent)
+        );
+    }
+
+    /** « 60 ans atteints le 12/03/2026 », ou « ne vers 1966, 60 ans dans l'annee : retraite au 31/12/2026 ». */
+    private static String echeance(Agent agent, int age, LocalDate date) {
+        return Boolean.TRUE.equals(agent.getNeVers())
+            ? "né(e) vers " + agent.getDateNaissance().getYear() + ", " + age + " ans dans l'année, retraite au " + JOUR.format(date)
+            : age + " ans atteints le " + JOUR.format(date);
+    }
+
+    private boolean ageRetraiteAtteint(Agent agent) {
+        LocalDate dateRetraite = agent.dateRetraite(ageRetraite());
+        return dateRetraite != null && !dateRetraite.isAfter(aujourdhui());
     }
 
     // ================================================================== lire
@@ -421,22 +516,25 @@ public class FinDroitService {
         finDroitRepository
             .findByEtatAndDateEffetLessThanEqualOrderByDateEffetAsc(EtatFinDroit.PROGRAMMEE, horizon)
             .stream()
-            .filter(f -> dansLePerimetre(f.getAgent(), regionId, agentId))
+            .filter(f -> !retraiteSansObjet(f) && dansLePerimetre(f.getAgent(), regionId, agentId))
             .forEach(f -> resultat.add(versDto(f)));
 
         int ageRetraite = ageRetraite();
         for (Agent agent : agentRepository.findNesEntre(
-            aujourdhui.minusYears(ageRetraite),
+            // Un an de plus : « ne vers », la retraite suit l'anniversaire de douze mois.
+            aujourdhui.minusYears(ageRetraite + 1L),
             horizon.minusYears(ageRetraite),
             STATUTS_AVANT_RETRAITE
         )) {
+            LocalDate dateRetraite = agent.dateRetraite(ageRetraite);
+            if (dateRetraite == null || dateRetraite.isBefore(aujourdhui) || dateRetraite.isAfter(horizon)) {
+                continue;
+            }
             boolean dejaProgrammee = resultat
                 .stream()
                 .anyMatch(f -> f.ayantDroitId() == null && agent.getId().equals(f.agentId()) && !f.type().temporaire());
             if (!dejaProgrammee && dansLePerimetre(agent, regionId, agentId)) {
-                resultat.add(
-                    prevision(TypeFinDroit.DEPART_RETRAITE, agent, null, agent.getDateNaissance().plusYears(ageRetraite), ageRetraite)
-                );
+                resultat.add(prevision(TypeFinDroit.DEPART_RETRAITE, agent, null, dateRetraite, ageRetraite));
             }
         }
 
@@ -471,11 +569,9 @@ public class FinDroitService {
             finDroitRepository
                 .findDeLAgent(agent.getId(), EtatFinDroit.PROGRAMMEE)
                 .stream()
-                .filter(f -> !f.getType().temporaire())
+                .filter(f -> !f.getType().temporaire() && !retraiteSansObjet(f))
                 .forEach(f -> bornes.add(f.getDateEffet()));
-            if (agent.getDateNaissance() != null) {
-                bornes.add(agent.getDateNaissance().plusYears(ageRetraite()));
-            }
+            Optional.ofNullable(agent.dateRetraite(ageRetraite())).ifPresent(bornes::add);
         }
         if (ayantDroit != null) {
             finDroitRepository.findDeLAyantDroit(ayantDroit.getId(), EtatFinDroit.PROGRAMMEE).forEach(f -> bornes.add(f.getDateEffet()));
@@ -658,7 +754,7 @@ public class FinDroitService {
             null,
             date,
             null,
-            "Prévue : " + age + " ans le " + JOUR.format(date) + ".",
+            "Prévue : " + (enfant == null ? echeance(agent, age, date) : age + " ans atteints le " + JOUR.format(date)) + ".",
             agent == null ? null : agent.getId(),
             agent == null ? null : agent.getMatricule(),
             agent == null ? null : agent.getNom(),

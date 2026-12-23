@@ -115,5 +115,7 @@
     <include file="config/liquibase/changelog/20261220160000_profils_gestionnaire_et_saisie.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261221100000_journal_audit.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261222100000_type_soin_soins.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261223100000_agent_detache.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261223110000_agent_ne_vers.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-incremental-changelog - JHipster will add incremental liquibase changelogs here -->
 </databaseChangeLog>

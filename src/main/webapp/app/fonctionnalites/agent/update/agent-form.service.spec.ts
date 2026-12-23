@@ -69,7 +69,7 @@ describe('Agent Form Service', () => {
 
         const agent = service.getAgent(formGroup);
 
-        expect(agent).toMatchObject({});
+        expect(agent).toMatchObject({ detache: false });
       });
 
       it('should return IAgent', () => {

@@ -34,6 +34,19 @@
       "photo": "Photo",
       "direction": "Direction",
       "gestion": "Gestion",
+      "neVers": {
+        "libelle": "Né(e) un 1er janvier ou « né(e) vers » ?",
+        "aPreciser": "À préciser",
+        "oui": "Né(e) vers cette année-là",
+        "non": "Né(e) exactement un 1er janvier",
+        "aide": "« Né(e) vers » quand l'acte ne donne que l'année : la retraite est alors reportée au 31 décembre.",
+        "vers": "vers {{ annee }}",
+        "badge": "« Né(e) vers » à préciser"
+      },
+      "detache": "Détaché à la CNSS",
+      "detacheAide": "Agent d'un autre organisme venu servir à la CNSS. La fin de droit pour retraite ne s'applique pas à lui, ni à ses ayants droit. Décocher la case la rétablit.",
+      "organismeOrigine": "Organisme d'origine",
+      "detacheRetraite": "· pas de fin de droit pour retraite à la CNSS",
       "rattachement": "Rattachement",
       "ayantsDroit": {
         "titre": "Ayants droit",

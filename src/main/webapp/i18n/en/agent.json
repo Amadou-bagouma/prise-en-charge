@@ -34,6 +34,19 @@
       "photo": "Photo",
       "direction": "Direction",
       "gestion": "Gestion",
+      "neVers": {
+        "libelle": "Born on 1 January, or around that year?",
+        "aPreciser": "To be specified",
+        "oui": "Born around that year",
+        "non": "Born exactly on 1 January",
+        "aide": "“Around” when the certificate only gives the year: retirement is then deferred to 31 December.",
+        "vers": "around {{ annee }}",
+        "badge": "Birth year only? To be specified"
+      },
+      "detache": "Seconded to CNSS",
+      "detacheAide": "Employee of another organisation serving at CNSS. The retirement end-of-cover rule does not apply to them or their dependants. Unticking the box restores it.",
+      "organismeOrigine": "Home organisation",
+      "detacheRetraite": "· no end of cover for retirement at CNSS",
       "rattachement": "Organisational unit",
       "ayantsDroit": {
         "titre": "Dependants",

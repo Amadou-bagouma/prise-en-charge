@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        Agent d'un autre organisme venu en detachement a la CNSS : la fin de droit pour retraite
+        ne s'applique pas a lui. Aucun agent deja enregistre n'est detache tant qu'on ne l'a pas dit.
+    -->
+    <changeSet id="20261223100000-1" author="manual">
+        <addColumn tableName="agent">
+            <column name="detache" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="organisme_origine" type="varchar(255)"/>
+        </addColumn>
+    </changeSet>
+</databaseChangeLog>

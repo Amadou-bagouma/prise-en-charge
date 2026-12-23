@@ -56,6 +56,13 @@ public class AgentCriteria implements Serializable, Criteria {
 
     private StringFilter telephone;
 
+    private BooleanFilter detache;
+
+    private BooleanFilter neVers;
+
+    /** Ne au 1er janvier, sans que l'on sache encore si c'est « vers » cette annee. */
+    private BooleanFilter naissanceAPreciser;
+
     private LongFilter fonctionId;
 
     private LongFilter directionId;
@@ -77,6 +84,9 @@ public class AgentCriteria implements Serializable, Criteria {
         this.prenom = other.optionalPrenom().map(StringFilter::copy).orElse(null);
         this.dateNaissance = other.optionalDateNaissance().map(LocalDateFilter::copy).orElse(null);
         this.telephone = other.optionalTelephone().map(StringFilter::copy).orElse(null);
+        this.detache = other.optionalDetache().map(BooleanFilter::copy).orElse(null);
+        this.neVers = other.optionalNeVers().map(BooleanFilter::copy).orElse(null);
+        this.naissanceAPreciser = other.optionalNaissanceAPreciser().map(BooleanFilter::copy).orElse(null);
         this.fonctionId = other.optionalFonctionId().map(LongFilter::copy).orElse(null);
         this.directionId = other.optionalDirectionId().map(LongFilter::copy).orElse(null);
         this.gestionId = other.optionalGestionId().map(LongFilter::copy).orElse(null);
@@ -222,6 +232,63 @@ public class AgentCriteria implements Serializable, Criteria {
         this.telephone = telephone;
     }
 
+    public BooleanFilter getDetache() {
+        return detache;
+    }
+
+    public Optional<BooleanFilter> optionalDetache() {
+        return Optional.ofNullable(detache);
+    }
+
+    public BooleanFilter detache() {
+        if (detache == null) {
+            setDetache(new BooleanFilter());
+        }
+        return detache;
+    }
+
+    public void setDetache(BooleanFilter detache) {
+        this.detache = detache;
+    }
+
+    public BooleanFilter getNeVers() {
+        return neVers;
+    }
+
+    public Optional<BooleanFilter> optionalNeVers() {
+        return Optional.ofNullable(neVers);
+    }
+
+    public BooleanFilter neVers() {
+        if (neVers == null) {
+            setNeVers(new BooleanFilter());
+        }
+        return neVers;
+    }
+
+    public void setNeVers(BooleanFilter neVers) {
+        this.neVers = neVers;
+    }
+
+    public BooleanFilter getNaissanceAPreciser() {
+        return naissanceAPreciser;
+    }
+
+    public Optional<BooleanFilter> optionalNaissanceAPreciser() {
+        return Optional.ofNullable(naissanceAPreciser);
+    }
+
+    public BooleanFilter naissanceAPreciser() {
+        if (naissanceAPreciser == null) {
+            setNaissanceAPreciser(new BooleanFilter());
+        }
+        return naissanceAPreciser;
+    }
+
+    public void setNaissanceAPreciser(BooleanFilter naissanceAPreciser) {
+        this.naissanceAPreciser = naissanceAPreciser;
+    }
+
     public LongFilter getFonctionId() {
         return fonctionId;
     }
@@ -334,6 +401,9 @@ public class AgentCriteria implements Serializable, Criteria {
             Objects.equals(prenom, that.prenom) &&
             Objects.equals(dateNaissance, that.dateNaissance) &&
             Objects.equals(telephone, that.telephone) &&
+            Objects.equals(detache, that.detache) &&
+            Objects.equals(neVers, that.neVers) &&
+            Objects.equals(naissanceAPreciser, that.naissanceAPreciser) &&
             Objects.equals(fonctionId, that.fonctionId) &&
             Objects.equals(directionId, that.directionId) &&
             Objects.equals(gestionId, that.gestionId) &&
@@ -352,6 +422,9 @@ public class AgentCriteria implements Serializable, Criteria {
             prenom,
             dateNaissance,
             telephone,
+            detache,
+            neVers,
+            naissanceAPreciser,
             fonctionId,
             directionId,
             gestionId,
@@ -371,6 +444,9 @@ public class AgentCriteria implements Serializable, Criteria {
             optionalPrenom().map(f -> "prenom=" + f + ", ").orElse("") +
             optionalDateNaissance().map(f -> "dateNaissance=" + f + ", ").orElse("") +
             optionalTelephone().map(f -> "telephone=" + f + ", ").orElse("") +
+            optionalDetache().map(f -> "detache=" + f + ", ").orElse("") +
+            optionalNeVers().map(f -> "neVers=" + f + ", ").orElse("") +
+            optionalNaissanceAPreciser().map(f -> "naissanceAPreciser=" + f + ", ").orElse("") +
             optionalFonctionId().map(f -> "fonctionId=" + f + ", ").orElse("") +
             optionalDirectionId().map(f -> "directionId=" + f + ", ").orElse("") +
             optionalGestionId().map(f -> "gestionId=" + f + ", ").orElse("") +

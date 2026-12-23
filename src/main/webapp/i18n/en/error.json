@@ -109,6 +109,9 @@
     "idinvalid": "This item does not match the one displayed. Reload the page.",
     "idnull": "This item has no identifier. Reload the page.",
     "decede": "A deceased person cannot be reinstated.",
+    "retraite": {
+      "detache": "This employee is seconded to CNSS: retirement does not apply to them."
+    },
     "findroit": {
       "workflow": {
         "requis": "An agent's status changes through an end of entitlement or a reinstatement."

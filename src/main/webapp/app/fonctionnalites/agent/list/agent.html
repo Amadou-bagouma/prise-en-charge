@@ -70,6 +70,37 @@
       </div>
     }
 
+    <div>
+      <label class="visually-hidden" for="filtreDetacheAgent">Filtrer les détachés à la CNSS</label>
+      <select
+        id="filtreDetacheAgent"
+        class="pec-champ__ctrl"
+        data-cy="filtreDetache"
+        [value]="valeurFiltre('detache.equals')"
+        (change)="definirFiltre('detache.equals', $any($event.target).value)"
+      >
+        <option value="">Agents et détachés</option>
+        <option value="false">Agents de la CNSS</option>
+        <option value="true">Détachés à la CNSS</option>
+      </select>
+    </div>
+
+    <div>
+      <label class="visually-hidden" for="filtreNaissanceAgent">Filtrer les naissances au 1er janvier</label>
+      <select
+        id="filtreNaissanceAgent"
+        class="pec-champ__ctrl"
+        data-cy="filtreNaissance"
+        [value]="filtreNaissance()"
+        (change)="definirFiltreNaissance($any($event.target).value)"
+      >
+        <option value="">Toutes les naissances</option>
+        <option value="vers">Nés vers</option>
+        <option value="exacte">Nés un 1er janvier</option>
+        <option value="aPreciser">1er janvier à préciser</option>
+      </select>
+    </div>
+
     <div class="pec-filtres__actions">
       @if (peutExporter()) {
         <jhi-export-tableau
@@ -99,7 +130,7 @@
   </div>
 
   <div class="pec-panneau">
-    <div class="pec-tbl-zone" id="entities">
+    <div class="pec-tbl-zone" [class.pec-tbl-zone--charge]="isLoading()" [attr.aria-busy]="isLoading()" id="entities">
       <table class="pec-tbl" aria-describedby="page-heading">
         <thead>
           <tr jhiSort [(sortState)]="sortState" (sortChange)="navigateToWithComponentValues($event)">
@@ -151,6 +182,12 @@
               </td>
               <td>
                 <a class="pec-strong" [routerLink]="['/agent', agent.id, 'view']">{{ agent.nom }} {{ agent.prenom }}</a>
+                @if (agent.detache) {
+                  <span class="pec-badge pec-badge--info ms-2" data-cy="detacheAgent">
+                    <span class="pec-badge__pt"></span>
+                    <span>Détaché</span>
+                  </span>
+                }
               </td>
               <td>
                 <span class="pec-badge" [ngClass]="'pec-badge--' + tonValidation(agent)" data-cy="validationAgent">
@@ -221,7 +258,13 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="8" class="pec-tbl__vide">{{ isLoading() ? 'Chargement…' : 'Aucun agent' }}</td>
+              <td colspan="8" class="pec-tbl__vide">
+                @if (isLoading()) {
+                  <jhi-squelette [colonnes]="8" />
+                } @else {
+                  Aucun agent
+                }
+              </td>
             </tr>
           }
         </tbody>

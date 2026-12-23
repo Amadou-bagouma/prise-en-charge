@@ -16,6 +16,7 @@ const LIBELLES: Record<string, string> = {
   VALIDATION_CARTE_DRH_1: 'Premier visa DRH donné',
   VALIDATION_CARTE_DRH_2: 'Second visa DRH donné',
   DUPLICATA_CARTE: 'Duplicata de carte établi',
+  DETACHEMENT_CNSS: 'Détachement à la CNSS modifié',
   FIN_DROIT_DECIDEE: 'Fin de droit décidée',
   FIN_DROIT_APPLIQUEE: 'Fin de droit appliquée',
   FIN_DROIT_ANNULEE: 'Fin de droit annulée',

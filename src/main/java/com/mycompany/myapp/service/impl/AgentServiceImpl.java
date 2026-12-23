@@ -13,6 +13,7 @@ import com.mycompany.myapp.service.dto.AgentDTO;
 import com.mycompany.myapp.service.mapper.AgentMapper;
 import com.mycompany.myapp.web.rest.errors.BadRequestAlertException;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -155,6 +156,7 @@ public class AgentServiceImpl implements AgentService {
         agent.setStatutValidation(StatutValidationAgent.EN_SAISIE);
         agent.setDateValidation(null);
         agent = agentRepository.save(agent);
+        completer(agent, false);
         return agentMapper.toDto(agent);
     }
 
@@ -164,8 +166,51 @@ public class AgentServiceImpl implements AgentService {
         Agent agent = agentMapper.toEntity(agentDTO);
         // La situation ne passe que par changerStatut() : sinon le formulaire de modification
         // permettrait de radier un agent sans motif et sans repercussion sur ses ayants droit.
-        agentRepository.findById(agentDTO.getId()).ifPresent(existant -> reporterSituation(existant, agent));
-        return agentMapper.toDto(agentRepository.save(agent));
+        Optional<Agent> existant = agentRepository.findById(agentDTO.getId());
+        existant.ifPresent(connu -> reporterSituation(connu, agent));
+        boolean etaitDetache = existant.map(Agent::isDetache).orElse(false);
+        if (agentDTO.getDetache() == null) {
+            // Un appelant qui ignore le detachement ne doit pas l'effacer : l'agent serait mis a la retraite.
+            agent.setDetache(etaitDetache);
+            agent.setOrganismeOrigine(existant.map(Agent::getOrganismeOrigine).orElse(null));
+        }
+        Agent enregistre = agentRepository.save(agent);
+        completer(enregistre, etaitDetache);
+        return agentMapper.toDto(enregistre);
+    }
+
+    /** « Ne vers » ne qualifie qu'une date au 1er janvier : une date corrigee le rend sans objet. */
+    private static void reglerNeVers(Agent agent) {
+        LocalDate naissance = agent.getDateNaissance();
+        if (naissance == null || naissance.getDayOfYear() != 1) {
+            agent.setNeVers(null);
+        }
+    }
+
+    /**
+     * Remet la fiche d'accord avec elle-meme. L'organisme d'origine n'a de sens que pour un detache, et le
+     * passage de l'un a l'autre laisse une trace.
+     */
+    private void completer(Agent agent, boolean etaitDetache) {
+        reglerNeVers(agent);
+        if (!agent.isDetache()) {
+            agent.setOrganismeOrigine(null);
+        }
+        if (agent.isDetache() == etaitDetache) {
+            return;
+        }
+        String origine =
+            agent.getOrganismeOrigine() == null || agent.getOrganismeOrigine().isBlank()
+                ? ""
+                : " (organisme d'origine : " + agent.getOrganismeOrigine() + ")";
+        journal.surBeneficiaire(
+            JournalActions.CIBLE_AGENT,
+            agent.getId(),
+            "DETACHEMENT_CNSS",
+            agent.isDetache()
+                ? "Defini comme detache a la CNSS" + origine + " : la fin de droit pour retraite ne s'applique pas."
+                : "N'est plus detache a la CNSS : la fin de droit pour retraite s'applique de nouveau."
+        );
     }
 
     @Override
@@ -181,12 +226,14 @@ public class AgentServiceImpl implements AgentService {
                 String motifPersiste = existingAgent.getMotifStatut();
                 StatutValidationAgent validationPersistee = existingAgent.getStatutValidation();
                 Instant dateValidationPersistee = existingAgent.getDateValidation();
+                boolean etaitDetache = existingAgent.isDetache();
                 agentMapper.partialUpdate(existingAgent, agentDTO);
                 existingAgent.setStatut(statutPersiste);
                 existingAgent.setDateStatut(datePersistee);
                 existingAgent.setMotifStatut(motifPersiste);
                 existingAgent.setStatutValidation(validationPersistee);
                 existingAgent.setDateValidation(dateValidationPersistee);
+                completer(existingAgent, etaitDetache);
 
                 return existingAgent;
             })

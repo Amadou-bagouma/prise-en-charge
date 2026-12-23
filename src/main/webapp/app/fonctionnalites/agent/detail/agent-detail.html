@@ -14,6 +14,12 @@
         <span class="pec-badge__pt"></span>
         <span>{{ libelleValidationAgent() }}</span>
       </span>
+      @if (agentRef.detache) {
+        <span class="pec-badge pec-badge--info" data-cy="detacheAgent">
+          <span class="pec-badge__pt"></span>
+          <span jhiTranslate="peccnssApp.agent.detache">Détaché à la CNSS</span>
+        </span>
+      }
       <span class="pec-num">{{ agentRef.matricule }}</span>
       @if (peutValiderAgent()) {
         <button type="button" class="pec-btn pec-btn--primaire pec-btn--sm" (click)="validerAgent()" data-cy="validerAgent">
@@ -87,10 +93,22 @@
 
               <dt jhiTranslate="peccnssApp.agent.dateNaissance">Date Naissance</dt>
               <dd class="pec-defs--mono">
-                {{ (agentRef.dateNaissance | formatMediumDate) || '—' }}
+                @if (agentRef.neVers) {
+                  <span data-cy="neVersAgent">{{
+                    'peccnssApp.agent.neVers.vers' | translate: { annee: agentRef.dateNaissance?.year() }
+                  }}</span>
+                } @else {
+                  {{ (agentRef.dateNaissance | formatMediumDate) || '—' }}
+                }
                 <!-- L'âge décide sur un dossier de protection sociale, pas la date. -->
                 @if (age() !== null) {
                   <span class="pec-muted">· {{ age() }} ans</span>
+                }
+                @if (naissanceAPreciser()) {
+                  <span class="pec-badge pec-badge--warn" data-cy="naissanceAPreciser">
+                    <span class="pec-badge__pt"></span>
+                    <span jhiTranslate="peccnssApp.agent.neVers.badge">« Né(e) vers » à préciser</span>
+                  </span>
                 }
               </dd>
 
@@ -121,6 +139,16 @@
                   <span class="pec-muted">· {{ anciennete() }} ans de service</span>
                 }
               </dd>
+
+              @if (agentRef.detache) {
+                <dt jhiTranslate="peccnssApp.agent.organismeOrigine">Organisme d’origine</dt>
+                <dd>
+                  {{ agentRef.organismeOrigine || '—' }}
+                  <span class="pec-muted" jhiTranslate="peccnssApp.agent.detacheRetraite"
+                    >· pas de fin de droit pour retraite à la CNSS</span
+                  >
+                </dd>
+              }
 
               <dt jhiTranslate="peccnssApp.agent.telephone">Telephone</dt>
               <dd class="pec-defs--mono">{{ agentRef.telephone || '—' }}</dd>
@@ -155,7 +183,7 @@
           </div>
           <div class="pec-panneau__corps">
             @if (chargementAyantsDroit()) {
-              <span class="pec-muted" jhiTranslate="peccnssApp.agent.ayantsDroit.chargement">Chargement…</span>
+              <jhi-squelette [lignes]="3" [colonnes]="5" />
             } @else if (ayantsDroit().length === 0) {
               <span class="pec-muted" jhiTranslate="peccnssApp.agent.ayantsDroit.aucun">Aucun ayant droit rattaché à cet agent.</span>
             } @else {

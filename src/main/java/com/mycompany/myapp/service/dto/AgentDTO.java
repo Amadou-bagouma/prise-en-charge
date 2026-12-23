@@ -70,6 +70,15 @@ public class AgentDTO implements Serializable {
 
     private Instant dateValidation;
 
+    /** Ne au 1er janvier : vrai pour « ne vers », faux pour une date exacte, absent si ce n'est pas precise. */
+    private Boolean neVers;
+
+    /** Vrai pour un agent d'un autre organisme venu servir a la CNSS ; absent, la valeur connue est gardee. */
+    private Boolean detache;
+
+    @Size(max = 255)
+    private String organismeOrigine;
+
     public Long getId() {
         return id;
     }
@@ -246,6 +255,30 @@ public class AgentDTO implements Serializable {
         this.dateValidation = dateValidation;
     }
 
+    public Boolean getNeVers() {
+        return neVers;
+    }
+
+    public void setNeVers(Boolean neVers) {
+        this.neVers = neVers;
+    }
+
+    public Boolean getDetache() {
+        return detache;
+    }
+
+    public void setDetache(Boolean detache) {
+        this.detache = detache;
+    }
+
+    public String getOrganismeOrigine() {
+        return organismeOrigine;
+    }
+
+    public void setOrganismeOrigine(String organismeOrigine) {
+        this.organismeOrigine = organismeOrigine;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -287,6 +320,7 @@ public class AgentDTO implements Serializable {
             ", direction=" + getDirection() +
             ", gestion=" + getGestion() +
             ", statut='" + getStatut() + "'" +
+            ", detache='" + getDetache() + "'" +
             "}";
     }
 }

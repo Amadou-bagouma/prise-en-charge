@@ -18,7 +18,7 @@ import { ICarteBeneficiaire } from 'app/fonctionnalites/carte-beneficiaire/carte
 import { CarteBeneficiaireService } from 'app/fonctionnalites/carte-beneficiaire/service/carte-beneficiaire.service';
 import { FinDroitDialog } from 'app/shared/fin-droit/fin-droit-dialog';
 import { FinDroitHistorique } from 'app/shared/fin-droit/fin-droit-historique';
-import { IFinDroit, TYPES_FIN_DROIT_AGENT } from 'app/shared/fin-droit/fin-droit.model';
+import { DEPART_RETRAITE, IFinDroit, TYPES_FIN_DROIT_AGENT } from 'app/shared/fin-droit/fin-droit.model';
 import { DecisionFinDroit, FinDroitService } from 'app/shared/fin-droit/fin-droit.service';
 import { MotifDialog } from 'app/shared/fin-droit/motif-dialog';
 import { STATUTS_AGENT, STATUTS_AYANT_DROIT, libelleStatut, tonStatut } from 'app/shared/statut/statuts';
@@ -34,7 +34,8 @@ import { AccountService } from 'app/core/auth';
 import { voitReferentiel } from 'app/shared/auth';
 import { Action } from 'app/shared/jhipster/actions.constants';
 import { Authority } from 'app/shared/jhipster/constants';
-import { IAgent } from '../agent.model';
+import { Squelette } from 'app/shared/squelette';
+import { IAgent, neUnPremierJanvier } from '../agent.model';
 import { enSaisieAgent, libelleValidationAgent, tonValidationAgent } from '../validation-agent';
 
 /**
@@ -55,6 +56,7 @@ function anneesRevolues(date?: dayjs.Dayjs | null): number | null {
   selector: 'jhi-agent-detail',
   templateUrl: './agent-detail.html',
   imports: [
+    Squelette,
     HasAnyAuthorityDirective,
     NgClass,
     FontAwesomeModule,
@@ -112,6 +114,12 @@ export class AgentDetail {
    */
   readonly age = computed(() => anneesRevolues(this.agent()?.dateNaissance));
 
+  /** Né un 1er janvier, sans que l'on ait dit si c'est « vers » cette année. */
+  readonly naissanceAPreciser = computed(() => {
+    const agent = this.agent();
+    return neUnPremierJanvier(agent?.dateNaissance) && (agent?.neVers ?? null) === null;
+  });
+
   /** Ancienneté dans l'institution, même raisonnement que pour l'âge. */
   readonly anciennete = computed(() => anneesRevolues(this.agent()?.dateEmbauche));
 
@@ -165,13 +173,20 @@ export class AgentDetail {
 
   /** La fin de droit de l'agent lui-même qui attend sa date d'effet. */
   readonly finDroitProgrammee = computed(() => this.finsDroit().find(f => !f.ayantDroitId && f.etat === 'PROGRAMMEE') ?? null);
-  readonly peutReintegrer = computed(
-    () =>
-      this.statutAffiche() === 'SUSPENDU' &&
-      this.finsDroit().some(
-        f => !f.ayantDroitId && f.etat === 'APPLIQUEE' && TYPES_FIN_DROIT_AGENT.some(t => t.temporaire && t.valeur === f.type),
-      ),
-  );
+  /** Une suspension se lève ; une retraite aussi, si l'agent est détaché à la CNSS ou l'a reçue trop tôt. */
+  readonly peutReintegrer = computed(() => {
+    const appliquees = this.finsDroit().filter(f => !f.ayantDroitId && f.etat === 'APPLIQUEE');
+    if (this.statutAffiche() === 'RETRAITE') {
+      const agent = this.agentAffiche();
+      // « Né vers » : le traitement automatique l'a sorti au 1er janvier, il est couvert jusqu'au 31 décembre.
+      const tropTot = (f: IFinDroit): boolean =>
+        !!agent?.neVers && f.creePar === 'systeme' && !!f.dateEffet?.endOf('year').startOf('day').isAfter(dayjs());
+      return appliquees.some(f => f.type === DEPART_RETRAITE && (!!agent?.detache || tropTot(f)));
+    }
+    return (
+      this.statutAffiche() === 'SUSPENDU' && appliquees.some(f => TYPES_FIN_DROIT_AGENT.some(t => t.temporaire && t.valeur === f.type))
+    );
+  });
 
   readonly peutDeciderFinDroit = computed(() => this.accountService.hasAnyAuthority([Action.AGENT_CHANGER_STATUT, Authority.ADMIN]));
   readonly peutDeciderFinDroitAyantDroit = computed(() =>
@@ -242,8 +257,9 @@ export class AgentDetail {
     }
     const modalRef = this.modalService.open(FinDroitDialog, { size: 'lg', backdrop: 'static' });
     modalRef.componentInstance.intitule = `${this.identite()} — matricule ${agent.matricule ?? ''}`;
-    modalRef.componentInstance.types =
-      this.statutAffiche() === 'SUSPENDU' ? TYPES_FIN_DROIT_AGENT.filter(t => !t.temporaire) : TYPES_FIN_DROIT_AGENT;
+    modalRef.componentInstance.types = TYPES_FIN_DROIT_AGENT.filter(
+      t => !(this.statutAffiche() === 'SUSPENDU' && t.temporaire) && !(agent.detache && t.valeur === DEPART_RETRAITE),
+    );
     modalRef.componentInstance.repercute = true;
     modalRef.closed.subscribe((decision: DecisionFinDroit) => {
       this.finDroitService.deciderPourAgent(agent.id, decision).subscribe(() => this.rafraichirSituation(agent.id));

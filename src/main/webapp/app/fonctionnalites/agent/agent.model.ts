@@ -19,6 +19,14 @@ export interface IAgent {
   statut?: StatutAgent | null;
   statutValidation?: StatutValidationAgent | null;
   dateValidation?: dayjs.Dayjs | null;
+  /** Né un 1er janvier : vrai pour « né vers », faux pour une date exacte, absent si ce n'est pas précisé. */
+  neVers?: boolean | null;
+  /**
+   * Agent d'un autre organisme venu servir à la CNSS : la fin de droit pour retraite ne s'applique pas.
+   * À ne pas confondre avec la fin de droit « Détachement », qui vise un agent de la CNSS parti ailleurs.
+   */
+  detache?: boolean | null;
+  organismeOrigine?: string | null;
   dateStatut?: dayjs.Dayjs | null;
   motifStatut?: string | null;
   nom?: string | null;
@@ -36,6 +44,11 @@ export interface IAgent {
   photoContentType?: string | null;
   direction?: Pick<IDirection, 'id' | 'nom'> | null;
   gestion?: Pick<IGestion, 'id' | 'nom'> | null;
+}
+
+/** Une date au 1er janvier cache souvent une année seule connue : il faut dire si la personne est « née vers ». */
+export function neUnPremierJanvier(date: dayjs.Dayjs | null | undefined): boolean {
+  return dayjs.isDayjs(date) && date.isValid() && date.month() === 0 && date.date() === 1;
 }
 
 export type NewAgent = Omit<IAgent, 'id'> & { id: null };
