@@ -92,10 +92,10 @@ public class ExceptionTranslator extends ResponseEntityExceptionHandler {
      * un nom, un matricule ou un motif medical. Le motif et les champs en cause suffisent.
      */
     private static void journaliser(Exception ex, HttpStatusCode statut) {
-        if (ex instanceof AuthenticationException) {
-            LOG.debug("Authentification refusee : {}", ex.getClass().getSimpleName());
-        } else if (statut.is5xxServerError()) {
+        if (statut.is5xxServerError()) {
             LOG.error("Erreur interne {}", statut.value(), ex);
+        } else if (ex instanceof AuthenticationException) {
+            LOG.debug("Authentification refusee : {}", ex.getClass().getSimpleName());
         } else if (statut.value() == HttpStatus.FORBIDDEN.value()) {
             LOG.warn("Acces refuse : droit insuffisant");
         } else {
@@ -252,7 +252,8 @@ public class ExceptionTranslator extends ResponseEntityExceptionHandler {
         Collection<String> activeProfiles = List.of(env.getActiveProfiles());
         if (activeProfiles.contains(JHipsterConstants.SPRING_PROFILE_PRODUCTION)) {
             if (err instanceof HttpMessageConversionException) return "Unable to convert http message";
-            if (err instanceof DataAccessException) return "Failure during data access";
+            // La cause aussi : base en panne a la connexion, la requete SQL partait dans la reponse.
+            if (err instanceof DataAccessException || err.getCause() instanceof DataAccessException) return "Failure during data access";
             if (containsPackageName(err.getMessage())) return "Unexpected runtime exception";
         }
         return err.getCause() != null ? err.getCause().getMessage() : err.getMessage();

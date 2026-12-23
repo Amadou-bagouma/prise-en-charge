@@ -7,6 +7,7 @@ import static com.mycompany.myapp.security.SecurityUtils.USER_ID_CLAIM;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.mycompany.myapp.repository.UserRepository;
 import com.mycompany.myapp.security.DomainUserDetailsService.UserWithId;
+import com.mycompany.myapp.security.UserNotActivatedException;
 import com.mycompany.myapp.web.filter.ContexteJournalFilter;
 import com.mycompany.myapp.web.rest.vm.LoginVM;
 import jakarta.validation.Valid;
@@ -22,6 +23,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
 import org.springframework.security.core.Authentication;
@@ -79,13 +81,28 @@ public class AuthenticateController {
         return new ResponseEntity<>(new JWTToken(jwt), httpHeaders, HttpStatus.OK);
     }
 
+    /**
+     * Verifie l'identifiant et le mot de passe.
+     *
+     * <p>Mot de passe faux, identifiant inconnu et compte ferme recoivent la meme reponse 401 : dire que
+     * le compte est ferme apprendrait a n'importe qui qu'il existe. Le vrai motif n'est que dans les logs.
+     * Une panne (base injoignable...) n'est pas un refus : elle remonte telle quelle.
+     */
     private Authentication authentifier(UsernamePasswordAuthenticationToken demande) {
         try {
             return authenticationManagerBuilder.getObject().authenticate(demande);
         } catch (AuthenticationException e) {
-            Throwable motif = e.getCause() == null ? e : e.getCause();
-            LOG.warn("Connexion refusee pour {} : {}", compteVise(demande.getName()), motif.getClass().getSimpleName());
-            throw e;
+            boolean compteFerme = e.getCause() instanceof UserNotActivatedException;
+            if (!compteFerme && !(e instanceof BadCredentialsException)) {
+                throw e;
+            }
+            LOG.warn(
+                "Connexion refusee pour {} : {}",
+                compteVise(demande.getName()),
+                compteFerme ? "compte ferme" : "identifiant ou mot de passe incorrect"
+            );
+            // Sans la cause : ExceptionTranslator en recopierait le message dans la reponse.
+            throw new BadCredentialsException("Identifiant ou mot de passe incorrect");
         }
     }
 
