@@ -72,6 +72,36 @@ public interface AyantDroitRepository extends JpaRepository<AyantDroit, Long>, J
         @Param("actif") StatutAyantDroit actif
     );
 
+    /** Les ayants droit couverts et verifies de ces agents, qui n'ont jamais eu de carte. */
+    @Query(
+        """
+        select ad.id as id, ad.agent.matricule as matricule, ad.nom as nom, ad.prenom as prenom
+        from AyantDroit ad
+        where ad.agent.id in :agentIds
+          and ad.statut = com.mycompany.myapp.domain.enumeration.StatutAyantDroit.ACTIF
+          and ad.statutValidation = com.mycompany.myapp.domain.enumeration.StatutValidationAyantDroit.VALIDE
+          and not exists (select 1 from CarteBeneficiaire c where c.ayantDroit = ad)
+        order by ad.codeAyantDroit, ad.id
+        """
+    )
+    List<TitulaireCarte> findSansCarte(@Param("agentIds") Collection<Long> agentIds);
+
+    /** Les ayants droit actifs des agents actifs d'une region qui n'ont jamais eu de carte. */
+    @Query(
+        """
+        select case when ad.statutValidation = com.mycompany.myapp.domain.enumeration.StatutValidationAyantDroit.VALIDE
+            and ad.agent.statutValidation = com.mycompany.myapp.domain.enumeration.StatutValidationAgent.VALIDE then true else false end as valide,
+          case when ad.photoContentType is null then false else true end as avecPhoto, count(ad) as nombre
+        from AyantDroit ad
+        where ad.agent.direction.region.id = :regionId
+          and ad.agent.statut = com.mycompany.myapp.domain.enumeration.StatutAgent.ACTIF
+          and ad.statut = com.mycompany.myapp.domain.enumeration.StatutAyantDroit.ACTIF
+          and not exists (select 1 from CarteBeneficiaire c where c.ayantDroit = ad)
+        group by 1, 2
+        """
+    )
+    List<ComptePremieresCartes> compterSansCarte(@Param("regionId") Long regionId);
+
     @Query("select max(a.codeAyantDroit) from AyantDroit a where a.codeAyantDroit like concat(:prefixe, '%')")
     Optional<String> trouverDernierCode(@Param("prefixe") String prefixe);
 }

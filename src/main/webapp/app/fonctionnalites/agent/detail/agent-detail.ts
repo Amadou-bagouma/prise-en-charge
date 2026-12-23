@@ -382,7 +382,9 @@ export class AgentDetail {
       this.carteValide.set(null);
       return;
     }
-    this.carteService.query({ 'agentId.equals': id, size: 20, sort: ['dateFinValidite,desc'] }).subscribe({
+    // Les cartes des ayants droit portent aussi l'agent : sans le type, la leur passerait pour la sienne.
+    const criteres = { 'agentId.equals': id, 'typeBeneficiaire.equals': 'AGENT', size: 20, sort: ['dateFinValidite,desc'] };
+    this.carteService.query(criteres).subscribe({
       next: reponse => {
         const aujourdhui = dayjs();
         this.carteValide.set(

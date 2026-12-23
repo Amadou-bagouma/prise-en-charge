@@ -1,6 +1,7 @@
 package com.mycompany.myapp.repository;
 
 import com.mycompany.myapp.domain.CarteBeneficiaire;
+import com.mycompany.myapp.domain.enumeration.StatutValidationCarte;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -87,6 +88,40 @@ public interface CarteBeneficiaireRepository extends JpaRepository<CarteBenefici
         """
     )
     Page<CarteBeneficiaire> findImprimablesDeLaRegion(@Param("regionId") Long regionId, @Param("jour") LocalDate jour, Pageable pageable);
+
+    /** Les cartes d'une region en attente d'un visa et non expirees, par etape. */
+    @Query(
+        """
+        select c.statutValidation as etape, count(c) as nombre, max(c.id) as derniere,
+          sum(case when (ad.id is null and a.photoContentType is null) or (ad.id is not null and ad.photoContentType is null)
+            then 1 else 0 end) as sansPhoto
+        from CarteBeneficiaire c join c.agent a join a.direction dir left join c.ayantDroit ad
+        where dir.region.id = :regionId
+          and c.statutValidation <> com.mycompany.myapp.domain.enumeration.StatutValidationCarte.VALIDEE
+          and c.dateFinValidite >= :jour
+        group by c.statutValidation
+        """
+    )
+    List<CartesAViser> compterAViser(@Param("regionId") Long regionId, @Param("jour") LocalDate jour);
+
+    /** Un lot de ces cartes a une etape donnee, dans l'ordre ou elles ont ete etablies. */
+    @Query(
+        """
+        select c.id as id, a.matricule as matricule, coalesce(ad.nom, a.nom) as nom, coalesce(ad.prenom, a.prenom) as prenom
+        from CarteBeneficiaire c join c.agent a join a.direction dir left join c.ayantDroit ad
+        where dir.region.id = :regionId and c.statutValidation = :etape and c.dateFinValidite >= :jour
+          and c.id > :apres and c.id <= :derniere
+        order by c.id
+        """
+    )
+    List<TitulaireCarte> findAViser(
+        @Param("regionId") Long regionId,
+        @Param("etape") StatutValidationCarte etape,
+        @Param("jour") LocalDate jour,
+        @Param("apres") Long apres,
+        @Param("derniere") Long derniere,
+        Pageable pageable
+    );
 
     /** Les cartes deja etablies pour cet agent, de la plus recente a la plus ancienne. */
     List<CarteBeneficiaire> findByAgentIdOrderByDateFinValiditeDesc(Long agentId);

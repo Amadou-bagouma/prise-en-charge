@@ -11,6 +11,7 @@ import dayjs from 'dayjs/esm';
 import { of } from 'rxjs';
 
 import { fontAwesomeIcons } from 'app/config/font-awesome-icons';
+import { AccountService } from 'app/core/auth';
 import { IFinDroit, TypeFinDroit } from 'app/shared/fin-droit/fin-droit.model';
 import { IAgent } from '../agent.model';
 
@@ -122,6 +123,22 @@ describe('Agent Management Detail Component', () => {
 
       expect(present('neVersAgent')).toBe(vers);
       expect(present('naissanceAPreciser')).toBe(aPreciser);
+    });
+  });
+
+  describe('Carte', () => {
+    it('ne cherche que la carte de l’agent, pas celles de ses ayants droit', async () => {
+      vi.spyOn(TestBed.inject(AccountService), 'hasAnyAuthority').mockImplementation(droits => droits.includes('ROLE_CARTE_CONSULTER'));
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl('/', AgentDetail);
+
+      const requetes = TestBed.inject(HttpTestingController).match(req => req.url.endsWith('api/carte-beneficiaires'));
+
+      expect(requetes.length).toBeGreaterThan(0);
+      for (const { request } of requetes) {
+        expect(request.params.get('agentId.equals')).toBe('25235');
+        expect(request.params.get('typeBeneficiaire.equals')).toBe('AGENT');
+      }
     });
   });
 

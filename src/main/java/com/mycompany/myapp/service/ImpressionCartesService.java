@@ -43,9 +43,16 @@ public class ImpressionCartesService {
      *     de portee nationale, doit en designer une.
      */
     public Page<CarteImpressionDTO> cartesDeLaRegion(Long regionId, int page, int taille) {
+        Long region = regionCiblee(regionId);
+        PageRequest lot = PageRequest.of(Math.max(page, 0), Math.min(Math.max(taille, 1), TAILLE_LOT_MAX));
+        return carteRepository.findImprimablesDeLaRegion(region, LocalDate.now(ZoneId.systemDefault()), lot).map(this::versImpression);
+    }
+
+    /** La region sur laquelle ce compte peut agir : la sienne, ou celle que designe l'administration. */
+    public Long regionCiblee(Long regionId) {
         // Un agent porte le droit d'imprimer, mais pour sa seule carte.
         if (perimetreAgent.estBorne()) {
-            throw new AccessDeniedException("L'impression par region n'est pas ouverte a l'espace personnel");
+            throw new AccessDeniedException("Les cartes d'une region ne sont pas ouvertes a l'espace personnel");
         }
         Long region = perimetreAgent.regionDuCompteCourant().orElse(regionId);
         if (region == null) {
@@ -54,8 +61,7 @@ public class ImpressionCartesService {
         if (regionId != null && !regionId.equals(region)) {
             throw new AccessDeniedException("Cette region n'est pas la votre");
         }
-        PageRequest lot = PageRequest.of(Math.max(page, 0), Math.min(Math.max(taille, 1), TAILLE_LOT_MAX));
-        return carteRepository.findImprimablesDeLaRegion(region, LocalDate.now(ZoneId.systemDefault()), lot).map(this::versImpression);
+        return region;
     }
 
     private CarteImpressionDTO versImpression(CarteBeneficiaire carte) {

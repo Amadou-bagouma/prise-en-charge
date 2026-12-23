@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        L'agent 1475 manquait la ou il n'avait pas ete saisi a la main : la reprise de la situation
+        au 31/10 (20261108260000-2) le croyait deja en base et se contentait de le mettre a jour.
+
+        Donnees de cette meme extraction. Une fiche deja presente est laissee telle quelle. Comme les
+        autres agents repris, il est en service, donc son dossier est tenu pour valide.
+    -->
+    <changeSet id="20261223100000-1" author="cnss">
+        <sql><![CDATA[
+            INSERT INTO agent (id, matricule, nom, prenom, sexe, groupe, date_naissance, date_embauche,
+                               fonction_id, direction_id, gestion_id, statut, statut_validation, created_by, created_date)
+            SELECT nextval('sequence_generator'), v.matricule, v.nom, v.prenom, v.sexe, v.groupe,
+                   v.date_naissance, v.date_embauche, f.id, d.id, g.id, 'ACTIF', 'VALIDE', 'system', now()
+            FROM (VALUES
+                ('1475', 'ISSOUFOU', 'TASSIOU', 'MASCULIN', 'GROUPE_I', DATE '1981-01-01', DATE '2008-12-05', 'CHEF SERVICE ETUDES ET METHODE', 'DIRECTION DES SYSTEMES D''INFORMATION', 'OA')
+            ) AS v(matricule, nom, prenom, sexe, groupe, date_naissance, date_embauche, fonction, direction, gestion)
+            LEFT JOIN fonction f ON f.libelle = v.fonction
+            LEFT JOIN direction d ON d.nom = v.direction
+            LEFT JOIN gestion g ON g.nom = v.gestion
+            ON CONFLICT DO NOTHING
+        ]]></sql>
+        <rollback/>
+    </changeSet>
+</databaseChangeLog>

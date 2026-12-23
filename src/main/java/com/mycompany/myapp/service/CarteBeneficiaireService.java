@@ -1,5 +1,6 @@
 package com.mycompany.myapp.service;
 
+import com.mycompany.myapp.domain.enumeration.StatutValidationCarte;
 import com.mycompany.myapp.domain.enumeration.TypeBeneficiaire;
 import com.mycompany.myapp.service.dto.CarteBeneficiaireDTO;
 import java.util.Optional;
@@ -40,6 +41,14 @@ public interface CarteBeneficiaireService {
 
     /** Valide l'etape courante de la carte avec le droit correspondant. */
     CarteBeneficiaireDTO valider(Long carteId);
+
+    /**
+     * Donne a une carte le visa de cette etape, et aucun autre.
+     *
+     * <p>Sert au visa groupe : une carte visee entre-temps par quelqu'un d'autre ne doit pas
+     * recevoir du meme geste le visa suivant.
+     */
+    CarteBeneficiaireDTO valider(Long carteId, StatutValidationCarte etape);
 
     /**
      * Save a carteBeneficiaire.

@@ -139,7 +139,8 @@ export class EspaceAgent {
       error: () => this.chargement.set(false),
     });
 
-    this.carteService.query({ size: 1, sort: ['dateFinValidite,desc'] }).subscribe({
+    // Les cartes de ses ayants droit lui sont aussi visibles : seule la sienne dit sa couverture.
+    this.carteService.query({ 'typeBeneficiaire.equals': 'AGENT', size: 1, sort: ['dateFinValidite,desc'] }).subscribe({
       next: reponse => this.carte.set(reponse.body?.[0] ?? null),
       error: () => this.carte.set(null),
     });

@@ -1,0 +1,118 @@
+<div class="pec-ecran">
+  <div class="pec-titre-ecran">
+    <h1 data-cy="premieresCartesHeading">Premières cartes d'une région</h1>
+  </div>
+
+  <jhi-alert-error />
+
+  <div class="pec-filtres">
+    <a class="pec-btn pec-btn--discret pec-btn--sm" [routerLink]="['/carte-beneficiaire']">
+      <fa-icon class="pec-btn__ico" icon="arrow-left" />
+      <span>Retour aux cartes</span>
+    </a>
+
+    @if (choisitRegion()) {
+      <div class="pec-filtres__champ">
+        <select
+          class="pec-champ__ctrl"
+          aria-label="Région"
+          data-cy="regionPremieresCartes"
+          [disabled]="enCours()"
+          [ngModel]="regionId()"
+          (ngModelChange)="choisirRegion($event)"
+        >
+          <option [ngValue]="null">— choisir une région —</option>
+          @for (region of regions(); track region.id) {
+            <option [ngValue]="region.id">{{ region.nom }}</option>
+          }
+        </select>
+      </div>
+    } @else {
+      <strong class="align-self-center">{{ nomRegion() || 'Aucune région sur ce compte' }}</strong>
+    }
+
+    <div class="pec-filtres__actions">
+      <button
+        type="button"
+        class="pec-btn pec-btn--primaire pec-btn--sm"
+        [disabled]="!peutEtablir()"
+        (click)="etablir()"
+        data-cy="etablirPremieresCartes"
+      >
+        <fa-icon class="pec-btn__ico" icon="id-card" />
+        <span>{{ aEtablir() > 0 ? 'Établir ' + aEtablir() + (aEtablir() > 1 ? ' cartes' : ' carte') : 'Établir les cartes' }}</span>
+      </button>
+    </div>
+  </div>
+
+  <div role="status" data-cy="etatPremieresCartes">
+    @if (enCours()) {
+      <div class="pec-alerte pec-alerte--info">
+        <fa-icon class="pec-alerte__ico" icon="info-circle" />
+        <span class="pec-alerte__txt">
+          Établissement en cours : {{ etablies() + refus().length }} / {{ prevues() }}. Gardez cet écran ouvert jusqu'à la fin.
+        </span>
+      </div>
+    } @else if (interrompu()) {
+      <div class="pec-alerte pec-alerte--warn">
+        <fa-icon class="pec-alerte__ico" icon="triangle-exclamation" />
+        <span class="pec-alerte__txt">
+          L'établissement s'est interrompu. Les cartes déjà établies sont conservées : relancez pour établir les autres, sans doublon.
+        </span>
+      </div>
+    } @else if (termine()) {
+      <div class="pec-alerte pec-alerte--ok">
+        <fa-icon class="pec-alerte__ico" icon="check" />
+        <span class="pec-alerte__txt">
+          <strong>{{ etablies() }} carte{{ etablies() > 1 ? 's établies' : ' établie' }}.</strong>
+          Il reste à leur donner les deux visas DRH ; elles seront ensuite dans « Imprimer par région ».
+          <a [routerLink]="['/carte-beneficiaire']" [queryParams]="{ statutValidation: 'EN_ATTENTE_VALIDATION_DRH_1' }">
+            Voir les cartes en attente du premier visa
+          </a>
+        </span>
+      </div>
+    }
+  </div>
+
+  @if (chargement()) {
+    <p class="pec-muted">Calcul des cartes à établir…</p>
+  } @else if (!enCours() && apercu(); as compte) {
+    <section class="pec-panneau">
+      <div class="pec-panneau__tete">
+        <span class="pec-panneau__titre">{{ termine() || interrompu() ? 'Ce qui reste à faire' : 'Ce qui sera établi' }}</span>
+      </div>
+      <div class="pec-panneau__corps" data-cy="apercuPremieresCartes">
+        @if (aEtablir() > 0) {
+          <p>
+            <strong>{{ aEtablir() }} carte{{ aEtablir() > 1 ? 's' : '' }}</strong>
+            @if (refus().length === 0) {
+              : {{ compte.agents }} d'agents, {{ compte.ayantsDroit }} d'ayants droit.
+            }
+          </p>
+        } @else {
+          <p>Aucune {{ termine() ? 'autre ' : '' }}première carte à établir dans cette région.</p>
+        }
+        @if (compte.sansPhoto > 0) {
+          <p>
+            {{ compte.sansPhoto }} titulaire{{ compte.sansPhoto > 1 ? "s n'ont" : " n'a" }} pas encore de photo. La carte peut être établie
+            : ajoutez la photo sur la fiche avant d'imprimer.
+          </p>
+        }
+        @if (compte.nonVerifies > 0) {
+          <p>
+            {{ compte.nonVerifies }} agent{{ compte.nonVerifies > 1 ? 's ou ayants droit' : ' ou ayant droit' }} sans dossier vérifié
+            {{ compte.nonVerifies > 1 ? 'sont laissés' : 'est laissé' }} de côté, jusqu'à la vérification RH.
+          </p>
+        }
+        <p class="pec-muted mb-0">
+          Seuls les agents actifs et leurs ayants droit couverts qui n'ont jamais eu de carte sont concernés. Une carte expirée se
+          renouvelle depuis la fiche du titulaire.
+        </p>
+      </div>
+    </section>
+  }
+
+  @if (!enCours() && refus().length > 0) {
+    <jhi-refus-cartes [refus]="refus()" />
+  }
+</div>

@@ -114,7 +114,7 @@ export class ChargeTravailService {
    * Un compteur indisponible ne casse pas la navigation : il reste simplement vide.
    *
    * Sans le droit de lecture, rien n'est demandé : le serveur refuserait à chaque changement d'écran,
-   * et chaque refus ferait relire le compte (voir droitsModifiesInterceptor).
+   * l'agent lirait « Opération impossible » sans avoir rien tenté, et le compte serait relu à chaque refus.
    */
   private compter(droit: Action, ressource: string, params: Record<string, string | string[]>): Observable<number | undefined> {
     if (!this.accountService.hasAnyAuthority([droit, Authority.ADMIN])) {

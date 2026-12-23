@@ -89,6 +89,14 @@ describe('ChargeTravailService', () => {
     expect(service.demandes()).toBe(7);
   });
 
+  it('demande tous les compteurs pour un administrateur', () => {
+    droits = ['ROLE_ADMIN'];
+
+    service.rafraichir();
+
+    expect(httpMock.match(requete => requete.url.endsWith('/count'))).toHaveLength(5);
+  });
+
   it('laisse vide un compteur indisponible, sans perdre les autres', () => {
     service.rafraichir();
 

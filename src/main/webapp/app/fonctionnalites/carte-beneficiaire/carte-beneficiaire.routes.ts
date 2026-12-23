@@ -26,6 +26,22 @@ const carteBeneficiaireRoute: Routes = [
     canActivate: [userRouteAccessService],
   },
   {
+    path: 'visas-region',
+    loadComponent: () => import('./visas/visas-region').then(m => m.VisasRegion),
+    data: {
+      authorities: [Action.CARTE_VALIDER_DRH_1, Action.CARTE_VALIDER_DRH_2],
+    },
+    canActivate: [userRouteAccessService],
+  },
+  {
+    path: 'premieres-cartes',
+    loadComponent: () => import('./premieres/premieres-cartes').then(m => m.PremieresCartes),
+    data: {
+      authorities: [Authority.VALIDATEUR_DRH],
+    },
+    canActivate: [userRouteAccessService],
+  },
+  {
     path: ':id/view',
     loadComponent: () => import('./detail/carte-beneficiaire-detail').then(m => m.CarteBeneficiaireDetail),
     resolve: {
