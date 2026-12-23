@@ -4,7 +4,10 @@ import com.mycompany.myapp.domain.Agent;
 import com.mycompany.myapp.domain.AyantDroit;
 import com.mycompany.myapp.domain.CarteBeneficiaire;
 import com.mycompany.myapp.domain.DemandePriseEnCharge;
+import com.mycompany.myapp.domain.Direction;
+import com.mycompany.myapp.domain.EtablissementSante;
 import com.mycompany.myapp.domain.HistoriqueAction;
+import com.mycompany.myapp.domain.Region;
 import com.mycompany.myapp.domain.TypeSoin;
 import com.mycompany.myapp.domain.User;
 import com.mycompany.myapp.domain.enumeration.GroupeAgent;
@@ -27,6 +30,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -201,10 +205,7 @@ public class RapportDemandeService {
             poserImage(page, logo, 60, 53.5f);
         }
 
-        String region = "La Région";
-        if (agent.getDirection() != null && agent.getDirection().getRegion() != null) {
-            region = agent.getDirection().getRegion().getNom();
-        }
+        String region = regionDEtablissement(demande, agent);
         // La date du bon est celle de l'accord de la DRH ; un brouillon n'en a pas encore.
         String date = accord == null ? "-".repeat(30) : date(accord.getDateAction()).format(FORMAT_DATE);
         ecrireAjuste(page, region + ", le " + date, 373.5f, 49.5f, 187, ITALIQUE, 11, Color.BLACK);
@@ -410,6 +411,25 @@ public class RapportDemandeService {
     }
 
     // ------------------------------------------------------------------ donnees du dossier
+
+    /**
+     * La region ou la prise en charge est etablie : celle du compte qui a ouvert le dossier.
+     *
+     * <p>Un compte a portee nationale n'en a pas : c'est alors la region de la direction de l'agent,
+     * puis celle de la structure sanitaire. Sans aucune, des pointilles a completer a la main.
+     */
+    private static String regionDEtablissement(DemandePriseEnCharge demande, Agent agent) {
+        Optional<User> createur = Optional.ofNullable(demande.getGestionnaireCreateur());
+        return createur
+            .map(User::getRegion)
+            // Un agent qui a fait sa demande lui-meme n'a pas de region sur son compte, mais sur sa direction.
+            .or(() -> createur.map(User::getAgent).map(Agent::getDirection).map(Direction::getRegion))
+            .or(() -> Optional.ofNullable(agent.getDirection()).map(Direction::getRegion))
+            .or(() -> Optional.ofNullable(demande.getEtablissementSante()).map(EtablissementSante::getRegion))
+            .map(Region::getNom)
+            .filter(nom -> !nom.isBlank())
+            .orElse(".".repeat(20));
+    }
 
     /**
      * Le numero de la carte du patient : celle qui est validee et en cours de validite. Le bon

@@ -159,7 +159,24 @@ class RapportDemandeServiceTest {
         agent.setNom("NOM VRAIMENT TRES LONG ".repeat(12));
         when(historiques.findByDemandeIdOrderByDateActionAsc(7L)).thenReturn(List.of());
 
-        assertThat(texteDuBon("brouillon")).contains("BROUILLON", "La Région, le", "Cachet, nom et prénom du signataire");
+        assertThat(texteDuBon("brouillon")).contains("BROUILLON", "...................., le", "Cachet, nom et prénom du signataire");
+    }
+
+    @Test
+    void laRegionEstCelleOuLaPriseEnChargeEstEtablie() throws IOException {
+        Region zinder = new Region();
+        zinder.setNom("Zinder");
+        User gestionnaire = new User();
+        gestionnaire.setRegion(zinder);
+        demande.setGestionnaireCreateur(gestionnaire);
+        assertThat(texteDuBon("region-du-createur")).contains("Zinder, le ").doesNotContain("Niamey, le ");
+
+        // Ouvert par un compte national : la direction de l'agent, puis la structure sanitaire
+        gestionnaire.setRegion(null);
+        assertThat(texteDuBon("region-de-la-direction")).contains("Niamey, le ");
+        agent.setDirection(null);
+        demande.getEtablissementSante().setRegion(zinder);
+        assertThat(texteDuBon("region-de-la-structure")).contains("Zinder, le ");
     }
 
     @Test
