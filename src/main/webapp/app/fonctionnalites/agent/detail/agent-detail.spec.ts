@@ -9,6 +9,8 @@ import { faArrowLeft, faPencilAlt, faPlus, faTimes } from '@fortawesome/free-sol
 import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 
+import { AccountService } from 'app/core/auth';
+
 import { AgentDetail } from './agent-detail';
 
 describe('Agent Management Detail Component', () => {
@@ -59,6 +61,22 @@ describe('Agent Management Detail Component', () => {
 
       // THEN
       expect(instance.agent()).toEqual(expect.objectContaining({ id: 25235 }));
+    });
+  });
+
+  describe('Carte', () => {
+    it('ne cherche que la carte de l’agent, pas celles de ses ayants droit', async () => {
+      vi.spyOn(TestBed.inject(AccountService), 'hasAnyAuthority').mockImplementation(droits => droits.includes('ROLE_CARTE_CONSULTER'));
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl('/', AgentDetail);
+
+      const requetes = TestBed.inject(HttpTestingController).match(req => req.url.endsWith('api/carte-beneficiaires'));
+
+      expect(requetes.length).toBeGreaterThan(0);
+      for (const { request } of requetes) {
+        expect(request.params.get('agentId.equals')).toBe('25235');
+        expect(request.params.get('typeBeneficiaire.equals')).toBe('AGENT');
+      }
     });
   });
 

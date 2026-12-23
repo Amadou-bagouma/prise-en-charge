@@ -21,7 +21,6 @@ import org.springframework.stereotype.Component;
  * la premiere consultation, alors qu'un refus de demarrage bloquerait tout le monde.
  */
 @Component
-@Order(InitialisationHabilitations.ORDRE + 10)
 public class BoiteReceptionInitialiseur {
 
     private static final Logger LOG = LoggerFactory.getLogger(BoiteReceptionInitialiseur.class);
@@ -32,6 +31,8 @@ public class BoiteReceptionInitialiseur {
         this.boiteReceptionService = boiteReceptionService;
     }
 
+    // Spring lit l'ordre d'un ecouteur sur sa methode : pose sur la classe, il serait ignore.
+    @Order(InitialisationHabilitations.ORDRE + 10)
     @EventListener(ApplicationReadyEvent.class)
     public void creerLesBoitesManquantes() {
         try {

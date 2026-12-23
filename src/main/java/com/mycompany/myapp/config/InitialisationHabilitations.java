@@ -34,7 +34,6 @@ import org.springframework.transaction.annotation.Transactional;
  * tout le monde pour un defaut qui ne concerne que le referentiel des droits.
  */
 @Component
-@Order(InitialisationHabilitations.ORDRE)
 public class InitialisationHabilitations {
 
     /** Avant la synchronisation des boites : le profil cree ici doit recevoir la sienne. */
@@ -86,6 +85,8 @@ public class InitialisationHabilitations {
         this.profilRepository = profilRepository;
     }
 
+    // Spring lit l'ordre d'un ecouteur sur sa methode : pose sur la classe, il serait ignore.
+    @Order(ORDRE)
     @EventListener(ApplicationReadyEvent.class)
     @Transactional
     public void initialiser() {

@@ -6,6 +6,7 @@ import { catchError } from 'rxjs/operators';
 
 import { serverApiUrl } from 'app/config';
 import { AccountService } from 'app/core/auth';
+import { Action } from 'app/shared/jhipster/actions.constants';
 import { Authority } from 'app/shared/jhipster/constants';
 import { StatutDemande } from 'app/fonctionnalites/enumerations/statut-demande.model';
 
@@ -54,15 +55,19 @@ export class ChargeTravailService {
     const dansTroisJours = new Date(maintenant.getTime() + 3 * 24 * 60 * 60 * 1000);
 
     forkJoin({
-      demandes: this.compter('demande-prise-en-charges', statutsAttendus.length ? { 'statut.in': statutsAttendus } : {}),
-      taches: this.compter('taches', { 'statut.in': ['A_FAIRE', 'EN_COURS', 'EN_ATTENTE'] }),
+      demandes: this.compter(
+        'demande-prise-en-charges',
+        Action.DEMANDE_CONSULTER,
+        statutsAttendus.length ? { 'statut.in': statutsAttendus } : {},
+      ),
+      taches: this.compter('taches', Action.TACHE_CONSULTER, { 'statut.in': ['A_FAIRE', 'EN_COURS', 'EN_ATTENTE'] }),
       // Le meme perimetre que la boite de reception : mes notifications, pas celles de tous.
-      notifications: this.compter('notifications', { mesNotifications: 'true', 'lu.equals': 'false' }),
-      demandesEcheanceDepassee: this.compter('demande-prise-en-charges', {
+      notifications: this.compter('notifications', Action.NOTIFICATION_CONSULTER, { mesNotifications: 'true', 'lu.equals': 'false' }),
+      demandesEcheanceDepassee: this.compter('demande-prise-en-charges', Action.DEMANDE_CONSULTER, {
         'dateEcheance.lessThan': maintenant.toISOString(),
         'statut.in': STATUTS_OUVERTS,
       }),
-      demandesEcheanceProche: this.compter('demande-prise-en-charges', {
+      demandesEcheanceProche: this.compter('demande-prise-en-charges', Action.DEMANDE_CONSULTER, {
         'dateEcheance.greaterThanOrEqual': maintenant.toISOString(),
         'dateEcheance.lessThanOrEqual': dansTroisJours.toISOString(),
         'statut.in': STATUTS_OUVERTS,
@@ -98,8 +103,16 @@ export class ChargeTravailService {
     return statuts;
   }
 
-  /** Un compteur indisponible ne casse pas la navigation : il reste simplement vide. */
-  private compter(ressource: string, params: Record<string, string | string[]>) {
+  /**
+   * Un compteur indisponible ne casse pas la navigation : il reste simplement vide.
+   *
+   * Sans le droit de consulter la ressource, rien n'est demandé : le serveur refuserait, et l'agent
+   * lirait « Opération impossible » à chaque écran ouvert sans avoir rien tenté.
+   */
+  private compter(ressource: string, droit: Action, params: Record<string, string | string[]>) {
+    if (!this.accountService.hasAnyAuthority([droit, Authority.ADMIN])) {
+      return of(undefined as number | undefined);
+    }
     return this.http
       .get<number>(`${serverApiUrl}api/${ressource}/count`, { params })
       .pipe(catchError(() => of(undefined as number | undefined)));

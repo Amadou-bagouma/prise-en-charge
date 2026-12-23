@@ -55,7 +55,6 @@ import org.springframework.transaction.support.TransactionTemplate;
  * l'attribution, et chaque point d'entree pourra s'y raccorder une fois les profils distribues.
  */
 @Component
-@Order(InitData.ORDRE)
 public class InitData {
 
     /**
@@ -493,6 +492,8 @@ public class InitData {
         this.transactionTemplate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
+    // Spring lit l'ordre d'un ecouteur sur sa methode : pose sur la classe, il serait ignore.
+    @Order(ORDRE)
     @EventListener(ApplicationReadyEvent.class)
     public void initialiser() {
         try {

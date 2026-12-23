@@ -11,8 +11,10 @@ import { ChargeTravailService } from './charge-travail.service';
 describe('ChargeTravailService', () => {
   let service: ChargeTravailService;
   let httpMock: HttpTestingController;
+  let droits: string[];
 
   beforeEach(() => {
+    droits = ['ROLE_DEMANDE_CONSULTER', 'ROLE_TACHE_CONSULTER', 'ROLE_NOTIFICATION_CONSULTER'];
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -21,7 +23,7 @@ describe('ChargeTravailService', () => {
           provide: AccountService,
           useValue: {
             account: signal({ login: 'gestionnaire' }),
-            hasAnyAuthority: () => false,
+            hasAnyAuthority: (demandes: string[] | string) => [demandes].flat().some(droit => droits.includes(droit)),
           },
         },
       ],
@@ -63,6 +65,29 @@ describe('ChargeTravailService', () => {
     expect(service.notifications()).toBe(3);
     expect(service.demandesEcheanceDepassee()).toBe(4);
     expect(service.demandesEcheanceProche()).toBe(5);
+  });
+
+  it('ne demande pas un compteur que le compte n’a pas le droit de lire', () => {
+    droits = ['ROLE_NOTIFICATION_CONSULTER'];
+
+    service.rafraichir();
+
+    const requetes = httpMock.match(requete => requete.url.endsWith('/count'));
+    expect(requetes).toHaveLength(1);
+    expect(requetes[0].request.url).toContain('api/notifications/count');
+    requetes[0].flush(4);
+
+    expect(service.notifications()).toBe(4);
+    expect(service.demandes()).toBeUndefined();
+    expect(service.taches()).toBeUndefined();
+  });
+
+  it('demande tous les compteurs pour un administrateur', () => {
+    droits = ['ROLE_ADMIN'];
+
+    service.rafraichir();
+
+    expect(httpMock.match(requete => requete.url.endsWith('/count'))).toHaveLength(5);
   });
 
   it('laisse vide un compteur indisponible, sans perdre les autres', () => {
