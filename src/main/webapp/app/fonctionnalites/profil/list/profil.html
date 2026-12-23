@@ -32,7 +32,7 @@
       <button
         type="button"
         id="jh-create-entity"
-        *jhiHasAnyAuthority="['ROLE_PROFIL_CREER', 'ROLE_ADMIN']"
+        *jhiHasAnyAuthority="'ROLE_ADMIN'"
         data-cy="entityCreateButton"
         class="pec-btn pec-btn--primaire pec-btn--sm"
         [routerLink]="['/profil/new']"
@@ -113,7 +113,7 @@
                     <a
                       ngbDropdownItem
                       [routerLink]="['/profil', profil.id, 'edit']"
-                      *jhiHasAnyAuthority="['ROLE_PROFIL_MODIFIER', 'ROLE_ADMIN']"
+                      *jhiHasAnyAuthority="'ROLE_ADMIN'"
                       data-cy="entityEditButton"
                     >
                       <fa-icon icon="pencil-alt" class="me-1" />
@@ -136,7 +136,7 @@
                         ngbDropdownItem
                         type="button"
                         (click)="delete(profil)"
-                        *jhiHasAnyAuthority="['ROLE_PROFIL_SUPPRIMER', 'ROLE_ADMIN']"
+                        *jhiHasAnyAuthority="'ROLE_ADMIN'"
                         data-cy="entityDeleteButton"
                       >
                         <fa-icon icon="times" class="me-1" />

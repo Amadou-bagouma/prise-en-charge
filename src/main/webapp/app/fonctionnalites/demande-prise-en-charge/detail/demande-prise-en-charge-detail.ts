@@ -16,7 +16,7 @@ import { FormatMediumDatetimePipe } from 'app/shared/date';
 import { VisionneuseDocument, blobDepuisBase64 } from 'app/shared/document/visionneuse-document';
 import { TranslateDirective } from 'app/shared/language';
 import { AccountService } from 'app/core/auth';
-import { voitBeneficiaires } from 'app/shared/auth';
+import { LienPermisPipe, peutLire } from 'app/shared/auth';
 import { DataUtils } from 'app/core/util/data-util.service';
 import { Action } from 'app/shared/jhipster/actions.constants';
 import { Authority } from 'app/shared/jhipster/constants';
@@ -68,6 +68,7 @@ const ATTENTES: Partial<Record<string, string>> = {
   selector: 'jhi-demande-prise-en-charge-detail',
   templateUrl: './demande-prise-en-charge-detail.html',
   imports: [
+    LienPermisPipe,
     Squelette,
     NgClass,
     FontAwesomeModule,
@@ -96,8 +97,6 @@ export class DemandePriseEnChargeDetail {
   protected readonly demandePriseEnChargeService = inject(DemandePriseEnChargeService);
   protected readonly accountService = inject(AccountService);
 
-  /** Sans accès au module Bénéficiaires, l'assuré se lit sans mener à sa fiche. */
-  readonly voitBeneficiaires = computed(() => voitBeneficiaires(this.accountService));
   protected readonly modalService = inject(NgbModal);
   private readonly translateService = inject(TranslateService);
   protected readonly router = inject(Router);
@@ -117,7 +116,7 @@ export class DemandePriseEnChargeDetail {
     return (
       demande?.statut === 'EN_SAISIE' &&
       !!account &&
-      demande.gestionnaireCreateur?.login === account.login &&
+      (this.estAuteur() || this.accountService.hasAnyAuthority(Authority.ADMIN)) &&
       this.a(Action.DEMANDE_SOUMETTRE)
     );
   });
@@ -134,12 +133,23 @@ export class DemandePriseEnChargeDetail {
     );
   });
 
+  /** Le serveur refuse de laisser quelqu'un juger le dossier qu'il a saisi. */
+  private readonly estAuteur = computed(() => {
+    const login = this.accountService.account()?.login;
+    return !!login && this.current()?.gestionnaireCreateur?.login === login;
+  });
+
   readonly canValiderDrh = computed(
-    () => this.current()?.statut === 'EN_ATTENTE_VALIDATION_DRH' && this.accountService.hasAnyAuthority(Authority.VALIDATEUR_DRH),
+    () =>
+      !this.estAuteur() &&
+      this.current()?.statut === 'EN_ATTENTE_VALIDATION_DRH' &&
+      this.accountService.hasAnyAuthority(Authority.VALIDATEUR_DRH),
   );
   readonly canValiderInfirmerie = computed(
     () =>
-      this.current()?.statut === 'EN_ATTENTE_VALIDATION_INFIRMERIE' && this.accountService.hasAnyAuthority(Authority.VALIDATEUR_INFIRMERIE),
+      !this.estAuteur() &&
+      this.current()?.statut === 'EN_ATTENTE_VALIDATION_INFIRMERIE' &&
+      this.accountService.hasAnyAuthority(Authority.VALIDATEUR_INFIRMERIE),
   );
   readonly canValiderOuRejeter = computed(() => this.canValiderDrh() || this.canValiderInfirmerie());
   // Chaque bouton suit le droit que le serveur exige pour ce geste : offrir une action qui sera
@@ -211,7 +221,11 @@ export class DemandePriseEnChargeDetail {
    */
   readonly canSupprimer = computed(() => {
     const statut = this.current()?.statut;
-    return this.accountService.hasAnyAuthority(Authority.ADMIN) && (statut === 'EN_SAISIE' || statut === 'NOUVELLE');
+    return (
+      this.a(Action.DEMANDE_SUPPRIMER) &&
+      (this.estAuteur() || this.accountService.hasAnyAuthority(Authority.ADMIN)) &&
+      (statut === 'EN_SAISIE' || statut === 'NOUVELLE')
+    );
   });
   readonly isDownloading = signal(false);
 
@@ -346,7 +360,7 @@ export class DemandePriseEnChargeDetail {
 
   /** L'absence de pièces n'empêche pas d'instruire : un échec reste silencieux. */
   private chargerPieces(demandeId?: number, options?: { discret: boolean }): void {
-    if (!demandeId) {
+    if (!demandeId || !peutLire(this.accountService, 'piece-justificative')) {
       this.pieces.set([]);
       return;
     }
@@ -397,7 +411,7 @@ export class DemandePriseEnChargeDetail {
 
   /** Le journal n'est pas indispensable à l'instruction : son absence reste silencieuse. */
   private chargerHistorique(demandeId?: number): void {
-    if (!demandeId) {
+    if (!demandeId || !peutLire(this.accountService, 'historique-action')) {
       this.historique.set([]);
       return;
     }

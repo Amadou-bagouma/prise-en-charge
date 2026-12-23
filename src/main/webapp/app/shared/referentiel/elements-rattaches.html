@@ -8,7 +8,7 @@
         <jhi-squelette [lignes]="2" [colonnes]="3" />
       } @else {
         @for (element of comptes.value() ?? []; track element.ressource) {
-          @if (element.route && element.nombre) {
+          @if (element.route && element.nombre && (element.route | lienPermis)) {
             <a class="pec-rattache" [routerLink]="element.route" [queryParams]="filtre(element.critere, element.id)">
               <span class="pec-rattache__ico"><fa-icon [icon]="element.icone" /></span>
               <span class="pec-rattache__nb">{{ element.nombre }}</span>

@@ -13,7 +13,7 @@ import { Observable, combineLatest, filter, map, tap } from 'rxjs';
 import { DEFAULT_SORT_DATA, ITEMS_PER_PAGE, ITEM_DELETED_EVENT, PAGE_HEADER, SORT, TOTAL_COUNT_RESPONSE_HEADER } from 'app/config';
 import { Alert, AlertError } from 'app/shared/alert';
 import { AccountService } from 'app/core/auth/account.service';
-import { HasAnyAuthorityDirective } from 'app/shared/auth';
+import { HasAnyAuthorityDirective, LienPermisPipe, peutImprimerRegion } from 'app/shared/auth';
 import { FormatMediumDatePipe } from 'app/shared/date';
 import { Filter, FilterOption, FilterOptions, IFilterOption, IFilterOptions } from 'app/shared/filter';
 import { TranslateDirective } from 'app/shared/language';
@@ -32,6 +32,7 @@ import { Squelette, garderPendantChargement } from 'app/shared/squelette';
   selector: 'jhi-carte-beneficiaire',
   templateUrl: './carte-beneficiaire.html',
   imports: [
+    LienPermisPipe,
     Squelette,
     ExportTableau,
     HasAnyAuthorityDirective,
@@ -56,13 +57,7 @@ import { Squelette, garderPendantChargement } from 'app/shared/squelette';
 export class CarteBeneficiaire {
   readonly peutExporter = computed(() => this.accountService.hasAnyAuthority([Action.CARTE_CONSULTER, Authority.ADMIN]));
   /** Un compte borné à son espace personnel imprime sa carte, pas celles de sa région. */
-  readonly peutImprimerRegion = computed(
-    () =>
-      this.accountService.hasAnyAuthority(Authority.ADMIN) ||
-      (this.accountService.hasAnyAuthority(Action.CARTE_IMPRIMER) &&
-        (!this.accountService.hasAnyAuthority(Action.ESPACE_AGENT) ||
-          this.accountService.hasAnyAuthority([Authority.VERIFICATEUR_RH, Authority.VALIDATEUR_DRH, Authority.VALIDATEUR_INFIRMERIE]))),
-  );
+  readonly peutImprimerRegion = computed(() => peutImprimerRegion(this.accountService));
   readonly carteBeneficiaires = signal<ICarteBeneficiaire[]>([]);
 
   sortState = sortStateSignal({});
@@ -103,7 +98,8 @@ export class CarteBeneficiaire {
   readonly peutViser = (): boolean => this.accountService.hasAnyAuthority([Action.CARTE_VALIDER_DRH_1, Action.CARTE_VALIDER_DRH_2]);
 
   readonly peutCreer = (): boolean =>
-    this.accountService.hasAnyAuthority(Action.CARTE_CREER) && this.accountService.hasAnyAuthority(Authority.VALIDATEUR_DRH);
+    this.accountService.hasAnyAuthority([Action.CARTE_CREER, Authority.ADMIN]) &&
+    this.accountService.hasAnyAuthority(Authority.VALIDATEUR_DRH);
 
   libelleValidation(carte: ICarteBeneficiaire): string {
     switch (carte.statutValidation) {

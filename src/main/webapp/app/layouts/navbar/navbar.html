@@ -183,7 +183,14 @@
         @if (voitBeneficiaires()) {
           <li
             class="sidebar-nav-item"
-            *jhiHasAnyAuthority="['ROLE_AGENT_CONSULTER', 'ROLE_CARTE_CONSULTER', 'ROLE_AYANT_DROIT_CONSULTER', 'ROLE_ADMIN']"
+            *jhiHasAnyAuthority="[
+              'ROLE_AGENT_CONSULTER',
+              'ROLE_CARTE_CONSULTER',
+              'ROLE_CARTE_VALIDER_DRH_1',
+              'ROLE_CARTE_VALIDER_DRH_2',
+              'ROLE_AYANT_DROIT_CONSULTER',
+              'ROLE_ADMIN',
+            ]"
           >
             <button
               type="button"
@@ -228,7 +235,7 @@
               </li>
               <li
                 class="sidebar-nav-item"
-                *jhiHasAnyAuthority="['ROLE_CARTE_CONSULTER', 'ROLE_ADMIN']"
+                *jhiHasAnyAuthority="['ROLE_CARTE_CONSULTER', 'ROLE_CARTE_VALIDER_DRH_1', 'ROLE_CARTE_VALIDER_DRH_2', 'ROLE_ADMIN']"
                 routerLinkActive="active"
                 [routerLinkActiveOptions]="{ exact: true }"
               >
@@ -494,7 +501,7 @@
         <ul id="adminSubmenu" class="sidebar-submenu" [ngbCollapse]="adminCollapsed()">
           <li
             class="sidebar-nav-item"
-            *jhiHasAnyAuthority="['ROLE_UTILISATEUR_CONSULTER', 'ROLE_ADMIN']"
+            *jhiHasAnyAuthority="'ROLE_ADMIN'"
             routerLinkActive="active"
             [routerLinkActiveOptions]="{ exact: true }"
           >
@@ -510,7 +517,7 @@
           </li>
           <li
             class="sidebar-nav-item"
-            *jhiHasAnyAuthority="['ROLE_PROFIL_CONSULTER', 'ROLE_ADMIN']"
+            *jhiHasAnyAuthority="'ROLE_ADMIN'"
             routerLinkActive="active"
             [routerLinkActiveOptions]="{ exact: true }"
           >
@@ -521,7 +528,7 @@
           </li>
           <li
             class="sidebar-nav-item"
-            *jhiHasAnyAuthority="['ROLE_HABILITATION_CONSULTER', 'ROLE_ADMIN']"
+            *jhiHasAnyAuthority="'ROLE_ADMIN'"
             routerLinkActive="active"
             [routerLinkActiveOptions]="{ exact: true }"
           >

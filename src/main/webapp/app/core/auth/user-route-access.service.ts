@@ -18,9 +18,12 @@ export const userRouteAccessService: CanActivateFn = (next: ActivatedRouteSnapsh
           return false;
         }
 
-        const { authorities } = next.data;
+        const { authorities, authoriteRequise } = next.data;
 
-        if (!authorities?.length || accountService.hasAnyAuthority(authorities)) {
+        if (
+          (!authorities?.length || accountService.hasAnyAuthority(authorities)) &&
+          (!authoriteRequise || accountService.hasAnyAuthority(authoriteRequise))
+        ) {
           return true;
         }
 

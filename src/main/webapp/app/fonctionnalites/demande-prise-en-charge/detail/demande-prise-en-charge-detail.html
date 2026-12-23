@@ -85,7 +85,9 @@
               <dt jhiTranslate="peccnssApp.demandePriseEnCharge.etablissementSante">Établissement de santé</dt>
               <dd>
                 @if (demande.etablissementSante) {
-                  <a [routerLink]="['/etablissement-sante', demande.etablissementSante.id, 'view']">{{ demande.etablissementSante.nom }}</a>
+                  <a [routerLink]="['/etablissement-sante', demande.etablissementSante.id, 'view'] | lienPermis">{{
+                    demande.etablissementSante.nom
+                  }}</a>
                 } @else {
                   <span class="pec-muted">À renseigner</span>
                 }
@@ -402,7 +404,7 @@
               <dt jhiTranslate="peccnssApp.demandePriseEnCharge.agent">Agent</dt>
               <dd>
                 @if (demande.agent) {
-                  <a [routerLink]="voitBeneficiaires() ? ['/agent', demande.agent.id, 'view'] : null">{{ nomAgent(demande) }}</a>
+                  <a [routerLink]="['/agent', demande.agent.id, 'view'] | lienPermis">{{ nomAgent(demande) }}</a>
                   @if (agentNomme(demande)) {
                     <div class="pec-num pec-muted">{{ demande.agent.matricule }}</div>
                   }
@@ -414,9 +416,7 @@
                 <dt jhiTranslate="peccnssApp.demandePriseEnCharge.ayantDroit">Ayant droit</dt>
                 <dd>
                   @if (demande.ayantDroit) {
-                    <a [routerLink]="voitBeneficiaires() ? ['/ayant-droit', demande.ayantDroit.id, 'view'] : null">{{
-                      nomBeneficiaire(demande)
-                    }}</a>
+                    <a [routerLink]="['/ayant-droit', demande.ayantDroit.id, 'view'] | lienPermis">{{ nomBeneficiaire(demande) }}</a>
                   } @else {
                     <span class="pec-muted">À renseigner</span>
                   }

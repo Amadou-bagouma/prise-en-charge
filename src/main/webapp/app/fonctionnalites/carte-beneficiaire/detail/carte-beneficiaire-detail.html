@@ -55,9 +55,9 @@
           <dt>Personne</dt>
           <dd>
             @if (carte.ayantDroit) {
-              <a [routerLink]="['/ayant-droit', carte.ayantDroit.id, 'view']">{{ carte.ayantDroit.nom }}</a>
+              <a [routerLink]="['/ayant-droit', carte.ayantDroit.id, 'view'] | lienPermis">{{ carte.ayantDroit.nom }}</a>
             } @else if (carte.agent) {
-              <a class="pec-defs--mono" [routerLink]="['/agent', carte.agent.id, 'view']">{{ carte.agent.matricule }}</a>
+              <a class="pec-defs--mono" [routerLink]="['/agent', carte.agent.id, 'view'] | lienPermis">{{ carte.agent.matricule }}</a>
             } @else {
               <span class="pec-muted">—</span>
             }

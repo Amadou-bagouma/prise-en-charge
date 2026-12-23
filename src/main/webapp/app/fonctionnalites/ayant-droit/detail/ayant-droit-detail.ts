@@ -8,7 +8,7 @@ import dayjs from 'dayjs/esm';
 
 import { DataUtils } from 'app/core/util/data-util.service';
 import { Alert, AlertError } from 'app/shared/alert';
-import { HasAnyAuthorityDirective } from 'app/shared/auth';
+import { HasAnyAuthorityDirective, LienPermisPipe, peutLire, peutOuvrir } from 'app/shared/auth';
 import { ConfirmService } from 'app/shared/confirm';
 import { FormatMediumDatePipe, FormatMediumDatetimePipe } from 'app/shared/date';
 import { STATUTS_AYANT_DROIT, libelleStatut, tonStatut } from 'app/shared/statut/statuts';
@@ -31,6 +31,7 @@ import { AyantDroitService } from '../service/ayant-droit.service';
   selector: 'jhi-ayant-droit-detail',
   templateUrl: './ayant-droit-detail.html',
   imports: [
+    LienPermisPipe,
     HasAnyAuthorityDirective,
     NgClass,
     FontAwesomeModule,
@@ -130,7 +131,7 @@ export class AyantDroitDetail {
       this.statutValidation() === 'VALIDE' &&
       this.statutAffiche() === 'ACTIF' &&
       (!enfant || age === null || age < this.ageLimite()) &&
-      this.accountService.hasAnyAuthority(Action.CARTE_CREER) &&
+      this.accountService.hasAnyAuthority([Action.CARTE_CREER, Authority.ADMIN]) &&
       this.accountService.hasAnyAuthority(Authority.VALIDATEUR_DRH)
     );
   });
@@ -235,7 +236,7 @@ export class AyantDroitDetail {
    */
   private chargerCarte(): void {
     const id = this.ayantDroitAffiche()?.id;
-    if (!id || !this.accountService.hasAnyAuthority([Action.CARTE_CONSULTER, Authority.ADMIN])) {
+    if (!id || !peutLire(this.accountService, 'carte-beneficiaire')) {
       this.carteValide.set(null);
       return;
     }
@@ -350,5 +351,15 @@ export class AyantDroitDetail {
 
   openFile(base64String: string, contentType: string | null | undefined): void {
     this.dataUtils.openFile(base64String, contentType);
+  }
+
+  /** La carte à imprimer si elle est validée et que le compte peut l'imprimer, sinon sa fiche. */
+  protected lienCarte(carte: ICarteBeneficiaire): (string | number)[] | null {
+    const fiche = ['/carte-beneficiaire', carte.id, 'view'];
+    const imprime = ['/carte-beneficiaire', carte.id, 'print'];
+    if (carte.statutValidation === 'VALIDEE' && peutOuvrir(this.accountService, imprime)) {
+      return imprime;
+    }
+    return peutOuvrir(this.accountService, fiche) ? fiche : null;
   }
 }

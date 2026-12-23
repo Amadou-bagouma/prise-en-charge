@@ -63,7 +63,7 @@
               </td>
               <td>
                 @if (pieceJustificative.demande) {
-                  <a class="pec-num" [routerLink]="['/demande-prise-en-charge', pieceJustificative.demande.id, 'view']">{{
+                  <a class="pec-num" [routerLink]="['/demande-prise-en-charge', pieceJustificative.demande.id, 'view'] | lienPermis">{{
                     pieceJustificative.demande.reference
                   }}</a>
                 } @else {

@@ -100,7 +100,9 @@
               </td>
               <td>
                 @if (tache.demande) {
-                  <a class="pec-num" [routerLink]="['/demande-prise-en-charge', tache.demande.id, 'view']">{{ tache.demande.reference }}</a>
+                  <a class="pec-num" [routerLink]="['/demande-prise-en-charge', tache.demande.id, 'view'] | lienPermis">{{
+                    tache.demande.reference
+                  }}</a>
                 } @else {
                   <span class="pec-muted">—</span>
                 }

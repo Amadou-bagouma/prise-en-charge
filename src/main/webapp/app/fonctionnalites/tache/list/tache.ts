@@ -9,6 +9,7 @@ import { NgbModal } from '@ng-bootstrap/ng-bootstrap/modal';
 import { NgbPagination } from '@ng-bootstrap/ng-bootstrap/pagination';
 import { Observable, combineLatest, filter, map, tap } from 'rxjs';
 
+import { LienPermisPipe } from 'app/shared/auth';
 import { DEFAULT_SORT_DATA, ITEMS_PER_PAGE, ITEM_DELETED_EVENT, PAGE_HEADER, SORT, TOTAL_COUNT_RESPONSE_HEADER } from 'app/config';
 import { Alert, AlertError } from 'app/shared/alert';
 import { AccountService } from 'app/core/auth';
@@ -29,6 +30,7 @@ import { Squelette, garderPendantChargement } from 'app/shared/squelette';
   selector: 'jhi-tache',
   templateUrl: './tache.html',
   imports: [
+    LienPermisPipe,
     Squelette,
     ExportTableau,
     RouterLink,

@@ -176,7 +176,13 @@
                 <span class="pec-panneau__n">{{ ayantsDroit().length }}</span>
               }
             </span>
-            <button type="button" (click)="ajouterAyantDroit()" class="pec-btn pec-btn--primaire pec-btn--sm" data-cy="ajouterAyantDroit">
+            <button
+              type="button"
+              (click)="ajouterAyantDroit()"
+              *jhiHasAnyAuthority="['ROLE_AYANT_DROIT_CREER', 'ROLE_ADMIN']"
+              class="pec-btn pec-btn--primaire pec-btn--sm"
+              data-cy="ajouterAyantDroit"
+            >
               <fa-icon class="pec-btn__ico" icon="plus" />
               <span jhiTranslate="peccnssApp.agent.ayantsDroit.ajouter">Ajouter un ayant droit</span>
             </button>
@@ -206,7 +212,9 @@
                           <span class="pec-num">{{ ayantDroit.codeAyantDroit }}</span>
                         </td>
                         <td>
-                          <a [routerLink]="['/ayant-droit', ayantDroit.id, 'view']">{{ ayantDroit.prenom }} {{ ayantDroit.nom }}</a>
+                          <a [routerLink]="['/ayant-droit', ayantDroit.id, 'view'] | lienPermis"
+                            >{{ ayantDroit.prenom }} {{ ayantDroit.nom }}</a
+                          >
                         </td>
                         <td>
                           <span class="pec-badge pec-badge--info">
@@ -257,7 +265,7 @@
                               <span jhiTranslate="entity.action.actions">Actions</span>
                             </button>
                             <div ngbDropdownMenu>
-                              <a ngbDropdownItem [routerLink]="['/ayant-droit', ayantDroit.id, 'view']">
+                              <a ngbDropdownItem [routerLink]="['/ayant-droit', ayantDroit.id, 'view'] | lienPermis">
                                 <fa-icon icon="eye" class="me-1" />
                                 <span jhiTranslate="entity.action.view">Voir</span>
                               </a>
@@ -333,11 +341,7 @@
             déjà une offrait un bouton refusé — le refus est juste, mais il arrive après le geste.
           -->
           @if (carteValide(); as carte) {
-            <a
-              [routerLink]="['/carte-beneficiaire', carte.id, carte.statutValidation === 'VALIDEE' ? 'print' : 'view']"
-              class="pec-btn pec-btn--secondaire"
-              data-cy="voirCarte"
-            >
+            <a [routerLink]="lienCarte(carte)" class="pec-btn pec-btn--secondaire" data-cy="voirCarte">
               <fa-icon class="pec-btn__ico" icon="id-card" />
               <span
                 >{{ carte.statutValidation === 'VALIDEE' ? 'Voir la carte' : 'Suivre la validation de la carte' }}
@@ -404,7 +408,7 @@
               <dt jhiTranslate="peccnssApp.agent.direction">Direction</dt>
               <dd>
                 @if (agentRef.direction && voitReferentiel()) {
-                  <a [routerLink]="['/direction', agentRef.direction.id, 'view']">{{ agentRef.direction.nom }}</a>
+                  <a [routerLink]="['/direction', agentRef.direction.id, 'view'] | lienPermis">{{ agentRef.direction.nom }}</a>
                 } @else if (agentRef.direction) {
                   {{ agentRef.direction.nom }}
                 } @else {
@@ -414,7 +418,7 @@
               <dt jhiTranslate="peccnssApp.agent.gestion">Gestion</dt>
               <dd>
                 @if (agentRef.gestion && voitReferentiel()) {
-                  <a [routerLink]="['/gestion', agentRef.gestion.id, 'view']">{{ agentRef.gestion.nom }}</a>
+                  <a [routerLink]="['/gestion', agentRef.gestion.id, 'view'] | lienPermis">{{ agentRef.gestion.nom }}</a>
                 } @else if (agentRef.gestion) {
                   {{ agentRef.gestion.nom }}
                 } @else {

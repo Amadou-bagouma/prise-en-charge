@@ -132,7 +132,7 @@ export default class Home {
   });
 
   constructor() {
-    if (this.account()) {
+    if (this.peutVoirDemandes()) {
       this.pilotageDemandes.charger(this.periodePilotage());
     }
   }

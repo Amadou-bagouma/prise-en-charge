@@ -106,18 +106,18 @@
         </a>
       }
 
-      <button
-        type="button"
-        id="jh-create-entity"
-        *jhiHasAnyAuthority="['ROLE_VALIDATEUR_DRH']"
-        [hidden]="!peutCreer()"
-        data-cy="entityCreateButton"
-        class="pec-btn pec-btn--primaire pec-btn--sm"
-        [routerLink]="['/carte-beneficiaire/new']"
-      >
-        <fa-icon class="pec-btn__ico" icon="plus" />
-        <span>Établir une carte</span>
-      </button>
+      @if (peutCreer()) {
+        <button
+          type="button"
+          id="jh-create-entity"
+          data-cy="entityCreateButton"
+          class="pec-btn pec-btn--primaire pec-btn--sm"
+          [routerLink]="['/carte-beneficiaire/new']"
+        >
+          <fa-icon class="pec-btn__ico" icon="plus" />
+          <span>Établir une carte</span>
+        </button>
+      }
     </div>
   </div>
 
@@ -156,10 +156,12 @@
                 <!-- Le titulaire est ce qu'on cherche dans cette liste : une carte se retrouve
                      par la personne, pas par son numéro, qu'on n'a justement pas sous la main. -->
                 @if (carteBeneficiaire.ayantDroit) {
-                  <a [routerLink]="['/ayant-droit', carteBeneficiaire.ayantDroit.id, 'view']">{{ carteBeneficiaire.ayantDroit.nom }}</a>
+                  <a [routerLink]="['/ayant-droit', carteBeneficiaire.ayantDroit.id, 'view'] | lienPermis">{{
+                    carteBeneficiaire.ayantDroit.nom
+                  }}</a>
                   <span class="pec-muted"> · ayant droit</span>
                 } @else if (carteBeneficiaire.agent) {
-                  <a class="pec-num" [routerLink]="['/agent', carteBeneficiaire.agent.id, 'view']">{{
+                  <a class="pec-num" [routerLink]="['/agent', carteBeneficiaire.agent.id, 'view'] | lienPermis">{{
                     carteBeneficiaire.agent.matricule
                   }}</a>
                   <span class="pec-muted"> · agent</span>
@@ -191,7 +193,10 @@
                       <fa-icon icon="eye" class="me-1" />
                       <span jhiTranslate="entity.action.view">Voir</span>
                     </a>
-                    @if (carteBeneficiaire.statutValidation === 'VALIDEE') {
+                    @if (
+                      carteBeneficiaire.statutValidation === 'VALIDEE' &&
+                      (['/carte-beneficiaire', carteBeneficiaire.id, 'print'] | lienPermis)
+                    ) {
                       <a ngbDropdownItem [routerLink]="['/carte-beneficiaire', carteBeneficiaire.id, 'print']" data-cy="entityPrintButton">
                         <fa-icon icon="print" class="me-1" />
                         <span>Imprimer</span>

@@ -21,58 +21,60 @@
   </div>
 }
 
-<div ngbDropdown class="topbar-dropdown" display="static" placement="bottom-end" data-cy="clocheNotifications">
-  <button
-    type="button"
-    class="topbar-link cloche"
-    ngbDropdownToggle
-    id="clocheNotifications"
-    [attr.aria-label]="nonLus() ? nonLus() + ' avis non lus' : 'Aucun avis non lu'"
-  >
-    <fa-icon icon="bell" [fixedWidth]="true" />
-    <!--
+@if (peutVoirAvis()) {
+  <div ngbDropdown class="topbar-dropdown" display="static" placement="bottom-end" data-cy="clocheNotifications">
+    <button
+      type="button"
+      class="topbar-link cloche"
+      ngbDropdownToggle
+      id="clocheNotifications"
+      [attr.aria-label]="nonLus() ? nonLus() + ' avis non lus' : 'Aucun avis non lu'"
+    >
+      <fa-icon icon="bell" [fixedWidth]="true" />
+      <!--
       Le nombre est écrit, pas seulement signalé par une pastille : « trois avis » se traite,
       « il y a quelque chose » se remet à plus tard.
     -->
-    @if (nonLus()) {
-      <span class="cloche__n" data-cy="clocheCompteur">{{ nonLus() > 9 ? '9+' : nonLus() }}</span>
-    }
-  </button>
-
-  <div class="dropdown-menu dropdown-menu-end cloche__menu" ngbDropdownMenu aria-labelledby="clocheNotifications">
-    <div class="cloche__tete">
-      <span class="cloche__titre">Avis</span>
       @if (nonLus()) {
-        <button type="button" class="cloche__tout" (click)="toutMarquerLu()" data-cy="toutMarquerLu">Tout marquer comme lu</button>
+        <span class="cloche__n" data-cy="clocheCompteur">{{ nonLus() > 9 ? '9+' : nonLus() }}</span>
       }
-    </div>
+    </button>
 
-    @for (unAvis of avis(); track unAvis.id) {
-      <button type="button" class="cloche__item" (click)="ouvrir(unAvis)" data-cy="avisNonLu">
-        <span class="cloche__objet">{{ unAvis.titre || 'Avis' }}</span>
-        <span class="cloche__texte">{{ unAvis.message }}</span>
-        <span class="cloche__date">
-          {{ unAvis.dateCreation | formatMediumDatetime }}
-          @if (unAvis.demande?.reference) {
-            · dossier {{ unAvis.demande!.reference }}
-          }
-        </span>
-      </button>
-    } @empty {
-      <!-- Dire qu'il n'y a rien vaut mieux qu'un menu vide, qui se lit comme une panne. -->
-      <p class="cloche__vide" data-cy="aucunAvis">
-        @if (enCours()) {
-          <jhi-squelette [lignes]="3" />
-        } @else {
-          Aucun avis en attente.
+    <div class="dropdown-menu dropdown-menu-end cloche__menu" ngbDropdownMenu aria-labelledby="clocheNotifications">
+      <div class="cloche__tete">
+        <span class="cloche__titre">Avis</span>
+        @if (nonLus() && peutMarquerLue()) {
+          <button type="button" class="cloche__tout" (click)="toutMarquerLu()" data-cy="toutMarquerLu">Tout marquer comme lu</button>
         }
-      </p>
-    }
+      </div>
 
-    @if (reste()) {
-      <p class="cloche__reste">et {{ reste() }} autre{{ reste() > 1 ? 's' : '' }}</p>
-    }
+      @for (unAvis of avis(); track unAvis.id) {
+        <button type="button" class="cloche__item" (click)="ouvrir(unAvis)" data-cy="avisNonLu">
+          <span class="cloche__objet">{{ unAvis.titre || 'Avis' }}</span>
+          <span class="cloche__texte">{{ unAvis.message }}</span>
+          <span class="cloche__date">
+            {{ unAvis.dateCreation | formatMediumDatetime }}
+            @if (unAvis.demande?.reference) {
+              · dossier {{ unAvis.demande!.reference }}
+            }
+          </span>
+        </button>
+      } @empty {
+        <!-- Dire qu'il n'y a rien vaut mieux qu'un menu vide, qui se lit comme une panne. -->
+        <p class="cloche__vide" data-cy="aucunAvis">
+          @if (enCours()) {
+            <jhi-squelette [lignes]="3" />
+          } @else {
+            Aucun avis en attente.
+          }
+        </p>
+      }
 
-    <a class="cloche__pied" routerLink="/notification" data-cy="tousLesAvis">Voir tous les avis</a>
+      @if (reste()) {
+        <p class="cloche__reste">et {{ reste() }} autre{{ reste() > 1 ? 's' : '' }}</p>
+      }
+
+      <a class="cloche__pied" routerLink="/notification" data-cy="tousLesAvis">Voir tous les avis</a>
+    </div>
   </div>
-</div>
+}

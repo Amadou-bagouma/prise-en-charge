@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 
 import { Alert, AlertError } from 'app/shared/alert';
-import { HasAnyAuthorityDirective } from 'app/shared/auth';
+import { HasAnyAuthorityDirective, LienPermisPipe } from 'app/shared/auth';
 import { FormatMediumDatetimePipe } from 'app/shared/date';
 import { TranslateDirective } from 'app/shared/language';
 import { INotification } from '../notification.model';
@@ -14,6 +14,7 @@ import { INotification } from '../notification.model';
   selector: 'jhi-notification-detail',
   templateUrl: './notification-detail.html',
   imports: [
+    LienPermisPipe,
     HasAnyAuthorityDirective,
     NgClass,
     FontAwesomeModule,

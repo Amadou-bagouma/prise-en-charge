@@ -83,7 +83,7 @@
               </td>
               <td>
                 @if (historiqueAction.demande) {
-                  <a class="pec-num" [routerLink]="['/demande-prise-en-charge', historiqueAction.demande.id, 'view']">{{
+                  <a class="pec-num" [routerLink]="['/demande-prise-en-charge', historiqueAction.demande.id, 'view'] | lienPermis">{{
                     historiqueAction.demande.reference
                   }}</a>
                 } @else {

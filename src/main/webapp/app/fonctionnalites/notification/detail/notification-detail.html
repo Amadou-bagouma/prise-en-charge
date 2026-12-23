@@ -34,7 +34,7 @@
           <dt>Dossier</dt>
           <dd>
             @if (notificationRef.demande) {
-              <a class="pec-num" [routerLink]="['/demande-prise-en-charge', notificationRef.demande.id, 'view']">{{
+              <a class="pec-num" [routerLink]="['/demande-prise-en-charge', notificationRef.demande.id, 'view'] | lienPermis">{{
                 notificationRef.demande.reference
               }}</a>
             } @else {

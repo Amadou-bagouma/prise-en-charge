@@ -64,19 +64,26 @@
                       } @else {
                         <span class="pec-muted">Aucune image déposée</span>
                       }
-                      <input
-                        type="file"
-                        class="pec-champ__ctrl"
-                        [attr.accept]="accept"
-                        [id]="'image_' + parametre.id"
-                        [attr.data-cy]="'image-' + parametre.code"
-                        (change)="choisirImage(parametre, $event)"
-                      />
-                      <span class="pec-champ__aide">PNG à fond transparent de préférence : il se pose proprement sur la carte.</span>
+                      @if (peutModifier()) {
+                        <input
+                          type="file"
+                          class="pec-champ__ctrl"
+                          [attr.accept]="accept"
+                          [id]="'image_' + parametre.id"
+                          [attr.data-cy]="'image-' + parametre.code"
+                          (change)="choisirImage(parametre, $event)"
+                        />
+                        <span class="pec-champ__aide">PNG à fond transparent de préférence : il se pose proprement sur la carte.</span>
+                      }
                     </div>
                   }
                   @case ('BOOLEEN') {
-                    <select class="pec-champ__ctrl" [(ngModel)]="parametre.valeur" [attr.data-cy]="'valeur-' + parametre.code">
+                    <select
+                      class="pec-champ__ctrl"
+                      [(ngModel)]="parametre.valeur"
+                      [disabled]="!peutModifier()"
+                      [attr.data-cy]="'valeur-' + parametre.code"
+                    >
                       <option value="true">Oui</option>
                       <option value="false">Non</option>
                     </select>
@@ -87,17 +94,24 @@
                       min="1"
                       class="pec-champ__ctrl pec-param__nombre"
                       [(ngModel)]="parametre.valeur"
+                      [disabled]="!peutModifier()"
                       [attr.data-cy]="'valeur-' + parametre.code"
                     />
                   }
                   @default {
-                    <input type="text" class="pec-champ__ctrl" [(ngModel)]="parametre.valeur" [attr.data-cy]="'valeur-' + parametre.code" />
+                    <input
+                      type="text"
+                      class="pec-champ__ctrl"
+                      [(ngModel)]="parametre.valeur"
+                      [disabled]="!peutModifier()"
+                      [attr.data-cy]="'valeur-' + parametre.code"
+                    />
                   }
                 }
               </td>
 
               <td class="pec-tbl__droite">
-                @if (parametre.type !== 'IMAGE') {
+                @if (parametre.type !== 'IMAGE' && peutModifier()) {
                   <button
                     type="button"
                     class="pec-btn pec-btn--secondaire pec-btn--sm"

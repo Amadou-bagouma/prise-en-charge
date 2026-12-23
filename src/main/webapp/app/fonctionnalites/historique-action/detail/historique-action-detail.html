@@ -31,7 +31,7 @@
           <dt>Dossier</dt>
           <dd>
             @if (historiqueActionRef.demande) {
-              <a class="pec-num" [routerLink]="['/demande-prise-en-charge', historiqueActionRef.demande.id, 'view']">{{
+              <a class="pec-num" [routerLink]="['/demande-prise-en-charge', historiqueActionRef.demande.id, 'view'] | lienPermis">{{
                 historiqueActionRef.demande.reference
               }}</a>
             } @else {

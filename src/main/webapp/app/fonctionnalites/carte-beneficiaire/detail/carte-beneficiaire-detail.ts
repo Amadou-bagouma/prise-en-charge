@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 
+import { LienPermisPipe } from 'app/shared/auth';
 import { Alert, AlertError } from 'app/shared/alert';
 import { AccountService } from 'app/core/auth/account.service';
 import { ConfirmService } from 'app/shared/confirm';
@@ -18,7 +19,7 @@ import { etatValidite, libelleValidite, tonValidite } from '../validite';
 @Component({
   selector: 'jhi-carte-beneficiaire-detail',
   templateUrl: './carte-beneficiaire-detail.html',
-  imports: [NgClass, FontAwesomeModule, Alert, AlertError, TranslateDirective, RouterLink, FormatMediumDatePipe],
+  imports: [LienPermisPipe, NgClass, FontAwesomeModule, Alert, AlertError, TranslateDirective, RouterLink, FormatMediumDatePipe],
 })
 export class CarteBeneficiaireDetail {
   readonly carteBeneficiaire = input<ICarteBeneficiaire | null>(null);

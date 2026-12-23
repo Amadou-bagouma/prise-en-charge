@@ -17,7 +17,14 @@ import { Authority } from 'app/shared/jhipster/constants';
  */
 export function voitReferentiel(accountService: AccountService): boolean {
   if (
-    accountService.hasAnyAuthority([Authority.ADMIN, Action.REFERENTIEL_CREER, Action.REFERENTIEL_MODIFIER, Action.REFERENTIEL_SUPPRIMER])
+    accountService.hasAnyAuthority([
+      Authority.ADMIN,
+      Action.REFERENTIEL_CREER,
+      Action.REFERENTIEL_MODIFIER,
+      Action.REFERENTIEL_SUPPRIMER,
+      Action.ETABLISSEMENT_CREER,
+      Action.DIRECTION_CREER,
+    ])
   ) {
     return true;
   }

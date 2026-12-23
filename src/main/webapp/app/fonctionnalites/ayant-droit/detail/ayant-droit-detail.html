@@ -150,11 +150,7 @@
             déjà une offrait un bouton refusé — le refus est juste, mais il arrive après le geste.
           -->
           @if (carteValide(); as carte) {
-            <a
-              [routerLink]="['/carte-beneficiaire', carte.id, carte.statutValidation === 'VALIDEE' ? 'print' : 'view']"
-              class="pec-btn pec-btn--secondaire"
-              data-cy="voirCarte"
-            >
+            <a [routerLink]="lienCarte(carte)" class="pec-btn pec-btn--secondaire" data-cy="voirCarte">
               <fa-icon class="pec-btn__ico" icon="id-card" />
               <span
                 >{{ carte.statutValidation === 'VALIDEE' ? 'Voir la carte' : 'Suivre la validation de la carte' }}
@@ -227,11 +223,11 @@
               <dl class="pec-defs">
                 <dt jhiTranslate="peccnssApp.agent.matricule">Matricule</dt>
                 <dd>
-                  <a [routerLink]="['/agent', agentRef.id, 'view']" class="pec-num">{{ agentRef.matricule }}</a>
+                  <a [routerLink]="['/agent', agentRef.id, 'view'] | lienPermis" class="pec-num">{{ agentRef.matricule }}</a>
                 </dd>
               </dl>
               <a
-                [routerLink]="['/agent', agentRef.id, 'view']"
+                [routerLink]="['/agent', agentRef.id, 'view'] | lienPermis"
                 class="pec-btn pec-btn--discret pec-btn--sm"
                 style="margin-top: var(--space-3)"
               >

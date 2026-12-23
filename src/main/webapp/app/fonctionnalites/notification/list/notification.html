@@ -53,6 +53,7 @@
         type="button"
         class="pec-btn pec-btn--secondaire pec-btn--sm"
         (click)="marquerToutLu()"
+        *jhiHasAnyAuthority="['ROLE_NOTIFICATION_MARQUER_LUE', 'ROLE_ADMIN']"
         [disabled]="isSoldant() || !effectifs().nonLues"
         data-cy="marquerToutLu"
       >
@@ -97,7 +98,7 @@
           }
 
           <div class="pec-boite__actions">
-            @if (lienCible(notification); as cible) {
+            @if (lienCible(notification) | lienPermis; as cible) {
               <a [routerLink]="cible" class="pec-btn pec-btn--discret pec-btn--sm" data-cy="ouvrirCible">
                 <fa-icon class="pec-btn__ico" icon="eye" />
                 <span>
@@ -111,7 +112,13 @@
             }
 
             @if (!notification.lu) {
-              <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" (click)="marquerLue(notification)" data-cy="marquerLue">
+              <button
+                type="button"
+                class="pec-btn pec-btn--discret pec-btn--sm"
+                (click)="marquerLue(notification)"
+                *jhiHasAnyAuthority="['ROLE_NOTIFICATION_MARQUER_LUE', 'ROLE_ADMIN']"
+                data-cy="marquerLue"
+              >
                 <fa-icon class="pec-btn__ico" icon="check" />
                 <span>Marquer comme lue</span>
               </button>
@@ -123,6 +130,7 @@
               type="button"
               class="pec-btn pec-btn--discret pec-btn--sm pec-boite__fin"
               (click)="delete(notification)"
+              *jhiHasAnyAuthority="'ROLE_ADMIN'"
               data-cy="entityDeleteButton"
             >
               <fa-icon class="pec-btn__ico" icon="times" />

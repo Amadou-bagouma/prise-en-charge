@@ -130,19 +130,37 @@
                 <span>Prise en charge par {{ tache.utilisateur?.login }}</span>
               </span>
             } @else if (priseParMoi(tache)) {
-              <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" (click)="relacher(tache)" data-cy="relacher">
+              <button
+                type="button"
+                class="pec-btn pec-btn--discret pec-btn--sm"
+                (click)="relacher(tache)"
+                *jhiHasAnyAuthority="['ROLE_TACHE_RELACHER', 'ROLE_ADMIN']"
+                data-cy="relacher"
+              >
                 <fa-icon class="pec-btn__ico" icon="times" />
                 <span>Rendre à la file</span>
               </button>
             } @else {
-              <button type="button" class="pec-btn pec-btn--primaire pec-btn--sm" (click)="prendreEnCharge(tache)" data-cy="prendre">
+              <button
+                type="button"
+                class="pec-btn pec-btn--primaire pec-btn--sm"
+                (click)="prendreEnCharge(tache)"
+                *jhiHasAnyAuthority="['ROLE_TACHE_PRENDRE_EN_CHARGE', 'ROLE_ADMIN']"
+                data-cy="prendre"
+              >
                 <fa-icon class="pec-btn__ico" icon="check" />
                 <span>Prendre en charge</span>
               </button>
             }
 
             @if (!tache.lu) {
-              <button type="button" class="pec-btn pec-btn--discret pec-btn--sm" (click)="marquerLue(tache)" data-cy="marquerLue">
+              <button
+                type="button"
+                class="pec-btn pec-btn--discret pec-btn--sm"
+                (click)="marquerLue(tache)"
+                *jhiHasAnyAuthority="['ROLE_TACHE_CONSULTER', 'ROLE_ADMIN']"
+                data-cy="marquerLue"
+              >
                 <fa-icon class="pec-btn__ico" icon="check" />
                 <span>Marquer comme lue</span>
               </button>

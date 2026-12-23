@@ -6,6 +6,7 @@ import { Subscription, filter } from 'rxjs';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { NgbDropdown, NgbDropdownMenu, NgbDropdownToggle } from '@ng-bootstrap/ng-bootstrap/dropdown';
 
+import { peutLire, peutOuvrir } from 'app/shared/auth';
 import { AccountService } from 'app/core/auth';
 import { INotification } from 'app/fonctionnalites/notification/notification.model';
 import { NotificationService } from 'app/fonctionnalites/notification/service/notification.service';
@@ -38,6 +39,11 @@ export class ClocheNotifications {
   readonly nonLus = signal(0);
 
   readonly enCours = signal(false);
+
+  /** Sans le droit de lire ses avis, la cloche ne mènerait qu'à un refus : elle ne s'affiche pas. */
+  readonly peutVoirAvis = computed(() => peutLire(this.accountService, 'notification'));
+
+  readonly peutMarquerLue = computed(() => this.accountService.hasAnyAuthority([Action.NOTIFICATION_MARQUER_LUE, Authority.ADMIN]));
 
   /** Au-delà de ce qui tient dans la liste, le nombre dit qu'il en reste. */
   readonly reste = computed(() => Math.max(0, this.nonLus() - this.avis().length));
@@ -86,11 +92,12 @@ export class ClocheNotifications {
     if (!avis) {
       return;
     }
-    this.notificationService.marquerLue(avis.id).subscribe({
-      next: () => this.rafraichir(),
-      error: () => this.rafraichir(),
-    });
-    void this.router.navigate(avis.demandeId ? ['/demande-prise-en-charge', avis.demandeId, 'view'] : ['/notification']);
+    this.marquerLue(avis.id);
+    void this.router.navigate(
+      avis.demandeId && peutOuvrir(this.accountService, '/demande-prise-en-charge')
+        ? ['/demande-prise-en-charge', avis.demandeId, 'view']
+        : ['/notification'],
+    );
   }
 
   /**
@@ -136,7 +143,7 @@ export class ClocheNotifications {
    */
   rafraichir(): void {
     this.lecture?.unsubscribe();
-    if (!this.accountService.hasAnyAuthority([Action.NOTIFICATION_CONSULTER, Authority.ADMIN])) {
+    if (!this.peutVoirAvis()) {
       this.enCours.set(false);
       this.avis.set([]);
       this.nonLus.set(0);
@@ -170,15 +177,23 @@ export class ClocheNotifications {
    * seule référence.
    */
   ouvrir(avis: INotification): void {
-    this.notificationService.marquerLue(avis.id).subscribe({
-      next: () => this.rafraichir(),
-      error: () => this.rafraichir(),
-    });
-    if (avis.demande?.id) {
+    this.marquerLue(avis.id);
+    if (avis.demande?.id && peutOuvrir(this.accountService, '/demande-prise-en-charge')) {
       void this.router.navigate(['/demande-prise-en-charge', avis.demande.id, 'view']);
     } else {
       void this.router.navigate(['/notification']);
     }
+  }
+
+  /** Ouvrir un avis le marque lu, si le compte en a le droit : sinon le refus s'afficherait sur le dossier ouvert. */
+  private marquerLue(id: number): void {
+    if (!this.peutMarquerLue()) {
+      return;
+    }
+    this.notificationService.marquerLue(id).subscribe({
+      next: () => this.rafraichir(),
+      error: () => this.rafraichir(),
+    });
   }
 
   toutMarquerLu(): void {

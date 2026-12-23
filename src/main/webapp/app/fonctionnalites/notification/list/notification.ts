@@ -10,6 +10,8 @@ import { NgbModal } from '@ng-bootstrap/ng-bootstrap/modal';
 import { NgbPagination } from '@ng-bootstrap/ng-bootstrap/pagination';
 import { combineLatest, filter, map, tap } from 'rxjs';
 
+import { LienPermisPipe } from 'app/shared/auth';
+import HasAnyAuthorityDirective from 'app/shared/auth/has-any-authority.directive';
 import { DEFAULT_SORT_DATA, ITEMS_PER_PAGE, ITEM_DELETED_EVENT, PAGE_HEADER, SORT, TOTAL_COUNT_RESPONSE_HEADER } from 'app/config';
 import { Alert, AlertError } from 'app/shared/alert';
 import { FormatMediumDatetimePipe } from 'app/shared/date';
@@ -27,6 +29,8 @@ import { NotificationService } from '../service/notification.service';
   selector: 'jhi-notification',
   templateUrl: './notification.html',
   imports: [
+    LienPermisPipe,
+    HasAnyAuthorityDirective,
     Squelette,
     NgClass,
     RouterLink,

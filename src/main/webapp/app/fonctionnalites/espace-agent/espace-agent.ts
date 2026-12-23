@@ -4,6 +4,8 @@ import { RouterLink } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { NgClass } from '@angular/common';
 
+import { LienPermisPipe, peutLire } from 'app/shared/auth';
+import HasAnyAuthorityDirective from 'app/shared/auth/has-any-authority.directive';
 import { AccountService } from 'app/core/auth';
 import { IAgent } from 'app/fonctionnalites/agent/agent.model';
 import { AgentService } from 'app/fonctionnalites/agent/service/agent.service';
@@ -39,6 +41,8 @@ const DOSSIERS_AFFICHES = 5;
   selector: 'jhi-espace-agent',
   templateUrl: './espace-agent.html',
   imports: [
+    LienPermisPipe,
+    HasAnyAuthorityDirective,
     Squelette,
     NgClass,
     RouterLink,
@@ -121,24 +125,35 @@ export class EspaceAgent {
       return;
     }
 
-    this.agentService.find(agentId).subscribe({
-      next: agent => this.moi.set(agent),
-      error: () => this.moi.set(null),
-    });
+    if (peutLire(this.accountService, 'agent')) {
+      this.agentService.find(agentId).subscribe({
+        next: agent => this.moi.set(agent),
+        error: () => this.moi.set(null),
+      });
+    }
 
-    this.ayantDroitService.query({ size: 50, sort: ['nom,asc'] }).subscribe({
-      next: reponse => this.ayantsDroit.set(reponse.body ?? []),
-      error: () => this.ayantsDroit.set([]),
-    });
+    if (peutLire(this.accountService, 'ayant-droit')) {
+      this.ayantDroitService.query({ size: 50, sort: ['nom,asc'] }).subscribe({
+        next: reponse => this.ayantsDroit.set(reponse.body ?? []),
+        error: () => this.ayantsDroit.set([]),
+      });
+    }
 
-    this.demandeService.query({ size: DOSSIERS_AFFICHES, sort: ['dateCreation,desc'] }).subscribe({
-      next: reponse => {
-        this.dossiers.set(reponse.body ?? []);
-        this.chargement.set(false);
-      },
-      error: () => this.chargement.set(false),
-    });
+    if (peutLire(this.accountService, 'demande-prise-en-charge')) {
+      this.demandeService.query({ size: DOSSIERS_AFFICHES, sort: ['dateCreation,desc'] }).subscribe({
+        next: reponse => {
+          this.dossiers.set(reponse.body ?? []);
+          this.chargement.set(false);
+        },
+        error: () => this.chargement.set(false),
+      });
+    } else {
+      this.chargement.set(false);
+    }
 
+    if (!peutLire(this.accountService, 'carte-beneficiaire')) {
+      return;
+    }
     // Les cartes de ses ayants droit lui sont aussi visibles : seule la sienne dit sa couverture.
     this.carteService.query({ 'typeBeneficiaire.equals': 'AGENT', size: 1, sort: ['dateFinValidite,desc'] }).subscribe({
       next: reponse => this.carte.set(reponse.body?.[0] ?? null),

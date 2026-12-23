@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap/modal';
 
+import { LienPermisPipe } from 'app/shared/auth';
 import { AccountService } from 'app/core/auth';
 import { Alert, AlertError } from 'app/shared/alert';
 import { FormatMediumDatetimePipe } from 'app/shared/date';
@@ -17,7 +18,7 @@ import { PieceJustificativeService } from '../service/piece-justificative.servic
 @Component({
   selector: 'jhi-piece-justificative-detail',
   templateUrl: './piece-justificative-detail.html',
-  imports: [FontAwesomeModule, Alert, AlertError, TranslateDirective, RouterLink, FormatMediumDatetimePipe],
+  imports: [LienPermisPipe, FontAwesomeModule, Alert, AlertError, TranslateDirective, RouterLink, FormatMediumDatetimePipe],
 })
 export class PieceJustificativeDetail {
   readonly pieceJustificative = input<IPieceJustificative | null>(null);

@@ -7,6 +7,7 @@ import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { NgbPagination } from '@ng-bootstrap/ng-bootstrap/pagination';
 import { Observable, combineLatest, map } from 'rxjs';
 
+import { LienPermisPipe } from 'app/shared/auth';
 import { DEFAULT_SORT_DATA, ITEMS_PER_PAGE, PAGE_HEADER, SORT, TOTAL_COUNT_RESPONSE_HEADER } from 'app/config';
 import { Alert, AlertError } from 'app/shared/alert';
 import { AccountService } from 'app/core/auth';
@@ -27,6 +28,7 @@ import { Squelette, garderPendantChargement } from 'app/shared/squelette';
   selector: 'jhi-historique-action',
   templateUrl: './historique-action.html',
   imports: [
+    LienPermisPipe,
     Squelette,
     ExportTableau,
     RouterLink,

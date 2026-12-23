@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 
+import { LienPermisPipe } from 'app/shared/auth';
 import { Alert, AlertError } from 'app/shared/alert';
 import { AccountService } from 'app/core/auth';
 import { FormatMediumDatetimePipe } from 'app/shared/date';
@@ -13,7 +14,7 @@ import { ITache } from '../tache.model';
 @Component({
   selector: 'jhi-tache-detail',
   templateUrl: './tache-detail.html',
-  imports: [FontAwesomeModule, Alert, AlertError, TranslateDirective, RouterLink, FormatMediumDatetimePipe],
+  imports: [LienPermisPipe, FontAwesomeModule, Alert, AlertError, TranslateDirective, RouterLink, FormatMediumDatetimePipe],
 })
 export class TacheDetail {
   protected readonly Authority = Authority;

@@ -74,7 +74,12 @@
           @if (enCours()) {
             <span class="pec-panneau__n">{{ enCours() }} en cours</span>
           }
-          <a class="pec-btn pec-btn--primaire pec-btn--sm" [routerLink]="['/demande-prise-en-charge/new']" data-cy="ouvrirDemande">
+          <a
+            class="pec-btn pec-btn--primaire pec-btn--sm"
+            [routerLink]="['/demande-prise-en-charge/new']"
+            *jhiHasAnyAuthority="['ROLE_DEMANDE_CREER', 'ROLE_ADMIN']"
+            data-cy="ouvrirDemande"
+          >
             <fa-icon class="pec-btn__ico" icon="plus" />
             <span>Ouvrir une demande</span>
           </a>
@@ -157,7 +162,9 @@
                   @for (ayantDroit of ayantsDroit(); track ayantDroit.id) {
                     <tr data-cy="monAyantDroit">
                       <td>
-                        <a [routerLink]="['/ayant-droit', ayantDroit.id, 'view']">{{ ayantDroit.prenom }} {{ ayantDroit.nom }}</a>
+                        <a [routerLink]="['/ayant-droit', ayantDroit.id, 'view'] | lienPermis"
+                          >{{ ayantDroit.prenom }} {{ ayantDroit.nom }}</a
+                        >
                       </td>
                       <td>
                         <span [jhiTranslate]="'peccnssApp.LienParente.' + (ayantDroit.lien ?? 'null')">{{ ayantDroit.lien }}</span>

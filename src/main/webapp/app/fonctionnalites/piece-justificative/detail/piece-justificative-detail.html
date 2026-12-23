@@ -22,7 +22,7 @@
           <dt>Dossier</dt>
           <dd>
             @if (pieceJustificativeRef.demande) {
-              <a class="pec-num" [routerLink]="['/demande-prise-en-charge', pieceJustificativeRef.demande.id, 'view']">{{
+              <a class="pec-num" [routerLink]="['/demande-prise-en-charge', pieceJustificativeRef.demande.id, 'view'] | lienPermis">{{
                 pieceJustificativeRef.demande.reference
               }}</a>
             } @else {

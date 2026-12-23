@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { NgbPagination } from '@ng-bootstrap/ng-bootstrap/pagination';
 
+import HasAnyAuthorityDirective from 'app/shared/auth/has-any-authority.directive';
 import { ITEMS_PER_PAGE, TOTAL_COUNT_RESPONSE_HEADER } from 'app/config';
 import { AccountService } from 'app/core/auth';
 import { Alert, AlertError } from 'app/shared/alert';
@@ -23,6 +24,7 @@ type Vue = 'aTraiter' | 'toutes';
   selector: 'jhi-boite-reception',
   templateUrl: './boite-reception.html',
   imports: [
+    HasAnyAuthorityDirective,
     Squelette,
     NgClass,
     RouterLink,

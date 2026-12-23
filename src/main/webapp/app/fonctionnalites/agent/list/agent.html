@@ -199,7 +199,7 @@
               <td class="pec-num">{{ agent.telephone || '—' }}</td>
               <td>
                 @if (agent.direction && voitReferentiel()) {
-                  <a [routerLink]="['/direction', agent.direction.id, 'view']">{{ agent.direction.nom }}</a>
+                  <a [routerLink]="['/direction', agent.direction.id, 'view'] | lienPermis">{{ agent.direction.nom }}</a>
                 } @else if (agent.direction) {
                   {{ agent.direction.nom }}
                 } @else {
@@ -208,7 +208,7 @@
               </td>
               <td>
                 @if (agent.gestion && voitReferentiel()) {
-                  <a [routerLink]="['/gestion', agent.gestion.id, 'view']">{{ agent.gestion.nom }}</a>
+                  <a [routerLink]="['/gestion', agent.gestion.id, 'view'] | lienPermis">{{ agent.gestion.nom }}</a>
                 } @else if (agent.gestion) {
                   {{ agent.gestion.nom }}
                 } @else {

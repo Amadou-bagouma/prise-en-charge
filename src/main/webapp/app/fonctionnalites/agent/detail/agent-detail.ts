@@ -25,7 +25,7 @@ import { STATUTS_AGENT, STATUTS_AYANT_DROIT, libelleStatut, tonStatut } from 'ap
 import { IAyantDroit } from 'app/fonctionnalites/ayant-droit/ayant-droit.model';
 import { AyantDroitService } from 'app/fonctionnalites/ayant-droit/service/ayant-droit.service';
 import { Alert, AlertError } from 'app/shared/alert';
-import { HasAnyAuthorityDirective } from 'app/shared/auth';
+import { HasAnyAuthorityDirective, LienPermisPipe, peutLire, peutOuvrir } from 'app/shared/auth';
 import { ConfirmService } from 'app/shared/confirm';
 import { FormatMediumDatePipe, FormatMediumDatetimePipe } from 'app/shared/date';
 import { TranslateDirective } from 'app/shared/language';
@@ -56,6 +56,7 @@ function anneesRevolues(date?: dayjs.Dayjs | null): number | null {
   selector: 'jhi-agent-detail',
   templateUrl: './agent-detail.html',
   imports: [
+    LienPermisPipe,
     Squelette,
     HasAnyAuthorityDirective,
     NgClass,
@@ -134,7 +135,7 @@ export class AgentDetail {
     () =>
       this.statutValidationAgent() === 'VALIDE' &&
       this.statutAffiche() === 'ACTIF' &&
-      this.accountService.hasAnyAuthority(Action.CARTE_CREER) &&
+      this.accountService.hasAnyAuthority([Action.CARTE_CREER, Authority.ADMIN]) &&
       this.accountService.hasAnyAuthority(Authority.VALIDATEUR_DRH),
   );
 
@@ -330,7 +331,8 @@ export class AgentDetail {
    * Une fois le rattachement verifie, des dossiers ont pu s'appuyer dessus : le supprimer les
    * priverait de leur beneficiaire. Il se radie alors, depuis sa fiche.
    */
-  estSupprimable = (ayantDroit: IAyantDroit): boolean => enSaisie(ayantDroit.statutValidation);
+  estSupprimable = (ayantDroit: IAyantDroit): boolean =>
+    enSaisie(ayantDroit.statutValidation) && this.accountService.hasAnyAuthority([Action.AYANT_DROIT_SUPPRIMER, Authority.ADMIN]);
 
   /** Valide le dossier après vérification des pièces, puis remplace l'état affiché par la réponse serveur. */
   validerAgent(): void {
@@ -378,7 +380,7 @@ export class AgentDetail {
    */
   private chargerCarte(): void {
     const id = this.agent()?.id;
-    if (!id || !this.accountService.hasAnyAuthority([Action.CARTE_CONSULTER, Authority.ADMIN])) {
+    if (!id || !peutLire(this.accountService, 'carte-beneficiaire')) {
       this.carteValide.set(null);
       return;
     }
@@ -477,7 +479,7 @@ export class AgentDetail {
   }
 
   private chargerAyantsDroit(agentId?: number, options?: { discret: boolean }): void {
-    if (!agentId) {
+    if (!agentId || !peutLire(this.accountService, 'ayant-droit')) {
       this.ayantsDroit.set([]);
       return;
     }
@@ -499,5 +501,15 @@ export class AgentDetail {
         }
         this.chargementAyantsDroit.set(false);
       });
+  }
+
+  /** La carte à imprimer si elle est validée et que le compte peut l'imprimer, sinon sa fiche. */
+  protected lienCarte(carte: ICarteBeneficiaire): (string | number)[] | null {
+    const fiche = ['/carte-beneficiaire', carte.id, 'view'];
+    const imprime = ['/carte-beneficiaire', carte.id, 'print'];
+    if (carte.statutValidation === 'VALIDEE' && peutOuvrir(this.accountService, imprime)) {
+      return imprime;
+    }
+    return peutOuvrir(this.accountService, fiche) ? fiche : null;
   }
 }

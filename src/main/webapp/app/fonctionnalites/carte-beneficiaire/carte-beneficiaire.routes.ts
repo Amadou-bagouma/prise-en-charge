@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 
+import { impressionRegionGuard } from 'app/shared/auth';
 import { ASC } from 'app/config';
 import { userRouteAccessService } from 'app/core/auth';
 import { Action } from 'app/shared/jhipster/actions.constants';
@@ -23,7 +24,7 @@ const carteBeneficiaireRoute: Routes = [
     data: {
       authorities: [Action.CARTE_IMPRIMER, Authority.ADMIN],
     },
-    canActivate: [userRouteAccessService],
+    canActivate: [userRouteAccessService, impressionRegionGuard],
   },
   {
     path: 'visas-region',
@@ -37,7 +38,9 @@ const carteBeneficiaireRoute: Routes = [
     path: 'premieres-cartes',
     loadComponent: () => import('./premieres/premieres-cartes').then(m => m.PremieresCartes),
     data: {
-      authorities: [Authority.VALIDATEUR_DRH],
+      authorities: [Action.CARTE_CREER, Authority.ADMIN],
+      // Établir une carte demande les deux : le droit, et la qualité de validateur DRH.
+      authoriteRequise: Authority.VALIDATEUR_DRH,
     },
     canActivate: [userRouteAccessService],
   },
@@ -70,7 +73,9 @@ const carteBeneficiaireRoute: Routes = [
       carteBeneficiaire: CarteBeneficiaireResolve,
     },
     data: {
-      authorities: [Authority.VALIDATEUR_DRH],
+      authorities: [Action.CARTE_CREER, Authority.ADMIN],
+      // Établir une carte demande les deux : le droit, et la qualité de validateur DRH.
+      authoriteRequise: Authority.VALIDATEUR_DRH,
     },
     canActivate: [userRouteAccessService],
   },

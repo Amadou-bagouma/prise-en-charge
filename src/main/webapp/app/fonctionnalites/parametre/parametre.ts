@@ -1,8 +1,11 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 
+import { Action } from 'app/shared/jhipster/actions.constants';
+import { Authority } from 'app/shared/jhipster/constants';
+import { AccountService } from 'app/core/auth';
 import { Alert, AlertError } from 'app/shared/alert';
 import { ConfirmService } from 'app/shared/confirm';
 import { Squelette } from 'app/shared/squelette';
@@ -48,8 +51,12 @@ export class Parametre {
   /** L'aperçu de chaque image déposée, par code de réglage. */
   readonly images = signal<Record<string, string>>({});
 
+  /** Sans ce droit, l'écran se lit : ni champ ouvert à la saisie, ni bouton. */
+  readonly peutModifier = computed(() => this.accountService.hasAnyAuthority([Action.REFERENTIEL_MODIFIER, Authority.ADMIN]));
+
   protected readonly parametreService = inject(ParametreService);
   protected readonly confirmService = inject(ConfirmService);
+  private readonly accountService = inject(AccountService);
 
   constructor() {
     this.charger();

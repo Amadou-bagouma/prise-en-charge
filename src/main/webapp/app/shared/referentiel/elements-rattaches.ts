@@ -5,13 +5,14 @@ import { RouterLink } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 
 import { NatureReferentiel, RattachementsService } from './rattachements';
+import { LienPermisPipe } from 'app/shared/auth';
 import { Squelette } from 'app/shared/squelette';
 
 /** Ce qui dépend d'un élément du référentiel, avec le chemin vers la liste déjà filtrée. */
 @Component({
   selector: 'jhi-elements-rattaches',
   templateUrl: './elements-rattaches.html',
-  imports: [Squelette, FontAwesomeModule, RouterLink],
+  imports: [LienPermisPipe, Squelette, FontAwesomeModule, RouterLink],
 })
 export class ElementsRattaches {
   readonly nature = input.required<NatureReferentiel>();

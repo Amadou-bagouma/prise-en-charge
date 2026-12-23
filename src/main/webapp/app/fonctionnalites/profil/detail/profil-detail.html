@@ -64,7 +64,7 @@
       <button
         type="button"
         [routerLink]="['/profil', profilRef.id, 'edit']"
-        *jhiHasAnyAuthority="['ROLE_PROFIL_MODIFIER', 'ROLE_ADMIN']"
+        *jhiHasAnyAuthority="'ROLE_ADMIN'"
         class="pec-btn pec-btn--primaire"
         data-cy="entityEditButton"
       >

@@ -131,7 +131,9 @@
               <td class="pec-num">{{ (ayantDroit.dateNaissance | formatMediumDate) || '—' }}</td>
               <td>
                 @if (ayantDroit.agent) {
-                  <a class="pec-num" [routerLink]="['/agent', ayantDroit.agent.id, 'view']">{{ ayantDroit.agent.matricule }}</a>
+                  <a class="pec-num" [routerLink]="['/agent', ayantDroit.agent.id, 'view'] | lienPermis">{{
+                    ayantDroit.agent.matricule
+                  }}</a>
                 } @else {
                   <span class="pec-muted">—</span>
                 }

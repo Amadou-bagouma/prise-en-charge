@@ -14,7 +14,7 @@ import { DEFAULT_SORT_DATA, ITEMS_PER_PAGE, ITEM_DELETED_EVENT, PAGE_HEADER, SOR
 import { Alert, AlertError } from 'app/shared/alert';
 import { AccountService } from 'app/core/auth';
 import { ConfirmService } from 'app/shared/confirm';
-import { HasAnyAuthorityDirective, voitReferentiel } from 'app/shared/auth';
+import { HasAnyAuthorityDirective, LienPermisPipe, voitReferentiel } from 'app/shared/auth';
 import { Filter, FilterOption, FilterOptions, IFilterOption, IFilterOptions } from 'app/shared/filter';
 import { TranslateDirective } from 'app/shared/language';
 import { ItemCount } from 'app/shared/pagination';
@@ -38,6 +38,7 @@ import { Squelette, garderPendantChargement } from 'app/shared/squelette';
   selector: 'jhi-agent',
   templateUrl: './agent.html',
   imports: [
+    LienPermisPipe,
     Squelette,
     ExportTableau,
     HasAnyAuthorityDirective,
