@@ -23,7 +23,7 @@ logging:
 spring:
   devtools:
     restart:
-      enabled: true
+      enabled: false # voir PeccnssApp.main : c'est la que le rechargement a chaud se coupe vraiment
       additional-exclude: static/**,.h2.server.properties
     livereload:
       enabled: false # we use Webpack dev server + BrowserSync for livereload

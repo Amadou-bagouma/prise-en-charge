@@ -65,6 +65,13 @@ public class PeccnssApp {
      * @param args the command line arguments.
      */
     public static void main(String[] args) {
+        // DevTools charge les classes du projet une seconde fois pour les recharger a chaud. Quand l'editeur
+        // recompile au meme moment, une classe existe en double et le demarrage echoue : « required a bean of
+        // type ApplicationProperties that could not be found ». Le reglage n'agit qu'ici : lu dans un fichier
+        // de configuration, il arriverait trop tard. Pour le reactiver : -Dspring.devtools.restart.enabled=true
+        if (System.getProperty("spring.devtools.restart.enabled") == null) {
+            System.setProperty("spring.devtools.restart.enabled", "false");
+        }
         var app = new SpringApplication(PeccnssApp.class);
         DefaultProfileUtil.addDefaultProfile(app);
         Environment env = app.run(args).getEnvironment();
