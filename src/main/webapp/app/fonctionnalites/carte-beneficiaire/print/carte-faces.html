@@ -1,4 +1,4 @@
-<div class="carte carte__face" data-cy="carteRecto">
+<div class="carte carte__face" [class.carte--dense]="dense()" data-cy="carteRecto">
   <div class="carte__bandeau">
     <span class="carte__logo"><img src="content/images/logo-cnss.png" alt="" /></span>
     <div class="carte__institution">
@@ -32,7 +32,10 @@
         </div>
         <div>
           <dt>Validité :</dt>
-          <dd data-cy="carteValidite">du {{ jour(carte().dateDebutValidite) }} au {{ jour(carte().dateFinValidite) }}</dd>
+          <dd data-cy="carteValidite">
+            <span class="carte__date">du {{ jour(carte().dateDebutValidite) }}</span>
+            <span class="carte__date">au {{ jour(carte().dateFinValidite) }}</span>
+          </dd>
         </div>
       </dl>
     </div>

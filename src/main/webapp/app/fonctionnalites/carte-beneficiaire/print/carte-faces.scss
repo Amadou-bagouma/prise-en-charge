@@ -87,7 +87,7 @@
   flex: 1 1 auto;
   display: flex;
   gap: 2.5mm;
-  padding: 2.5mm 3mm 2mm;
+  padding: 2mm 3mm 2.5mm;
   min-height: 0;
 }
 
@@ -100,11 +100,10 @@
 
 .carte__nom {
   color: #0b3a63;
-  font-size: 3.4mm;
+  font-size: 4mm;
   font-weight: 700;
   line-height: 1.15;
   text-transform: uppercase;
-  margin-bottom: 1.2mm;
 }
 
 .carte__nom-ligne {
@@ -113,16 +112,36 @@
 
 /* Le libelle s'efface devant la valeur : c'est le nom qu'on doit lire en premier. */
 .carte__nom-libelle {
-  font-size: 2.6mm;
+  font-size: 2.8mm;
   font-weight: 600;
   opacity: 0.75;
 }
 
 /* Pas d'aplat derriere les informations : elles se lisent directement sur le blanc de la carte. */
 .carte__infos {
-  margin: 0;
-  font-size: 2.7mm;
-  line-height: 1.45;
+  /* Les lignes se repartissent jusqu'au bas de la carte, a hauteur de la photo. */
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  margin: 1mm 0 0;
+  font-size: 3.1mm;
+  line-height: 1.15;
+}
+
+.carte__infos dt,
+.carte__date {
+  white-space: nowrap;
+}
+
+/* Nom, prenom ou fonction longs : des lettres plus petites plutot qu'une ligne coupee. */
+.carte--dense .carte__nom {
+  font-size: 3.3mm;
+}
+
+.carte--dense .carte__infos {
+  font-size: 2.6mm;
+  line-height: 1.15;
 }
 
 .carte__infos div {
@@ -137,8 +156,9 @@
 }
 
 .carte__photo {
-  width: 22mm;
-  height: 27mm;
+  width: 28mm;
+  height: 35.3mm;
+  box-sizing: border-box;
   flex: 0 0 auto;
   object-fit: cover;
   border: 0.3mm solid #c7d0da;
