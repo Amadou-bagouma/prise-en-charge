@@ -23,3 +23,10 @@ Development Ribbon
     pointer-events: none;
   }
 }
+
+/* Repere d'ecran seulement : imprime, il barrerait les cartes de sante en travers du nom. */
+@media print {
+  .ribbon {
+    display: none;
+  }
+}

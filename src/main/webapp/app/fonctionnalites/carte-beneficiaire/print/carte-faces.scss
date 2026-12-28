@@ -13,7 +13,7 @@
   overflow: hidden;
   border-radius: 3mm; /* rayon normalisé d'une carte CR80 */
   background: #fff;
-  color: #10233a;
+  color: #000;
   font-family: Arial, Helvetica, sans-serif;
   box-shadow: 0 2px 8px rgb(0 0 0 / 18%);
 
@@ -118,15 +118,11 @@
   opacity: 0.75;
 }
 
-/* Le bloc gris des informations, comme sur le modele imprime. */
+/* Pas d'aplat derriere les informations : elles se lisent directement sur le blanc de la carte. */
 .carte__infos {
   margin: 0;
-  padding: 0.8mm 1.5mm;
-  background: #d4d7db;
   font-size: 2.7mm;
   line-height: 1.45;
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
 }
 
 .carte__infos div {
@@ -211,7 +207,7 @@
 }
 
 .carte__adresse {
-  color: #10233a;
+  color: #000;
   font-size: 2.6mm;
   line-height: 1.4;
 }
