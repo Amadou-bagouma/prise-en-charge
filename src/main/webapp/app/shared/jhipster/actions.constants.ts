@@ -52,6 +52,7 @@ export enum Action {
   DEMANDE_IMPRIMER = 'ROLE_DEMANDE_IMPRIMER',
   DEMANDE_NOTIFIER = 'ROLE_DEMANDE_NOTIFIER',
   DEMANDE_EXPORTER = 'ROLE_DEMANDE_EXPORTER',
+  DEMANDE_TOUS_AGENTS = 'ROLE_DEMANDE_TOUS_AGENTS',
 
   // ----------------------------------------------------- pieces justificatives
   PIECE_CONSULTER = 'ROLE_PIECE_CONSULTER',

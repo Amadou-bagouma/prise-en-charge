@@ -53,7 +53,7 @@ public class NotificationDecisionService {
 
     private static final String ENTITY_NAME = "demandePriseEnCharge";
 
-    private static final String LOGO_CLASSPATH = "static/content/images/logo-cnss.png";
+    private static final String LOGO_CLASSPATH = "static/content/images/logo-cnss-rond.png";
 
     private static final DateTimeFormatter JOUR = DateTimeFormatter.ofPattern("dd MMMM yyyy", Locale.FRENCH);
 

@@ -15,7 +15,7 @@ public enum TypeFinDroit {
     FIN_CONTRAT("Fin de contrat", StatutAgent.RADIE, null),
     DEPART_RETRAITE("Départ à la retraite", StatutAgent.RETRAITE, null),
     /** Fin de droit temporaire : l'agent revient par une reintegration. */
-    DISPONIBILITE("Mise en disponibilité", StatutAgent.SUSPENDU, null),
+    DISPONIBILITE("Disponibilité", StatutAgent.SUSPENDU, null),
     /** Fin de droit temporaire : l'agent sert dans un autre organisme et revient par une reintegration. */
     DETACHEMENT("Détachement", StatutAgent.SUSPENDU, null),
 

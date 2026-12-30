@@ -7,6 +7,7 @@ import { NgbInputDatepicker } from '@ng-bootstrap/ng-bootstrap/datepicker';
 import { TranslatePipe } from '@ngx-translate/core';
 import { catchError, finalize, of } from 'rxjs';
 
+import { aujourdhui } from 'app/config/datepicker-format';
 import { AlertService } from 'app/core/util/alert.service';
 import { DataUtils, FileLoadError } from 'app/core/util/data-util.service';
 import { IAgent } from 'app/fonctionnalites/agent/agent.model';
@@ -53,6 +54,7 @@ export class AyantDroitDialog {
   // « Enfant en charge » n'est plus propose a la saisie. La valeur reste connue pour afficher d'eventuels anciens enregistrements.
   readonly lienParenteValues = Object.keys(LienParente).filter(lien => lien !== 'ENFANT_EN_CHARGE');
   readonly groupeSanguinValues = GROUPES_SANGUINS;
+  readonly aujourdhui = aujourdhui();
 
   protected readonly activeModal = inject(NgbActiveModal);
   protected readonly confirmService = inject(ConfirmService);

@@ -1,9 +1,9 @@
 <div class="carte carte__face" [class.carte--dense]="dense()" data-cy="carteRecto">
   <div class="carte__bandeau">
-    <span class="carte__logo"><img src="content/images/logo-cnss.png" alt="" /></span>
+    <span class="carte__logo"><img src="content/images/logo-cnss-rond.png" alt="" /></span>
     <div class="carte__institution">
       <b>Caisse Nationale de Sécurité Sociale</b>
-      <span class="carte__titre">Carte de santé</span>
+      <span class="carte__titre">Carte de soins</span>
       <span class="carte__numero">N° {{ carte().numeroCarte }}</span>
     </div>
   </div>
@@ -51,20 +51,17 @@
 <div class="carte carte__face carte--verso" data-cy="carteVerso">
   <p class="carte__appel">
     En cas de perte ou de découverte,<br />
-    prière de la retourner à l'adresse suivante :
+    prière de la retourner à la structure de la CNSS<br />
+    la plus proche ou à l'intéressé
   </p>
   <p class="carte__adresse">
-    CNSS - Direction générale<br />
-    @if (mentions().telephoneDirection; as tel) {
-      Tél : {{ tel }}<br />
-    }
     @if (mentions().telephoneInfirmerie; as tel) {
-      Flotte infirmerie du personnel : {{ tel }}
+      Flotte Service Médical Du Personnel : {{ tel }}
     }
   </p>
 
   <div class="carte__directeur">
-    <span class="carte__qualite">Le Directeur général</span>
+    <span class="carte__qualite">Le Directeur Général</span>
     @if (mentions().signature; as image) {
       <img [src]="image" alt="" />
     }

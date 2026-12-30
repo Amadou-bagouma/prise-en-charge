@@ -97,7 +97,7 @@ class RapportDemandeServiceTest {
     @Test
     void reprendLesRubriquesDuModeleOfficiel() throws IOException {
         // N'importe quelle image fait office de signature : elle doit tenir dans son cadre.
-        byte[] image = new ClassPathResource("static/content/images/logo-cnss.png").getContentAsByteArray();
+        byte[] image = new ClassPathResource("static/content/images/logo-cnss-rond.png").getContentAsByteArray();
         historiques.findByDemandeIdOrderByDateActionAsc(7L).forEach(trace -> trace.getUtilisateur().setSignature(image));
 
         assertThat(texteDuBon("agent"))

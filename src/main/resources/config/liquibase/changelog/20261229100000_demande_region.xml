@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        La region qui traite un dossier : celle du compte qui l'ouvre. Un secretaire medical ouvre
+        des demandes pour des agents de tout le pays, que sa propre region controle et valide.
+    -->
+    <changeSet id="20261229100000-1" author="cnss">
+        <addColumn tableName="demande_prise_en_charge">
+            <column name="region_id" type="bigint"/>
+        </addColumn>
+        <addForeignKeyConstraint baseTableName="demande_prise_en_charge"
+                                 baseColumnNames="region_id"
+                                 constraintName="fk_demande_prise_en_charge__region_id"
+                                 referencedTableName="region"
+                                 referencedColumnNames="id"
+                                 onDelete="SET NULL"/>
+        <createIndex tableName="demande_prise_en_charge" indexName="idx_demande_prise_en_charge__region_id">
+            <column name="region_id"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- Les dossiers existants gardent la region qui les traitait : celle de la direction de leur agent. -->
+    <changeSet id="20261229100000-2" author="cnss">
+        <sql>
+            UPDATE demande_prise_en_charge
+               SET region_id = (
+                   SELECT d.region_id
+                     FROM agent a
+                     JOIN direction d ON d.id = a.direction_id
+                    WHERE a.id = demande_prise_en_charge.agent_id
+               )
+             WHERE region_id IS NULL
+        </sql>
+    </changeSet>
+</databaseChangeLog>

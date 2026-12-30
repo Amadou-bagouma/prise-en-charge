@@ -118,13 +118,7 @@ public class HistoriqueActionResource {
             // Hors administration, le journal ne montre que ce qui releve de la region du compte.
             perimetreAgent.filtreRegion().ifPresent(criteria::setRegionId);
             // Le journal d'un dossier suit la regle du dossier : il ne s'ouvre que dans sa region.
-            if (demandeId != null && perimetreAgent.regionDuCompteCourant().isPresent()) {
-                demandePriseEnChargeService
-                    .findOne(demandeId)
-                    .ifPresent(dossier ->
-                        perimetreAgent.exigerDansLaRegion(dossier.getAgent() == null ? null : dossier.getAgent().getId())
-                    );
-            }
+            perimetreAgent.exigerDemandeDansLePerimetre(demandeId);
             return;
         }
         if (demandeId == null) {
@@ -146,9 +140,7 @@ public class HistoriqueActionResource {
             return;
         }
         if (action.getDemande() != null && action.getDemande().getId() != null) {
-            demandePriseEnChargeService
-                .findOne(action.getDemande().getId())
-                .ifPresent(dossier -> perimetreAgent.exigerDansLaRegion(dossier.getAgent() == null ? null : dossier.getAgent().getId()));
+            perimetreAgent.exigerDemandeDansLePerimetre(action.getDemande().getId());
         } else if (JournalActions.CIBLE_AGENT.equals(action.getCibleType())) {
             perimetreAgent.exigerDansLaRegion(action.getCibleId());
         } else if (JournalActions.CIBLE_AYANT_DROIT.equals(action.getCibleType())) {

@@ -48,7 +48,7 @@ export class TableauExportService {
       timeStyle: 'short',
       timeZone: 'Africa/Niamey',
     }).format(new Date());
-    const logo = this.echapperHtml(new URL('/content/images/logo-cnss.png', document.baseURI).href);
+    const logo = this.echapperHtml(new URL('/content/images/logo-cnss-rond.png', document.baseURI).href);
     fenetre.document
       .write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${this.echapperHtml(nom)}</title>
       <style>

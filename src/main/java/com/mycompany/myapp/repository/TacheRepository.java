@@ -16,7 +16,7 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public interface TacheRepository extends JpaRepository<Tache, Long>, JpaSpecificationExecutor<Tache> {
-    String JOINDRE_LA_REGION = "left join demande.agent agent left join agent.direction direction left join direction.region region ";
+    String JOINDRE_LA_REGION = "left join demande.region region ";
 
     /** Ecarte les taches dont le dossier releve d'une autre region ; {@code null} pour tout le pays. */
     String DANS_LA_REGION = "(:regionId is null or region.id = :regionId)";

@@ -1,5 +1,6 @@
 package com.mycompany.myapp.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.mycompany.myapp.domain.enumeration.PrioriteDemande;
 import com.mycompany.myapp.domain.enumeration.StatutDemande;
@@ -109,6 +110,15 @@ public class DemandePriseEnCharge extends AbstractAuditingEntity<Long> implement
 
     @ManyToOne(fetch = FetchType.LAZY)
     private User assigneA;
+
+    /**
+     * La region qui traite le dossier : celle du compte qui l'a ouvert. Posee par le serveur a
+     * l'ouverture, elle decide de qui voit le dossier, ses taches, ses pieces et son journal.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "region_id")
+    @JsonIgnore
+    private Region region;
 
     // jhipster-needle-entity-add-field - JHipster will add fields here
 
@@ -354,6 +364,14 @@ public class DemandePriseEnCharge extends AbstractAuditingEntity<Long> implement
     public DemandePriseEnCharge assigneA(User user) {
         this.setAssigneA(user);
         return this;
+    }
+
+    public Region getRegion() {
+        return this.region;
+    }
+
+    public void setRegion(Region region) {
+        this.region = region;
     }
 
     // jhipster-needle-entity-add-getters-setters - JHipster will add getters and setters here

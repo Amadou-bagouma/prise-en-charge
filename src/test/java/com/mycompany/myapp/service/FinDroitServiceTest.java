@@ -34,6 +34,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -156,12 +158,24 @@ class FinDroitServiceTest {
     }
 
     @Test
+    void laDecisionDeReintegrationSeGardeAPartDeLObservation() {
+        agent.setStatut(StatutAgent.SUSPENDU);
+        FinDroit detachement = finDroit(TypeFinDroit.DETACHEMENT, EtatFinDroit.APPLIQUEE);
+        when(finDroitRepository.findDeLAgent(1L, EtatFinDroit.APPLIQUEE)).thenReturn(List.of(detachement));
+
+        FinDroitDTO resultat = service.reintegrerAgent(1L, " DEC-2026-45 ", "Fin de détachement");
+
+        assertThat(resultat.decisionReintegration()).isEqualTo("DEC-2026-45");
+        assertThat(resultat.motifCloture()).isEqualTo("Réintégration — Fin de détachement");
+    }
+
+    @Test
     void laReintegrationMetFinAuDetachement() {
         agent.setStatut(StatutAgent.SUSPENDU);
         FinDroit detachement = finDroit(TypeFinDroit.DETACHEMENT, EtatFinDroit.APPLIQUEE);
         when(finDroitRepository.findDeLAgent(1L, EtatFinDroit.APPLIQUEE)).thenReturn(List.of(detachement));
 
-        service.reintegrerAgent(1L, "Fin de détachement");
+        service.reintegrerAgent(1L, null, "Fin de détachement");
 
         verify(agentService).changerStatut(eq(1L), eq("ACTIF"), anyString());
         assertThat(detachement.getEtat()).isEqualTo(EtatFinDroit.LEVEE);
@@ -208,17 +222,55 @@ class FinDroitServiceTest {
         FinDroit disponibilite = finDroit(TypeFinDroit.DISPONIBILITE, EtatFinDroit.APPLIQUEE);
         when(finDroitRepository.findDeLAgent(1L, EtatFinDroit.APPLIQUEE)).thenReturn(List.of(disponibilite));
 
-        service.reintegrerAgent(1L, "Fin de disponibilité");
+        service.reintegrerAgent(1L, null, "Fin de disponibilité");
 
         verify(agentService).changerStatut(eq(1L), eq("ACTIF"), anyString());
         assertThat(disponibilite.getEtat()).isEqualTo(EtatFinDroit.LEVEE);
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+        value = TypeFinDroit.class,
+        names = { "LICENCIEMENT", "REVOCATION", "DEMISSION", "FIN_CONTRAT", "AUTRE", "DEPART_RETRAITE", "DISPONIBILITE", "DETACHEMENT" }
+    )
+    void touteFinDeDroitAppliqueeSeLeveParUneReintegration(TypeFinDroit type) {
+        agent.setStatut(type.getStatutAgent());
+        agent.setDateNaissance(aujourdhui.minusYears(45));
+        FinDroit enCours = finDroit(type, EtatFinDroit.APPLIQUEE);
+        when(finDroitRepository.findDeLAgent(1L, EtatFinDroit.APPLIQUEE)).thenReturn(List.of(enCours));
+
+        service.reintegrerAgent(1L, null, "Décision annulée");
+
+        verify(agentService).changerStatut(eq(1L), eq("ACTIF"), anyString());
+        assertThat(enCours.getEtat()).isEqualTo(EtatFinDroit.LEVEE);
+    }
+
+    @Test
+    void unAgentDejaActifVoitSaFinDeDroitResteeOuverteLevee() {
+        agent.setStatut(StatutAgent.ACTIF);
+        FinDroit oubliee = finDroit(TypeFinDroit.DISPONIBILITE, EtatFinDroit.APPLIQUEE);
+        when(finDroitRepository.findDeLAgent(1L, EtatFinDroit.APPLIQUEE)).thenReturn(List.of(oubliee));
+
+        service.reintegrerAgent(1L, null, null);
+
+        assertThat(oubliee.getEtat()).isEqualTo(EtatFinDroit.LEVEE);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = StatutAgent.class, names = { "ACTIF", "SUSPENDU", "RADIE" })
+    void sansFinDeDroitAppliqueeLaReintegrationEstRefusee(StatutAgent statut) {
+        agent.setStatut(statut);
+        when(finDroitRepository.findDeLAgent(1L, EtatFinDroit.APPLIQUEE)).thenReturn(List.of());
+
+        assertThatThrownBy(() -> service.reintegrerAgent(1L, null, null)).isInstanceOf(BadRequestAlertException.class);
+        verify(agentService, never()).changerStatut(anyLong(), anyString(), anyString());
     }
 
     @Test
     void unAgentDecedeNeSeReintegrePas() {
         agent.setStatut(StatutAgent.DECEDE);
 
-        assertThatThrownBy(() -> service.reintegrerAgent(1L, null)).isInstanceOf(BadRequestAlertException.class);
+        assertThatThrownBy(() -> service.reintegrerAgent(1L, null, null)).isInstanceOf(BadRequestAlertException.class);
     }
 
     @Test
@@ -328,7 +380,7 @@ class FinDroitServiceTest {
             List.of(finDroit(TypeFinDroit.DETACHEMENT, EtatFinDroit.APPLIQUEE))
         );
 
-        assertThatThrownBy(() -> service.reintegrerAgent(1L, null))
+        assertThatThrownBy(() -> service.reintegrerAgent(1L, null, null))
             .isInstanceOf(BadRequestAlertException.class)
             .hasMessageContaining("retraite");
     }
@@ -398,7 +450,7 @@ class FinDroitServiceTest {
         service.leverRetraiteInjustifiee(1L);
         verify(agentService, never()).changerStatut(anyLong(), anyString(), anyString());
 
-        service.reintegrerAgent(1L, null);
+        service.reintegrerAgent(1L, null, null);
         verify(agentService).changerStatut(eq(1L), eq("ACTIF"), anyString());
     }
 

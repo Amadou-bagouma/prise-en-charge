@@ -8,6 +8,7 @@ import { NgbInputDatepicker } from '@ng-bootstrap/ng-bootstrap/datepicker';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Observable, catchError, finalize, map, of } from 'rxjs';
 
+import { aujourdhui } from 'app/config/datepicker-format';
 import { AlertService } from 'app/core/util/alert.service';
 import { DataUtils, FileLoadError } from 'app/core/util/data-util.service';
 import { IAgent } from 'app/fonctionnalites/agent/agent.model';
@@ -42,6 +43,7 @@ export class AyantDroitUpdate implements OnInit {
   // « Enfant en charge » n'est plus propose a la saisie. La valeur reste connue pour afficher d'eventuels anciens enregistrements.
   lienParenteValues = Object.keys(LienParente).filter(lien => lien !== 'ENFANT_EN_CHARGE');
   readonly groupeSanguinValues = GROUPES_SANGUINS;
+  readonly aujourdhui = aujourdhui();
 
   agentsSharedCollection = signal<IAgent[]>([]);
 

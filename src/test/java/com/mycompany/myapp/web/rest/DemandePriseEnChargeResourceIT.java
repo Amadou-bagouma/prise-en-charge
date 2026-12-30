@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -19,17 +20,22 @@ import com.mycompany.myapp.domain.Region;
 import com.mycompany.myapp.domain.TypeSoin;
 import com.mycompany.myapp.domain.User;
 import com.mycompany.myapp.domain.enumeration.PrioriteDemande;
+import com.mycompany.myapp.domain.enumeration.StatutAgent;
 import com.mycompany.myapp.domain.enumeration.StatutDemande;
+import com.mycompany.myapp.domain.enumeration.StatutValidationAgent;
 import com.mycompany.myapp.domain.enumeration.TypeBeneficiaire;
 import com.mycompany.myapp.repository.DemandePriseEnChargeRepository;
 import com.mycompany.myapp.repository.UserRepository;
+import com.mycompany.myapp.security.ActionsConstants;
 import com.mycompany.myapp.security.AuthoritiesConstants;
 import com.mycompany.myapp.service.DemandePriseEnChargeService;
 import com.mycompany.myapp.service.dto.DemandePriseEnChargeDTO;
 import com.mycompany.myapp.service.mapper.DemandePriseEnChargeMapper;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.AfterEach;
@@ -43,8 +49,12 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.RequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
@@ -1307,27 +1317,24 @@ class DemandePriseEnChargeResourceIT {
 
     @Test
     @Transactional
-    @WithMockUser(username = "nonadmindemandeowner", authorities = AuthoritiesConstants.USER)
+    @WithMockUser(username = "nonadmindemandeowner", authorities = { AuthoritiesConstants.USER, ActionsConstants.DEMANDE_CONSULTER })
     void getAllDemandePriseEnChargesAsPlainUserOnlyReturnsOwnDemandes() throws Exception {
         // A demande created by the currently authenticated (plain, non-validator) user
-        // Hors administration, un compte est borne a sa region : celle de la direction de l'agent.
+        // Hors administration, un compte est borne aux dossiers que traite sa region.
         Region region = new Region().nom("Region du gestionnaire");
         em.persist(region);
-        Direction direction = DirectionResourceIT.createEntity();
-        direction.setRegion(region);
-        em.persist(direction);
 
         User currentUser = UserResourceIT.createEntity();
         currentUser.setLogin("nonadmindemandeowner");
         currentUser.setRegion(region);
         em.persist(currentUser);
         DemandePriseEnCharge ownDemande = createEntity(em);
-        ownDemande.getAgent().setDirection(direction);
+        ownDemande.setRegion(region);
         ownDemande.setGestionnaireCreateur(currentUser);
         insertedDemandePriseEnCharge = demandePriseEnChargeRepository.saveAndFlush(ownDemande);
 
         // A demande created by (and assigned to) a different user
-        DemandePriseEnCharge otherDemande = demandePriseEnChargeRepository.saveAndFlush(createEntity(em));
+        DemandePriseEnCharge otherDemande = demandePriseEnChargeRepository.saveAndFlush(createEntity(em).reference(UPDATED_REFERENCE));
 
         try {
             // The list only contains the current user's own demande
@@ -1358,6 +1365,116 @@ class DemandePriseEnChargeResourceIT {
         } finally {
             demandePriseEnChargeRepository.delete(otherDemande);
         }
+    }
+
+    /** Tout agent, mais les etablissements de sa region - et c'est elle qui traite le dossier. */
+    @Test
+    @Transactional
+    void leSecretaireMedicalOuvreUneDemandePourUnAgentDUneAutreRegion() throws Exception {
+        Region sienne = new Region().nom("Region du secretaire");
+        Region autre = new Region().nom("Region de l'agent");
+        em.persist(sienne);
+        em.persist(autre);
+        Direction direction = DirectionResourceIT.createEntity();
+        direction.setRegion(autre);
+        em.persist(direction);
+        Agent agent = AgentResourceIT.createEntity();
+        agent.setDirection(direction);
+        agent.setStatut(StatutAgent.ACTIF);
+        agent.setStatutValidation(StatutValidationAgent.VALIDE);
+        agent.setDateNaissance(LocalDate.now().minusYears(40));
+        em.persist(agent);
+        EtablissementSante proche = EtablissementSanteResourceIT.createEntity().code("ETS-PROCHE").region(sienne);
+        EtablissementSante lointain = EtablissementSanteResourceIT.createEntity().code("ETS-LOINTAIN").region(autre);
+        em.persist(proche);
+        em.persist(lointain);
+        persisterCompte("secretairemedical", sienne);
+        persisterCompte("infirmerieici", sienne);
+        persisterCompte("infirmerieailleurs", autre);
+        demandePriseEnCharge.setAgent(agent);
+        em.flush();
+
+        RequestPostProcessor secretaire = user("secretairemedical").authorities(
+            droits(
+                ActionsConstants.DEMANDE_TOUS_AGENTS,
+                ActionsConstants.AGENT_CONSULTER,
+                ActionsConstants.REFERENTIEL_CONSULTER,
+                ActionsConstants.DEMANDE_CONSULTER,
+                ActionsConstants.DEMANDE_CREER
+            )
+        );
+        restDemandePriseEnChargeMockMvc
+            .perform(get("/api/agents?id.equals=" + agent.getId()).with(secretaire))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.[*].id").value(hasItem(agent.getId().intValue())));
+        restDemandePriseEnChargeMockMvc
+            .perform(get("/api/etablissement-santes?size=2000").with(secretaire))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.[*].id").value(hasItem(proche.getId().intValue())))
+            .andExpect(jsonPath("$.[*].id").value(not(hasItem(lointain.getId().intValue()))));
+
+        demandePriseEnCharge.setEtablissementSante(lointain);
+        restDemandePriseEnChargeMockMvc.perform(ouvrir(secretaire)).andExpect(status().isForbidden());
+
+        demandePriseEnCharge.setEtablissementSante(proche);
+        String corps = restDemandePriseEnChargeMockMvc
+            .perform(ouvrir(secretaire))
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+        Long id = om.readValue(corps, DemandePriseEnChargeDTO.class).getId();
+        em.flush();
+        em.clear();
+
+        // L'auteur la suit, l'infirmerie de sa region la traite, celle de la region de l'agent ne la voit pas.
+        String[] infirmerie = {
+            AuthoritiesConstants.VALIDATEUR_INFIRMERIE,
+            ActionsConstants.DEMANDE_CONSULTER,
+            ActionsConstants.HISTORIQUE_CONSULTER,
+            ActionsConstants.PIECE_CONSULTER,
+            ActionsConstants.TACHE_CONSULTER,
+        };
+        RequestPostProcessor ici = user("infirmerieici").authorities(droits(infirmerie));
+        RequestPostProcessor ailleurs = user("infirmerieailleurs").authorities(droits(infirmerie));
+        for (RequestPostProcessor compte : List.of(secretaire, ici)) {
+            restDemandePriseEnChargeMockMvc.perform(get(ENTITY_API_URL_ID, id).with(compte)).andExpect(status().isOk());
+            restDemandePriseEnChargeMockMvc
+                .perform(get(ENTITY_API_URL + "?sort=id,desc").with(compte))
+                .andExpect(jsonPath("$.[*].id").value(hasItem(id.intValue())));
+        }
+        restDemandePriseEnChargeMockMvc.perform(get(ENTITY_API_URL_ID, id).with(ailleurs)).andExpect(status().isForbidden());
+        // Le journal et les pieces suivent le dossier.
+        String journal = "/api/historique-actions?demandeId.equals=" + id;
+        String pieces = "/api/piece-justificatives?demandeId=" + id;
+        restDemandePriseEnChargeMockMvc
+            .perform(get(journal).with(ici))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.[*].action").value(hasItem("CREATION")));
+        restDemandePriseEnChargeMockMvc.perform(get(pieces).with(ici)).andExpect(status().isOk());
+        restDemandePriseEnChargeMockMvc.perform(get(journal).with(ailleurs)).andExpect(status().isForbidden());
+        restDemandePriseEnChargeMockMvc.perform(get(pieces).with(ailleurs)).andExpect(status().isForbidden());
+        restDemandePriseEnChargeMockMvc.perform(get("/api/taches").with(ici)).andExpect(status().isOk());
+        restDemandePriseEnChargeMockMvc
+            .perform(get(ENTITY_API_URL + "?sort=id,desc").with(ailleurs))
+            .andExpect(jsonPath("$.[*].id").value(not(hasItem(id.intValue()))));
+    }
+
+    private void persisterCompte(String login, Region region) {
+        User compte = UserResourceIT.createEntity();
+        compte.setLogin(login);
+        compte.setEmail(login + "@localhost");
+        compte.setRegion(region);
+        em.persist(compte);
+    }
+
+    private static List<GrantedAuthority> droits(String... noms) {
+        return AuthorityUtils.createAuthorityList(noms);
+    }
+
+    private RequestBuilder ouvrir(RequestPostProcessor compte) throws Exception {
+        DemandePriseEnChargeDTO dto = demandePriseEnChargeMapper.toDto(demandePriseEnCharge);
+        return post(ENTITY_API_URL).with(compte).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(dto));
     }
 
     protected long getRepositoryCount() {

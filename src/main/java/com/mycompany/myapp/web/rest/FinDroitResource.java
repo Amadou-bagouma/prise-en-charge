@@ -12,6 +12,7 @@ import com.mycompany.myapp.service.PerimetreAgent;
 import com.mycompany.myapp.service.dto.DecisionFinDroitDTO;
 import com.mycompany.myapp.service.dto.FinDroitDTO;
 import com.mycompany.myapp.service.dto.MotifDTO;
+import com.mycompany.myapp.service.dto.ReintegrationDTO;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
@@ -83,9 +84,14 @@ public class FinDroitResource {
 
     @PostMapping("/agents/{id}/reintegration")
     @PreAuthorize(DECIDER_AGENT)
-    public ResponseEntity<FinDroitDTO> reintegrerAgent(@PathVariable("id") Long id, @Valid @RequestBody(required = false) MotifDTO motif) {
+    public ResponseEntity<FinDroitDTO> reintegrerAgent(
+        @PathVariable("id") Long id,
+        @Valid @RequestBody(required = false) ReintegrationDTO saisie
+    ) {
         perimetreAgent.exigerDansLePerimetre(id);
-        return ResponseEntity.ok(finDroitService.reintegrerAgent(id, motif == null ? null : motif.motif()));
+        return ResponseEntity.ok(
+            finDroitService.reintegrerAgent(id, saisie == null ? null : saisie.decision(), saisie == null ? null : saisie.motif())
+        );
     }
 
     @GetMapping("/agents/{id}/fins-droit")

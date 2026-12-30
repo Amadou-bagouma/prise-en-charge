@@ -8,11 +8,12 @@ import { FaIconLibrary } from '@fortawesome/angular-fontawesome';
 import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap/modal';
 import { provideTranslateService } from '@ngx-translate/core';
 import dayjs from 'dayjs/esm';
-import { of } from 'rxjs';
+import { EMPTY, of } from 'rxjs';
 
 import { fontAwesomeIcons } from 'app/config/font-awesome-icons';
 import { AccountService } from 'app/core/auth';
 import { IFinDroit, TypeFinDroit } from 'app/shared/fin-droit/fin-droit.model';
+import { FinDroitService } from 'app/shared/fin-droit/fin-droit.service';
 import { IAgent } from '../agent.model';
 
 import { AgentDetail } from './agent-detail';
@@ -95,8 +96,8 @@ describe('Agent Management Detail Component', () => {
       expect(causesProposees()).toContain('DEPART_RETRAITE');
     });
 
-    it('permet de réintégrer un détaché mis à la retraite, et lui seul', () => {
-      const retraite = { type: 'DEPART_RETRAITE', etat: 'APPLIQUEE' } as IFinDroit;
+    it('permet de réintégrer un détaché mis à la retraite par l’âge, et lui seul', () => {
+      const retraite = { type: 'DEPART_RETRAITE', etat: 'APPLIQUEE', creePar: 'systeme' } as IFinDroit;
       afficher({ id: 1, statut: 'RETRAITE', detache: true });
       comp.finsDroit.set([retraite]);
       expect(comp.peutReintegrer()).toBe(true);
@@ -104,6 +105,63 @@ describe('Agent Management Detail Component', () => {
       afficher({ id: 1, statut: 'RETRAITE', detache: false });
       comp.finsDroit.set([retraite]);
       expect(comp.peutReintegrer()).toBe(false);
+    });
+  });
+
+  describe('Réintégration', () => {
+    const peutReintegrer = (statut: IAgent['statut'], finDroit: Partial<IFinDroit> | null): boolean => {
+      fixture.componentRef.setInput('agent', { id: 1, statut });
+      fixture.detectChanges();
+      comp.finsDroit.set(finDroit ? [{ creePar: 'admin', ...finDroit } as IFinDroit] : []);
+      return comp.peutReintegrer();
+    };
+
+    it.each([
+      ['SUSPENDU', 'DISPONIBILITE'],
+      ['SUSPENDU', 'DETACHEMENT'],
+      ['RADIE', 'LICENCIEMENT'],
+      ['RADIE', 'REVOCATION'],
+      ['RADIE', 'DEMISSION'],
+      ['RADIE', 'FIN_CONTRAT'],
+      ['RADIE', 'AUTRE'],
+      ['RETRAITE', 'DEPART_RETRAITE'],
+      // Remis actif sans réintégration : la fin de droit est restée ouverte.
+      ['ACTIF', 'DISPONIBILITE'],
+    ] as const)('propose la réintégration : %s après %s', (statut, type) => {
+      expect(peutReintegrer(statut, { type, etat: 'APPLIQUEE' })).toBe(true);
+    });
+
+    it('ne la propose ni après un décès, ni sans fin de droit appliquée à l’agent lui-même', () => {
+      expect(peutReintegrer('DECEDE', { type: 'DECES', etat: 'APPLIQUEE' })).toBe(false);
+      expect(peutReintegrer('ACTIF', { type: 'DISPONIBILITE', etat: 'PROGRAMMEE' })).toBe(false);
+      expect(peutReintegrer('RADIE', { type: 'LICENCIEMENT', etat: 'LEVEE' })).toBe(false);
+      expect(peutReintegrer('RADIE', { type: 'DIVORCE', etat: 'APPLIQUEE', ayantDroitId: 7 })).toBe(false);
+      expect(peutReintegrer('SUSPENDU', null)).toBe(false);
+    });
+
+    it.each([
+      ['SUSPENDU', 'DISPONIBILITE', 'restent utilisables'],
+      ['RADIE', 'LICENCIEMENT', 'établir de nouvelles'],
+    ] as const)('dit ce que deviennent les cartes : %s après %s', (statut, type, texte) => {
+      peutReintegrer(statut, { type, etat: 'APPLIQUEE' });
+      const dialogue = { componentInstance: { explication: '' }, closed: of() };
+      vi.spyOn(TestBed.inject(NgbModal), 'open').mockReturnValue(dialogue as unknown as NgbModalRef);
+
+      comp.reintegrer();
+
+      expect(dialogue.componentInstance.explication).toContain(texte);
+    });
+
+    it('demande la décision de réintégration et l’envoie à part de l’observation', () => {
+      peutReintegrer('SUSPENDU', { type: 'DETACHEMENT', etat: 'APPLIQUEE' });
+      const dialogue = { componentInstance: { avecDecision: false }, closed: of({ decision: 'DEC-45', motif: 'Retour' }) };
+      vi.spyOn(TestBed.inject(NgbModal), 'open').mockReturnValue(dialogue as unknown as NgbModalRef);
+      const envoi = vi.spyOn(TestBed.inject(FinDroitService), 'reintegrerAgent').mockReturnValue(EMPTY);
+
+      comp.reintegrer();
+
+      expect(dialogue.componentInstance.avecDecision).toBe(true);
+      expect(envoi).toHaveBeenCalledWith(1, 'DEC-45', 'Retour');
     });
   });
 

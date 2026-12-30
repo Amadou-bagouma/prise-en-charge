@@ -43,9 +43,9 @@ export class FinDroitService {
     );
   }
 
-  reintegrerAgent(agentId: number, motif: string): Observable<unknown> {
+  reintegrerAgent(agentId: number, decision: string, motif: string): Observable<unknown> {
     return this.http
-      .post(`${this.api}/agents/${agentId}/reintegration`, { motif })
+      .post(`${this.api}/agents/${agentId}/reintegration`, { decision, motif })
       .pipe(tap(() => this.annoncer('L’agent est réintégré : ses droits sont rétablis.')));
   }
 

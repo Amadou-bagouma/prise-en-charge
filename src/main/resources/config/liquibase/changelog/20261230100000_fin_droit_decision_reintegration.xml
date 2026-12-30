@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        La decision qui reintegre un agent, a part de l'observation. Vide pour les reintegrations
+        deja faites : leur decision, si elle a ete notee, est restee dans le motif de cloture.
+    -->
+    <changeSet id="20261230100000-1" author="manual">
+        <addColumn tableName="fin_droit">
+            <column name="decision_reintegration" type="varchar(255)"/>
+        </addColumn>
+    </changeSet>
+</databaseChangeLog>

@@ -23,6 +23,7 @@ import com.mycompany.myapp.service.AvisTempsReel;
 import com.mycompany.myapp.service.ControleCompletudeDemande;
 import com.mycompany.myapp.service.ExpirationDemande;
 import com.mycompany.myapp.service.Parametres;
+import com.mycompany.myapp.service.PerimetreAgent;
 import com.mycompany.myapp.service.mapper.DemandePriseEnChargeMapper;
 import com.mycompany.myapp.web.rest.errors.BadRequestAlertException;
 import java.util.Optional;
@@ -78,6 +79,9 @@ class DemandePriseEnChargeServiceImplTest {
 
     @Mock
     private ControleCompletudeDemande controleCompletudeDemande;
+
+    @Mock
+    private PerimetreAgent perimetreAgent;
 
     @InjectMocks
     private DemandePriseEnChargeServiceImpl service;

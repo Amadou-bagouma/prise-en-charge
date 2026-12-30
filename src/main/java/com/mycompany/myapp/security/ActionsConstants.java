@@ -61,6 +61,9 @@ public final class ActionsConstants {
     public static final String DEMANDE_NOTIFIER = "ROLE_DEMANDE_NOTIFIER";
     public static final String DEMANDE_EXPORTER = "ROLE_DEMANDE_EXPORTER";
 
+    /** Voir les agents et ayants droit de toutes les regions, pour ouvrir une demande a leur nom. */
+    public static final String DEMANDE_TOUS_AGENTS = "ROLE_DEMANDE_TOUS_AGENTS";
+
     // --------------------------------------------------- pieces justificatives
     public static final String PIECE_CONSULTER = "ROLE_PIECE_CONSULTER";
     public static final String PIECE_AJOUTER = "ROLE_PIECE_AJOUTER";

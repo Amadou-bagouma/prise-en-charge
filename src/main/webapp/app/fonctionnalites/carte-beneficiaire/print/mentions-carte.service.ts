@@ -7,8 +7,7 @@ import { ParametreService } from 'app/fonctionnalites/parametre/service/parametr
 
 /** Ce qui s'imprime à l'identique au verso de toutes les cartes. */
 export interface MentionsCarte {
-  /** Les numéros à appeler, pour qui trouve une carte perdue. */
-  telephoneDirection: string;
+  /** Le numéro à appeler, pour qui trouve une carte perdue. */
   telephoneInfirmerie: string;
   /** Le nom du directeur général, imprimé sous sa signature : une signature seule ne se lit pas. */
   nomDirecteur: string;
@@ -16,14 +15,14 @@ export interface MentionsCarte {
   signature: string | null;
 }
 
-export const MENTIONS_VIDES: MentionsCarte = { telephoneDirection: '', telephoneInfirmerie: '', nomDirecteur: '', signature: null };
+export const MENTIONS_VIDES: MentionsCarte = { telephoneInfirmerie: '', nomDirecteur: '', signature: null };
 
 @Service()
 export class MentionsCarteService {
   private readonly parametreService = inject(ParametreService);
 
   /**
-   * Va chercher au référentiel le nom du directeur général, sa signature et les téléphones.
+   * Va chercher au référentiel le nom du directeur général, sa signature et le téléphone.
    *
    * Une carte sans signature s'imprime quand même : bloquer l'impression parce qu'une image
    * manque au référentiel laisserait l'agent sans carte pour une raison qui ne le regarde pas.
@@ -34,7 +33,6 @@ export class MentionsCarteService {
       switchMap(parametres => {
         const valeur = (code: string): string => parametres.find((p: IParametre) => p.code === code)?.valeur ?? '';
         const mentions: MentionsCarte = {
-          telephoneDirection: valeur('TELEPHONE_DIRECTION_GENERALE'),
           telephoneInfirmerie: valeur('TELEPHONE_INFIRMERIE'),
           nomDirecteur: valeur('NOM_DIRECTEUR_GENERAL'),
           signature: null,

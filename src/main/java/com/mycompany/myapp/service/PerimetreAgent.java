@@ -136,8 +136,26 @@ public class PerimetreAgent {
             AuthoritiesConstants.ADMIN,
             AuthoritiesConstants.VERIFICATEUR_RH,
             AuthoritiesConstants.VALIDATEUR_DRH,
-            AuthoritiesConstants.VALIDATEUR_INFIRMERIE
+            AuthoritiesConstants.VALIDATEUR_INFIRMERIE,
+            ActionsConstants.DEMANDE_TOUS_AGENTS
         );
+    }
+
+    /**
+     * La region a laquelle borner la lecture des agents et des ayants droit.
+     *
+     * <p>Qui saisit les demandes recoit des agents de tout le pays : il les voit tous, en lecture.
+     * Tout le reste - etablissements, dossiers, modification d'une fiche - reste borne a sa region.
+     */
+    private Optional<Long> regionDesBeneficiaires() {
+        return SecurityUtils.hasCurrentUserThisAuthority(ActionsConstants.DEMANDE_TOUS_AGENTS) ? Optional.empty() : regionDuCompteCourant();
+    }
+
+    /** Refuse de lire un agent, ou ce qui s'y rapporte, a qui ne le voit pas dans ses listes. */
+    public void exigerBeneficiaireVisible(Long agentConcerne) {
+        if (estBorne() || regionDesBeneficiaires().isPresent()) {
+            exigerDansLePerimetre(agentConcerne);
+        }
     }
 
     /**
@@ -274,9 +292,40 @@ public class PerimetreAgent {
         if (demandeId == null || (!estBorne() && regionDuCompteCourant().isEmpty())) {
             return;
         }
-        exigerDansLePerimetre(
-            demandePriseEnChargeRepository.findById(demandeId).map(DemandePriseEnCharge::getAgent).map(Agent::getId).orElse(null)
-        );
+        exigerDossierDansLePerimetre(demandePriseEnChargeRepository.findById(demandeId).orElse(null));
+    }
+
+    /**
+     * Un dossier releve de la region ou il a ete ouvert, et non de celle de son agent : c'est elle
+     * qui le controle et le valide.
+     */
+    private void exigerDossierDansLePerimetre(DemandePriseEnCharge demande) {
+        if (estBorne()) {
+            exigerDansLePerimetre(demande == null || demande.getAgent() == null ? null : demande.getAgent().getId());
+            return;
+        }
+        Long regionDuDossier = demande == null || demande.getRegion() == null ? null : demande.getRegion().getId();
+        regionDuCompteCourant().ifPresent(sienne -> {
+            if (!sienne.equals(regionDuDossier)) {
+                throw new AccessDeniedException("Ce dossier releve d'une autre region que la votre");
+            }
+        });
+    }
+
+    /**
+     * La region qui traitera un dossier ouvert par le compte courant : la sienne. Un compte sans
+     * region, comme l'administration, laisse le dossier a la region de l'agent.
+     */
+    public Optional<Region> regionDuNouveauDossier(Long agentId) {
+        Optional<Long> regionDuCompte = regionDesEtablissements().filter(region -> region != AUCUNE_REGION);
+        if (regionDuCompte.isPresent()) {
+            return regionDuCompte.map(id -> {
+                Region region = new Region();
+                region.setId(id);
+                return region;
+            });
+        }
+        return Optional.ofNullable(agentId).flatMap(agentRepository::findById).map(Agent::getDirection).map(Direction::getRegion);
     }
 
     /** Meme regle, pour une piece justificative : c'est le perimetre de son dossier. */
@@ -284,14 +333,7 @@ public class PerimetreAgent {
         if (pieceId == null || (!estBorne() && regionDuCompteCourant().isEmpty())) {
             return;
         }
-        exigerDansLePerimetre(
-            pieceJustificativeRepository
-                .findById(pieceId)
-                .map(PieceJustificative::getDemande)
-                .map(DemandePriseEnCharge::getAgent)
-                .map(Agent::getId)
-                .orElse(null)
-        );
+        exigerDossierDansLePerimetre(pieceJustificativeRepository.findById(pieceId).map(PieceJustificative::getDemande).orElse(null));
     }
 
     /** Meme regle, pour une carte : c'est la region de l'agent qui la porte. */
@@ -351,10 +393,17 @@ public class PerimetreAgent {
 
     /** Le filtre de region a imposer aux criteres, ou rien pour un compte a portee nationale. */
     public Optional<LongFilter> filtreRegion() {
-        return regionDuCompteCourant().map(sienne -> {
-            LongFilter filtre = new LongFilter();
-            filtre.setEquals(sienne);
-            return filtre;
-        });
+        return regionDuCompteCourant().map(PerimetreAgent::egalA);
+    }
+
+    /** Le meme filtre pour lire les agents et les ayants droit : rien pour qui les voit tous. */
+    public Optional<LongFilter> filtreRegionBeneficiaires() {
+        return regionDesBeneficiaires().map(PerimetreAgent::egalA);
+    }
+
+    private static LongFilter egalA(Long region) {
+        LongFilter filtre = new LongFilter();
+        filtre.setEquals(region);
+        return filtre;
     }
 }

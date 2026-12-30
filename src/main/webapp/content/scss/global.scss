@@ -2681,6 +2681,12 @@ ngb-datepicker .ngb-dp-navigation-select > .form-select {
   gap: var(--space-1);
 }
 
+/* L'heure ne prend que la place de « hh:mm » : le reste revient à la date. */
+.pec-form__date > .pec-form__heure {
+  flex: 0 0 5.5rem;
+  width: 5.5rem;
+}
+
 .pec-form__photo {
   display: flex;
   flex-wrap: wrap;

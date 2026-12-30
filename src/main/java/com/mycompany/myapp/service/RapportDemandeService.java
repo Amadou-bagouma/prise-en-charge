@@ -75,7 +75,7 @@ public class RapportDemandeService {
     private static final DateTimeFormatter FORMAT_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     /** Logo facultatif : le bon se compose sans lui s'il manque. */
-    private static final String LOGO_CLASSPATH = "static/content/images/logo-cnss.png";
+    private static final String LOGO_CLASSPATH = "static/content/images/logo-cnss-rond.png";
 
     /** Les types de soin qui ont leur propre case ; tout autre type coche « AUTRES ». */
     private static final Set<String> CODES_IMPRIME = Set.of(

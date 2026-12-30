@@ -129,6 +129,7 @@
                 formControlName="dateNaissance"
                 ngbDatepicker
                 #dateNaissanceDp="ngbDatepicker"
+                [maxDate]="aujourdhui"
                 [placeholder]="'entity.saisie.formatDate' | translate"
                 [attr.aria-invalid]="dateNaissanceEnErreur ? 'true' : null"
                 [attr.aria-describedby]="dateNaissanceEnErreur ? 'erreur_dateNaissance' : null"
@@ -148,7 +149,7 @@
                 id="erreur_dateNaissance"
                 data-cy="erreur-dateNaissance"
                 jhiTranslate="entity.saisie.dateInvalide"
-                >Saisissez une date valide, au format aaaa-mm-jj, ou utilisez le calendrier.</span
+                >Saisissez une date valide, au format jj-mm-aa, ou utilisez le calendrier.</span
               >
             }
           </div>
@@ -325,7 +326,7 @@
             </div>
             @if (dateEmbaucheEnErreur) {
               <span class="pec-champ__err" id="erreur_dateEmbauche" data-cy="erreur-dateEmbauche" jhiTranslate="entity.saisie.dateInvalide"
-                >Saisissez une date valide, au format aaaa-mm-jj, ou utilisez le calendrier.</span
+                >Saisissez une date valide, au format jj-mm-aa, ou utilisez le calendrier.</span
               >
             }
           </div>
@@ -390,7 +391,7 @@
 
           <div class="pec-champ">
             <label class="pec-champ__lib" for="field_personneAContacter"
-              ><span jhiTranslate="peccnssApp.agent.personneAContacter">Personnel à contacter en cas de problème</span></label
+              ><span jhiTranslate="peccnssApp.agent.personneAContacter">Numéro à contacter en cas de problème</span></label
             >
             <input
               type="text"

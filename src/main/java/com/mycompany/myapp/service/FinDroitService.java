@@ -210,19 +210,19 @@ public class FinDroitService {
     // ================================================================== reintegrer
 
     /**
-     * Rend son droit a un agent : fin de disponibilite ou de detachement, annulation d'une decision.
+     * Rend son droit a un agent, quelle que soit la fin de droit appliquee : disponibilite, detachement,
+     * licenciement, demission, retraite anticipee... Seuls le deces et l'age de la retraite l'excluent.
      *
      * <p>Ses ayants droit retrouvent la situation qui etait la leur (voir
      * {@link RepercussionStatutAyantDroit}). Les cartes abregees ne sont pas prolongees : une
      * nouvelle carte s'etablit, comme pour tout titulaire.
+     *
+     * @param decision la reference de la decision de reintegration, gardee a part de l'observation.
      */
-    public FinDroitDTO reintegrerAgent(Long agentId, String observation) {
+    public FinDroitDTO reintegrerAgent(Long agentId, String decision, String observation) {
         Agent agent = agentRepository
             .findById(agentId)
             .orElseThrow(() -> new BadRequestAlertException("Cet agent n'existe pas", ENTITY_NAME, "agent.introuvable"));
-        if (agent.getStatut() == StatutAgent.ACTIF) {
-            throw new BadRequestAlertException("Cet agent est deja actif", ENTITY_NAME, "deja.actif");
-        }
         if (agent.getStatut() == StatutAgent.DECEDE) {
             throw new BadRequestAlertException("Un agent decede ne se reintegre pas", ENTITY_NAME, "decede");
         }
@@ -233,29 +233,30 @@ public class FinDroitService {
                 "reintegration.age.retraite"
             );
         }
-        FinDroit suspension = finDroitRepository
+        List<FinDroit> enCours = finDroitRepository
             .findDeLAgent(agentId, EtatFinDroit.APPLIQUEE)
             .stream()
-            .filter(f -> f.getType().temporaire() || retraiteInjustifiee(f))
-            .findFirst()
-            .orElseThrow(() ->
-                new BadRequestAlertException(
-                    "Seul un detachement ou une disponibilite en cours permet la reintegration d'un agent",
-                    ENTITY_NAME,
-                    "reintegration.disponibilite"
-                )
-            );
-        if (agent.getStatut() != StatutAgent.SUSPENDU && !retraiteInjustifiee(suspension)) {
+            .filter(f -> f.getType() != TypeFinDroit.DECES)
+            .toList();
+        // Un agent remis actif sans reintegration garde une fin de droit ouverte : elle se leve ici aussi.
+        if (enCours.isEmpty() && agent.getStatut() == StatutAgent.ACTIF) {
+            throw new BadRequestAlertException("Cet agent est deja actif", ENTITY_NAME, "deja.actif");
+        }
+        if (enCours.isEmpty()) {
             throw new BadRequestAlertException(
-                "L'agent n'est ni en disponibilite ni en detachement",
+                "Aucune fin de droit appliquee ne permet la reintegration de cet agent",
                 ENTITY_NAME,
-                "reintegration.disponibilite"
+                "reintegration.sansfindroit"
             );
         }
         String motif = "Réintégration" + suffixe(observation);
         agentService.changerStatut(agentId, StatutAgent.ACTIF.name(), motif);
-        cloturer(suspension, EtatFinDroit.LEVEE, motif);
-        return versDto(suspension);
+        // Un agent actif ne garde aucune fin de droit en cours.
+        enCours.forEach(f -> {
+            f.setDecisionReintegration(nettoyer(decision));
+            cloturer(f, EtatFinDroit.LEVEE, motif);
+        });
+        return versDto(enCours.getFirst());
     }
 
     /** Rend son droit a un ayant droit. Refuse si son agent n'est pas lui-meme couvert. */
@@ -768,6 +769,7 @@ public class FinDroitService {
             null,
             null,
             null,
+            null,
             null
         );
     }
@@ -796,7 +798,8 @@ public class FinDroitService {
             f.getAppliqueLe(),
             f.getClotureLe(),
             f.getCloturePar(),
-            f.getMotifCloture()
+            f.getMotifCloture(),
+            f.getDecisionReintegration()
         );
     }
 

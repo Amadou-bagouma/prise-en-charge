@@ -206,6 +206,7 @@
                 formControlName="dateNaissance"
                 ngbDatepicker
                 #dateNaissanceDp="ngbDatepicker"
+                [maxDate]="aujourdhui"
                 [placeholder]="'entity.saisie.formatDate' | translate"
                 [attr.aria-invalid]="dateNaissanceEnErreur ? 'true' : null"
                 [attr.aria-describedby]="dateNaissanceEnErreur ? 'erreur_dateNaissance' : null"
@@ -225,7 +226,7 @@
                 id="erreur_dateNaissance"
                 data-cy="erreur-dateNaissance"
                 jhiTranslate="entity.saisie.dateInvalide"
-                >Saisissez une date valide, au format aaaa-mm-jj, ou utilisez le calendrier.</span
+                >Saisissez une date valide, au format jj-mm-aa, ou utilisez le calendrier.</span
               >
             }
           </div>

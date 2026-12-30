@@ -138,8 +138,10 @@
     "saisie": {
       "incompleteTitre": "The record cannot be saved",
       "incompleteTexte": "Complete or correct the fields flagged below.",
-      "dateInvalide": "Enter a valid date, as yyyy-mm-dd, or use the calendar.",
-      "formatDate": "yyyy-mm-dd",
+      "dateInvalide": "Enter a valid date, as dd-mm-yy, or use the calendar.",
+      "dateHeureInvalide": "Enter a valid date (dd-mm-yy) and time (hh:mm).",
+      "heure": "Time",
+      "formatDate": "dd-mm-yy",
       "ouvrirCalendrier": "Open the calendar",
       "retirerPhoto": "Remove the photo",
       "retour": "Back"

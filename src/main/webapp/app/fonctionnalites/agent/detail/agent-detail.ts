@@ -20,7 +20,7 @@ import { FinDroitDialog } from 'app/shared/fin-droit/fin-droit-dialog';
 import { FinDroitHistorique } from 'app/shared/fin-droit/fin-droit-historique';
 import { DEPART_RETRAITE, IFinDroit, TYPES_FIN_DROIT_AGENT } from 'app/shared/fin-droit/fin-droit.model';
 import { DecisionFinDroit, FinDroitService } from 'app/shared/fin-droit/fin-droit.service';
-import { MotifDialog } from 'app/shared/fin-droit/motif-dialog';
+import { MotifDialog, SaisieMotif } from 'app/shared/fin-droit/motif-dialog';
 import { STATUTS_AGENT, STATUTS_AYANT_DROIT, libelleStatut, tonStatut } from 'app/shared/statut/statuts';
 import { IAyantDroit } from 'app/fonctionnalites/ayant-droit/ayant-droit.model';
 import { AyantDroitService } from 'app/fonctionnalites/ayant-droit/service/ayant-droit.service';
@@ -174,19 +174,27 @@ export class AgentDetail {
 
   /** La fin de droit de l'agent lui-même qui attend sa date d'effet. */
   readonly finDroitProgrammee = computed(() => this.finsDroit().find(f => !f.ayantDroitId && f.etat === 'PROGRAMMEE') ?? null);
-  /** Une suspension se lève ; une retraite aussi, si l'agent est détaché à la CNSS ou l'a reçue trop tôt. */
+  /** La fin de droit en cours qu'une réintégration lèverait. Un décès ne se lève pas. */
+  readonly finDroitALever = computed(
+    () => this.finsDroit().find(f => !f.ayantDroitId && f.etat === 'APPLIQUEE' && f.type !== 'DECES') ?? null,
+  );
+  /**
+   * Toute fin de droit appliquée se lève, même si l'agent a été remis actif sans réintégration. Seule exception ici : la retraite posée par le traitement
+   * automatique, car l'âge est atteint et le serveur refuserait - sauf agent détaché à la CNSS ou sorti trop tôt.
+   */
   readonly peutReintegrer = computed(() => {
-    const appliquees = this.finsDroit().filter(f => !f.ayantDroitId && f.etat === 'APPLIQUEE');
-    if (this.statutAffiche() === 'RETRAITE') {
+    const finDroit = this.finDroitALever();
+    const statut = this.statutAffiche();
+    if (!finDroit || !statut || statut === 'DECEDE') {
+      return false;
+    }
+    if (finDroit.type === DEPART_RETRAITE && finDroit.creePar === 'systeme') {
       const agent = this.agentAffiche();
       // « Né vers » : le traitement automatique l'a sorti au 1er janvier, il est couvert jusqu'au 31 décembre.
-      const tropTot = (f: IFinDroit): boolean =>
-        !!agent?.neVers && f.creePar === 'systeme' && !!f.dateEffet?.endOf('year').startOf('day').isAfter(dayjs());
-      return appliquees.some(f => f.type === DEPART_RETRAITE && (!!agent?.detache || tropTot(f)));
+      const tropTot = !!agent?.neVers && !!finDroit.dateEffet?.endOf('year').startOf('day').isAfter(dayjs());
+      return !!agent?.detache || tropTot;
     }
-    return (
-      this.statutAffiche() === 'SUSPENDU' && appliquees.some(f => TYPES_FIN_DROIT_AGENT.some(t => t.temporaire && t.valeur === f.type))
-    );
+    return true;
   });
 
   readonly peutDeciderFinDroit = computed(() => this.accountService.hasAnyAuthority([Action.AGENT_CHANGER_STATUT, Authority.ADMIN]));
@@ -267,7 +275,7 @@ export class AgentDetail {
     });
   }
 
-  /** Rend son droit à l'agent : fin de disponibilité ou de détachement, décision annulée. */
+  /** Rend son droit à l'agent, quelle que soit la fin de droit appliquée. */
   reintegrer(): void {
     const agent = this.agent();
     if (!agent?.id) {
@@ -276,11 +284,18 @@ export class AgentDetail {
     const modalRef = this.modalService.open(MotifDialog, { backdrop: 'static' });
     modalRef.componentInstance.titre = 'Réintégration';
     modalRef.componentInstance.intitule = `${this.identite()} — matricule ${agent.matricule ?? ''}`;
-    modalRef.componentInstance.explication =
-      'L’agent redevient actif et ses ayants droit retrouvent leurs droits. Ses cartes encore valides restent utilisables ; les fins de droit indépendantes, comme la limite d’âge d’un enfant, restent appliquées.';
+    // Seules la disponibilité et le détachement laissent les cartes intactes : les autres causes les ont arrêtées.
+    const temporaire = TYPES_FIN_DROIT_AGENT.some(t => t.temporaire && t.valeur === this.finDroitALever()?.type);
+    const cartes = temporaire
+      ? 'Ses cartes encore valides restent utilisables'
+      : 'Les cartes arrêtées par la fin de droit ne sont pas prolongées : il faudra en établir de nouvelles';
+    const effet =
+      this.statutAffiche() === 'ACTIF' ? 'L’agent est déjà actif : la fin de droit restée ouverte est levée' : 'L’agent redevient actif';
+    modalRef.componentInstance.explication = `${effet} et ses ayants droit retrouvent leurs droits. ${cartes} ; les fins de droit indépendantes, comme la limite d’âge d’un enfant, restent appliquées.`;
     modalRef.componentInstance.action = 'Réintégrer';
-    modalRef.closed.subscribe((motif: string) => {
-      this.finDroitService.reintegrerAgent(agent.id, motif).subscribe(() => this.rafraichirSituation(agent.id));
+    modalRef.componentInstance.avecDecision = true;
+    modalRef.closed.subscribe(({ decision, motif }: SaisieMotif) => {
+      this.finDroitService.reintegrerAgent(agent.id, decision, motif).subscribe(() => this.rafraichirSituation(agent.id));
     });
   }
 
@@ -294,7 +309,7 @@ export class AgentDetail {
     modalRef.componentInstance.intitule = `${finDroit.libelleType} — ${finDroit.dateEffet?.format('DD/MM/YYYY') ?? ''}`;
     modalRef.componentInstance.explication = 'Elle ne s’appliquera pas. Elle reste visible dans l’historique, comme annulée.';
     modalRef.componentInstance.action = 'Annuler la fin de droit';
-    modalRef.closed.subscribe((motif: string) => {
+    modalRef.closed.subscribe(({ motif }: SaisieMotif) => {
       this.finDroitService.annuler(finDroit.id!, motif).subscribe(() => this.chargerFinsDroit(agentId));
     });
   }

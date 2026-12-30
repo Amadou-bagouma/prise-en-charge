@@ -81,6 +81,10 @@ public class FinDroit implements Serializable {
     @Column(name = "motif_cloture", length = 500)
     private String motifCloture;
 
+    /** La decision qui reintegre l'agent, quand la fin de droit est levee. */
+    @Column(name = "decision_reintegration", length = 255)
+    private String decisionReintegration;
+
     public Long getId() {
         return id;
     }
@@ -191,6 +195,14 @@ public class FinDroit implements Serializable {
 
     public void setMotifCloture(String motifCloture) {
         this.motifCloture = motifCloture;
+    }
+
+    public String getDecisionReintegration() {
+        return decisionReintegration;
+    }
+
+    public void setDecisionReintegration(String decisionReintegration) {
+        this.decisionReintegration = decisionReintegration;
     }
 
     @Override

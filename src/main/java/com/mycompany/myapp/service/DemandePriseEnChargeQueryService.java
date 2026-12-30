@@ -135,11 +135,7 @@ public class DemandePriseEnChargeQueryService extends QueryService<DemandePriseE
                     buildStringSpecification(criteria.getObservation(), DemandePriseEnCharge_.observation),
                     buildSpecification(criteria.getAgentId(), root -> root.join(DemandePriseEnCharge_.agent, JoinType.LEFT).get(Agent_.id)),
                     buildSpecification(criteria.getRegionId(), root ->
-                        root
-                            .join(DemandePriseEnCharge_.agent, JoinType.LEFT)
-                            .join(Agent_.direction, JoinType.LEFT)
-                            .join(Direction_.region, JoinType.LEFT)
-                            .get(Region_.id)
+                        root.join(DemandePriseEnCharge_.region, JoinType.LEFT).get(Region_.id)
                     ),
                     buildSpecification(criteria.getAyantDroitId(), root ->
                         root.join(DemandePriseEnCharge_.ayantDroit, JoinType.LEFT).get(AyantDroit_.id)

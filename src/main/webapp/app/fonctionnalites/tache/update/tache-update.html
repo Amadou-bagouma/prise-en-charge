@@ -221,64 +221,34 @@
               ><span jhiTranslate="peccnssApp.tache.dateCreation">Date de création</span>
               <span class="pec-champ__req" aria-hidden="true">*</span></label
             >
-            <input
-              type="datetime-local"
-              class="pec-champ__ctrl"
-              name="dateCreation"
-              id="field_dateCreation"
-              data-cy="dateCreation"
-              formControlName="dateCreation"
-              [attr.aria-invalid]="dateCreationEnErreur ? 'true' : null"
-              [attr.aria-describedby]="dateCreationEnErreur ? 'erreur_dateCreation' : null"
-              aria-required="true"
-            />
-            @if (dateCreationEnErreur) {
-              <span class="pec-champ__err" id="erreur_dateCreation" data-cy="erreur-dateCreation" jhiTranslate="entity.validation.required"
-                >Ce champ est obligatoire.</span
-              >
-            }
+            <jhi-champ-date-heure nom="dateCreation" formControlName="dateCreation" obligatoire [erreur]="dateCreationEnErreur" />
           </div>
 
-          <div class="pec-champ pec-champ--mono">
+          @let dateAssignationRef = editForm.controls.dateAssignation;
+          @let dateAssignationEnErreur = dateAssignationRef.invalid && (dateAssignationRef.dirty || dateAssignationRef.touched);
+          <div class="pec-champ pec-champ--mono" [class.pec-champ--erreur]="dateAssignationEnErreur">
             <label class="pec-champ__lib" for="field_dateAssignation"
               ><span jhiTranslate="peccnssApp.tache.dateAssignation">Date d’assignation</span></label
             >
-            <input
-              type="datetime-local"
-              class="pec-champ__ctrl"
-              name="dateAssignation"
-              id="field_dateAssignation"
-              data-cy="dateAssignation"
-              formControlName="dateAssignation"
-            />
+            <jhi-champ-date-heure nom="dateAssignation" formControlName="dateAssignation" [erreur]="dateAssignationEnErreur" />
           </div>
 
-          <div class="pec-champ pec-champ--mono">
+          @let dateEcheanceRef = editForm.controls.dateEcheance;
+          @let dateEcheanceEnErreur = dateEcheanceRef.invalid && (dateEcheanceRef.dirty || dateEcheanceRef.touched);
+          <div class="pec-champ pec-champ--mono" [class.pec-champ--erreur]="dateEcheanceEnErreur">
             <label class="pec-champ__lib" for="field_dateEcheance"
               ><span jhiTranslate="peccnssApp.tache.dateEcheance">Date d’échéance</span></label
             >
-            <input
-              type="datetime-local"
-              class="pec-champ__ctrl"
-              name="dateEcheance"
-              id="field_dateEcheance"
-              data-cy="dateEcheance"
-              formControlName="dateEcheance"
-            />
+            <jhi-champ-date-heure nom="dateEcheance" formControlName="dateEcheance" [erreur]="dateEcheanceEnErreur" />
           </div>
 
-          <div class="pec-champ pec-champ--mono">
+          @let dateTerminaisonRef = editForm.controls.dateTerminaison;
+          @let dateTerminaisonEnErreur = dateTerminaisonRef.invalid && (dateTerminaisonRef.dirty || dateTerminaisonRef.touched);
+          <div class="pec-champ pec-champ--mono" [class.pec-champ--erreur]="dateTerminaisonEnErreur">
             <label class="pec-champ__lib" for="field_dateTerminaison"
               ><span jhiTranslate="peccnssApp.tache.dateTerminaison">Date de terminaison</span></label
             >
-            <input
-              type="datetime-local"
-              class="pec-champ__ctrl"
-              name="dateTerminaison"
-              id="field_dateTerminaison"
-              data-cy="dateTerminaison"
-              formControlName="dateTerminaison"
-            />
+            <jhi-champ-date-heure nom="dateTerminaison" formControlName="dateTerminaison" [erreur]="dateTerminaisonEnErreur" />
           </div>
 
           <div class="pec-champ pec-form__pleine">

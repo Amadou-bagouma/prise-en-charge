@@ -30,6 +30,7 @@ import com.mycompany.myapp.service.ControleCompletudeDemande;
 import com.mycompany.myapp.service.DemandePriseEnChargeService;
 import com.mycompany.myapp.service.ExpirationDemande;
 import com.mycompany.myapp.service.Parametres;
+import com.mycompany.myapp.service.PerimetreAgent;
 import com.mycompany.myapp.service.dto.DemandePriseEnChargeDTO;
 import com.mycompany.myapp.service.dto.TypeSoinDTO;
 import com.mycompany.myapp.service.mapper.DemandePriseEnChargeMapper;
@@ -92,6 +93,8 @@ public class DemandePriseEnChargeServiceImpl implements DemandePriseEnChargeServ
 
     private final ControleCompletudeDemande controleCompletudeDemande;
 
+    private final PerimetreAgent perimetreAgent;
+
     private static final List<StatutTache> STATUTS_TACHE_CLOTURES = List.of(StatutTache.TERMINEE, StatutTache.ANNULEE);
 
     private static final DateTimeFormatter REFERENCE_DATE_FORMATTER = DateTimeFormatter.ofPattern("yyMMdd");
@@ -109,8 +112,10 @@ public class DemandePriseEnChargeServiceImpl implements DemandePriseEnChargeServ
         ExpirationDemande expirationDemande,
         AvisTempsReel avisTempsReel,
         Parametres parametres,
-        ControleCompletudeDemande controleCompletudeDemande
+        ControleCompletudeDemande controleCompletudeDemande,
+        PerimetreAgent perimetreAgent
     ) {
+        this.perimetreAgent = perimetreAgent;
         this.demandePriseEnChargeRepository = demandePriseEnChargeRepository;
         this.demandePriseEnChargeMapper = demandePriseEnChargeMapper;
         this.userRepository = userRepository;
@@ -146,6 +151,8 @@ public class DemandePriseEnChargeServiceImpl implements DemandePriseEnChargeServ
         // aucune valeur.
         demandePriseEnCharge.setDateEcheance(now.plus(validiteJours(), ChronoUnit.DAYS));
         demandePriseEnCharge.setStatut(StatutDemande.EN_SAISIE);
+        Agent agent = demandePriseEnCharge.getAgent();
+        demandePriseEnCharge.setRegion(perimetreAgent.regionDuNouveauDossier(agent == null ? null : agent.getId()).orElse(null));
         demandePriseEnCharge = demandePriseEnChargeRepository.save(demandePriseEnCharge);
         logHistorique(demandePriseEnCharge, currentUser, "CREATION", "Dossier ouvert, en cours de saisie", null);
         return demandePriseEnChargeMapper.toDto(demandePriseEnCharge);
@@ -170,6 +177,7 @@ public class DemandePriseEnChargeServiceImpl implements DemandePriseEnChargeServ
         demandePriseEnCharge.setGestionnaireCreateur(existante.getGestionnaireCreateur());
         demandePriseEnCharge.setDateCreation(existante.getDateCreation());
         demandePriseEnCharge.setMotifRejet(existante.getMotifRejet());
+        demandePriseEnCharge.setRegion(existante.getRegion());
         demandePriseEnCharge.setDateModification(Instant.now());
         demandePriseEnCharge = demandePriseEnChargeRepository.save(demandePriseEnCharge);
         return demandePriseEnChargeMapper.toDto(demandePriseEnCharge);

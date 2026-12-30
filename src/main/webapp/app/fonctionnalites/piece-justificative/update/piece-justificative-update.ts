@@ -11,6 +11,7 @@ import { IDemandePriseEnCharge } from 'app/fonctionnalites/demande-prise-en-char
 import { DemandePriseEnChargeService } from 'app/fonctionnalites/demande-prise-en-charge/service/demande-prise-en-charge.service';
 import { AlertError } from 'app/shared/alert';
 import { ConfirmService } from 'app/shared/confirm';
+import { ChampDateHeure } from 'app/shared/formulaire/champ-date-heure';
 import { focaliserPremierChampEnErreur } from 'app/shared/formulaire/champ-en-erreur';
 import { TranslateDirective } from 'app/shared/language';
 import { FichierLu, RefusFichier, TYPES_ACCEPTES, lireFichier, refusDuFichier, tailleLisible } from '../fichier-piece';
@@ -25,7 +26,7 @@ const OPTIONS_PAR_LISTE = 500;
 @Component({
   selector: 'jhi-piece-justificative-update',
   templateUrl: './piece-justificative-update.html',
-  imports: [TranslateDirective, FontAwesomeModule, AlertError, ReactiveFormsModule],
+  imports: [TranslateDirective, FontAwesomeModule, AlertError, ReactiveFormsModule, ChampDateHeure],
 })
 export class PieceJustificativeUpdate implements OnInit {
   readonly isSaving = signal(false);

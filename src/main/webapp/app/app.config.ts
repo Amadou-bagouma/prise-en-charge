@@ -13,7 +13,7 @@ import {
 } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 
-import { NgbDateAdapter, NgbDatepickerI18n } from '@ng-bootstrap/ng-bootstrap/datepicker';
+import { NgbDateAdapter, NgbDateParserFormatter, NgbDatepickerI18n } from '@ng-bootstrap/ng-bootstrap/datepicker';
 import { environment } from 'environments/environment';
 
 import { cacheReferentielInterceptor } from 'app/core/cache/cache-referentiel';
@@ -29,6 +29,7 @@ import { provideTranslation } from 'app/shared/language';
 import { AppPageTitleStrategy } from './app-page-title-strategy';
 import routes from './app.routes';
 import { NgbDateDayjsAdapter } from './config/datepicker-adapter';
+import { DateFrancaiseParserFormatter } from './config/datepicker-format';
 import { DatepickerI18n } from './config/datepicker-i18n';
 
 const routerFeatures: RouterFeatures[] = [
@@ -70,6 +71,7 @@ export const appConfig: ApplicationConfig = {
     Title,
     { provide: LOCALE_ID, useValue: 'en' },
     { provide: NgbDateAdapter, useClass: NgbDateDayjsAdapter },
+    { provide: NgbDateParserFormatter, useClass: DateFrancaiseParserFormatter },
     { provide: NgbDatepickerI18n, useClass: DatepickerI18n },
     { provide: TitleStrategy, useClass: AppPageTitleStrategy },
   ],

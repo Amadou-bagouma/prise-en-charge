@@ -8,6 +8,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { NgbInputDatepicker } from '@ng-bootstrap/ng-bootstrap/datepicker';
 import { Observable, finalize, map } from 'rxjs';
 
+import { aujourdhui } from 'app/config/datepicker-format';
 import { DataUtils, FileLoadError } from 'app/core/util/data-util.service';
 import { AlertService } from 'app/core/util/alert.service';
 import { IDirection } from 'app/fonctionnalites/direction/direction.model';
@@ -43,6 +44,7 @@ export class AgentUpdate implements OnInit {
   sexeValues = Object.keys(Sexe);
   groupeAgentValues = Object.keys(GroupeAgent);
   readonly groupeSanguinValues = GROUPES_SANGUINS;
+  readonly aujourdhui = aujourdhui();
   protected readonly neUnPremierJanvier = neUnPremierJanvier;
 
   directionsSharedCollection = signal<IDirection[]>([]);

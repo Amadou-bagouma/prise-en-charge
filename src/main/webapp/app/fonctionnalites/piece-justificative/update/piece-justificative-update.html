@@ -140,22 +140,7 @@
               ><span jhiTranslate="peccnssApp.pieceJustificative.dateAjout">Date d’ajout</span>
               <span class="pec-champ__req" aria-hidden="true">*</span></label
             >
-            <input
-              type="datetime-local"
-              class="pec-champ__ctrl"
-              name="dateAjout"
-              id="field_dateAjout"
-              data-cy="dateAjout"
-              formControlName="dateAjout"
-              [attr.aria-invalid]="dateAjoutEnErreur ? 'true' : null"
-              [attr.aria-describedby]="dateAjoutEnErreur ? 'erreur_dateAjout' : null"
-              aria-required="true"
-            />
-            @if (dateAjoutEnErreur) {
-              <span class="pec-champ__err" id="erreur_dateAjout" data-cy="erreur-dateAjout" jhiTranslate="entity.validation.required"
-                >Ce champ est obligatoire.</span
-              >
-            }
+            <jhi-champ-date-heure nom="dateAjout" formControlName="dateAjout" obligatoire [erreur]="dateAjoutEnErreur" />
           </div>
 
           @let demandeRef = editForm.controls.demande;

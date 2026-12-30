@@ -14,6 +14,7 @@ import { UserService } from 'app/fonctionnalites/user/service/user.service';
 import { IUser } from 'app/fonctionnalites/user/user.model';
 import { AlertError } from 'app/shared/alert';
 import { ConfirmService } from 'app/shared/confirm';
+import { ChampDateHeure } from 'app/shared/formulaire/champ-date-heure';
 import { focaliserPremierChampEnErreur } from 'app/shared/formulaire/champ-en-erreur';
 import { TranslateDirective } from 'app/shared/language';
 
@@ -30,7 +31,7 @@ const OPTIONS_PAR_LISTE = 500;
 @Component({
   selector: 'jhi-tache-update',
   templateUrl: './tache-update.html',
-  imports: [TranslateDirective, TranslatePipe, FontAwesomeModule, AlertError, ReactiveFormsModule],
+  imports: [TranslateDirective, TranslatePipe, FontAwesomeModule, AlertError, ReactiveFormsModule, ChampDateHeure],
 })
 export class TacheUpdate implements OnInit {
   readonly isSaving = signal(false);

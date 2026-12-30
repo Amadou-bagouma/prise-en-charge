@@ -64,16 +64,13 @@ public class TacheQueryService extends QueryService<Tache> {
         return tacheRepository.count(specification);
     }
 
-    /** Ecarte les taches dont le dossier releve d'une autre region : celle de la direction de son agent. */
+    /** Ecarte les taches dont le dossier releve d'une autre region. */
     private static Specification<Tache> dansLaRegion(Long regionId) {
         if (regionId == null) {
             return Specification.unrestricted();
         }
         return (root, query, builder) ->
-            builder.equal(
-                root.join(Tache_.demande).join(DemandePriseEnCharge_.agent).join(Agent_.direction).join(Direction_.region).get(Region_.id),
-                regionId
-            );
+            builder.equal(root.join(Tache_.demande).join(DemandePriseEnCharge_.region).get(Region_.id), regionId);
     }
 
     /**

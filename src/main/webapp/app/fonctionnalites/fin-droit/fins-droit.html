@@ -222,6 +222,9 @@
                     <span class="pec-badge" [ngClass]="'pec-badge--' + tonEtat(f.etat)">
                       <span class="pec-badge__pt"></span><span>{{ libelleEtat(f.etat) }}</span>
                     </span>
+                    @if (f.decisionReintegration) {
+                      <span class="fd-second">Décision {{ f.decisionReintegration }}</span>
+                    }
                     @if (f.motifCloture) {
                       <span class="fd-second">{{ f.motifCloture }}</span>
                     }

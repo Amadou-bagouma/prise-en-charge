@@ -155,9 +155,10 @@
     },
     "reintegration": {
       "age": {
-        "limite": "A child who has reached the age limit cannot be reinstated."
+        "limite": "A child who has reached the age limit cannot be reinstated.",
+        "retraite": "An agent who has reached retirement age cannot be reinstated."
       },
-      "disponibilite": "This agent is not on leave of absence."
+      "sansfindroit": "This agent has no applied end of entitlement to lift."
     },
     "type": {
       "invalide": "This cause does not apply to this person."

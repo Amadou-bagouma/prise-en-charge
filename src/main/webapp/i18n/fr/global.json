@@ -138,8 +138,10 @@
     "saisie": {
       "incompleteTitre": "L’enregistrement n’est pas possible",
       "incompleteTexte": "Complétez ou corrigez les champs signalés ci-dessous.",
-      "dateInvalide": "Saisissez une date valide, au format aaaa-mm-jj, ou utilisez le calendrier.",
-      "formatDate": "aaaa-mm-jj",
+      "dateInvalide": "Saisissez une date valide, au format jj-mm-aa, ou utilisez le calendrier.",
+      "dateHeureInvalide": "Indiquez une date (jj-mm-aa) et une heure (hh:mm) valides.",
+      "heure": "Heure",
+      "formatDate": "jj-mm-aa",
       "ouvrirCalendrier": "Ouvrir le calendrier",
       "retirerPhoto": "Retirer la photo",
       "retour": "Retour"

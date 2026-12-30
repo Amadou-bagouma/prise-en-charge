@@ -33,5 +33,6 @@ public record FinDroitDTO(
     Instant appliqueLe,
     Instant clotureLe,
     String cloturePar,
-    String motifCloture
+    String motifCloture,
+    String decisionReintegration
 ) implements Serializable {}

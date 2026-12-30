@@ -13,10 +13,12 @@ import com.mycompany.myapp.security.ActionsConstants;
 import com.mycompany.myapp.security.AuthoritiesConstants;
 import com.mycompany.myapp.service.CacheComptes;
 import com.mycompany.myapp.service.Parametres;
+import java.text.Normalizer;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import org.slf4j.Logger;
@@ -133,6 +135,10 @@ public class InitData {
         HABILITATIONS.put(ActionsConstants.DEMANDE_IMPRIMER, "Imprimer l'attestation de prise en charge d'une demande validee.");
         HABILITATIONS.put(ActionsConstants.DEMANDE_NOTIFIER, "Editer la notification de decision a remettre a l'agent.");
         HABILITATIONS.put(ActionsConstants.DEMANDE_EXPORTER, "Exporter la liste des demandes au format tableur ou PDF.");
+        HABILITATIONS.put(
+            ActionsConstants.DEMANDE_TOUS_AGENTS,
+            "Voir les agents et ayants droit de toutes les regions, pour ouvrir une demande a leur nom. Les etablissements restent ceux de la region du compte."
+        );
 
         // -------------------------------------------------- pieces justificatives
         HABILITATIONS.put(ActionsConstants.PIECE_CONSULTER, "Consulter les pieces jointes a un dossier.");
@@ -226,6 +232,45 @@ public class InitData {
     );
 
     /**
+     * Ouvrir une demande et suivre son circuit : pour tout agent ou ayant droit du pays, dans les
+     * seuls etablissements de sante de la region du compte.
+     */
+    private static final List<String> SAISIE_DES_DEMANDES = List.of(
+        // En lecture seule, et pour le seul formulaire de demande : il y choisit l'assure
+        // (agent ou ayant droit), l'etablissement et le type de soin. Le module
+        // Beneficiaires et les ecrans du referentiel ne lui sont pas ouverts.
+        ActionsConstants.AGENT_CONSULTER,
+        ActionsConstants.AYANT_DROIT_CONSULTER,
+        ActionsConstants.REFERENTIEL_CONSULTER,
+        ActionsConstants.DEMANDE_TOUS_AGENTS,
+        ActionsConstants.DEMANDE_CONSULTER,
+        ActionsConstants.DEMANDE_CREER,
+        ActionsConstants.DEMANDE_MODIFIER,
+        ActionsConstants.DEMANDE_SOUMETTRE,
+        ActionsConstants.DEMANDE_RESOUMETTRE,
+        ActionsConstants.DEMANDE_ANNULER,
+        ActionsConstants.DEMANDE_IMPRIMER,
+        ActionsConstants.DEMANDE_EXPORTER,
+        ActionsConstants.PIECE_CONSULTER,
+        ActionsConstants.PIECE_AJOUTER,
+        ActionsConstants.PIECE_MODIFIER,
+        ActionsConstants.PIECE_SUPPRIMER,
+        ActionsConstants.TACHE_PRENDRE_EN_CHARGE,
+        ActionsConstants.TACHE_RELACHER,
+        ActionsConstants.TACHE_CLOTURER
+    );
+
+    /**
+     * Le secretaire medical : il ouvre des demandes pour tout agent du pays, dans les seuls
+     * etablissements de sa region.
+     */
+    private static final ProfilType SECRETAIRE_MEDICAL = new ProfilType(
+        "Secretaire Medical",
+        "Fait et soumet les demandes de prise en charge pour les agents de toutes les regions, dans les etablissements de sante de la sienne.",
+        concatener(SOCLE, SAISIE_DES_DEMANDES)
+    );
+
+    /**
      * Les profils que l'application pose si elle ne les trouve pas.
      *
      * <p>Ils correspondent aux postes reellement tenus : celui qui saisit, celui qui controle,
@@ -237,32 +282,7 @@ public class InitData {
         new ProfilType(
             "Gestionnaire",
             "Fait et soumet les demandes de prise en charge, et suit leur circuit. Profil par defaut. N'a acces ni aux beneficiaires, ni aux referentiels, ni aux profils. Peut annuler une demande, pas la supprimer.",
-            concatener(
-                SOCLE,
-                List.of(
-                    // En lecture seule, et pour le seul formulaire de demande : il y choisit l'assure
-                    // (agent ou ayant droit), l'etablissement et le type de soin. Le module
-                    // Beneficiaires et les ecrans du referentiel ne lui sont pas ouverts.
-                    ActionsConstants.AGENT_CONSULTER,
-                    ActionsConstants.AYANT_DROIT_CONSULTER,
-                    ActionsConstants.REFERENTIEL_CONSULTER,
-                    ActionsConstants.DEMANDE_CONSULTER,
-                    ActionsConstants.DEMANDE_CREER,
-                    ActionsConstants.DEMANDE_MODIFIER,
-                    ActionsConstants.DEMANDE_SOUMETTRE,
-                    ActionsConstants.DEMANDE_RESOUMETTRE,
-                    ActionsConstants.DEMANDE_ANNULER,
-                    ActionsConstants.DEMANDE_IMPRIMER,
-                    ActionsConstants.DEMANDE_EXPORTER,
-                    ActionsConstants.PIECE_CONSULTER,
-                    ActionsConstants.PIECE_AJOUTER,
-                    ActionsConstants.PIECE_MODIFIER,
-                    ActionsConstants.PIECE_SUPPRIMER,
-                    ActionsConstants.TACHE_PRENDRE_EN_CHARGE,
-                    ActionsConstants.TACHE_RELACHER,
-                    ActionsConstants.TACHE_CLOTURER
-                )
-            )
+            concatener(SOCLE, SAISIE_DES_DEMANDES)
         ),
         new ProfilType(
             "Verificateur RH",
@@ -501,6 +521,7 @@ public class InitData {
                 creerLesParametresManquants();
                 creerLesHabilitationsManquantes();
                 creerLesProfilsManquants();
+                poserLeSecretaireMedical();
                 completerLeSuperAdmin();
                 repercuterSurLesTitulaires();
             });
@@ -609,7 +630,7 @@ public class InitData {
         new ParametreSocle(
             Parametres.TELEPHONE_DIRECTION_GENERALE,
             "Telephone de la direction generale",
-            "Imprime au pied des cartes, pour qui trouve une carte perdue.",
+            "Numero de la direction generale. Il ne figure plus sur les cartes.",
             "20728500",
             TypeParametre.TEXTE
         ),
@@ -721,6 +742,37 @@ public class InitData {
         if (crees == 0) {
             LOG.debug("Profils types : tous deja presents");
         }
+    }
+
+    /**
+     * Cree le profil du secretaire medical, ou complete celui que l'administration a compose.
+     *
+     * <p>Il est reconnu sans tenir compte des accents ni des majuscules : le chercher sous une
+     * seule orthographe en creerait un second a cote du profil deja attribue.
+     */
+    private void poserLeSecretaireMedical() {
+        List<Profil> existants = profilRepository
+            .findAll()
+            .stream()
+            .filter(profil -> sansAccents(profil.getNom()).equals(sansAccents(SECRETAIRE_MEDICAL.nom())))
+            .toList();
+        if (existants.isEmpty()) {
+            Profil profil = new Profil();
+            profil.setNom(SECRETAIRE_MEDICAL.nom());
+            profil.setDescription(SECRETAIRE_MEDICAL.description());
+            profil.setAuthorities(resoudre(SECRETAIRE_MEDICAL.habilitations()));
+            profilRepository.save(profil);
+            LOG.info("Profil « {} » cree avec {} habilitation(s)", profil.getNom(), profil.getAuthorities().size());
+        }
+        for (Profil existant : existants) {
+            profilRepository
+                .findOneWithAuthoritiesByNom(existant.getNom())
+                .ifPresent(profil -> completer(profil, SECRETAIRE_MEDICAL.habilitations()));
+        }
+    }
+
+    private static String sansAccents(String nom) {
+        return nom == null ? "" : Normalizer.normalize(nom, Normalizer.Form.NFD).replaceAll("\\p{M}", "").strip().toLowerCase(Locale.ROOT);
     }
 
     /**

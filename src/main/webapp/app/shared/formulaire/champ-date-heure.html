@@ -1,0 +1,50 @@
+<div class="pec-form__date">
+  <input
+    type="text"
+    class="pec-champ__ctrl"
+    [id]="'field_' + nom()"
+    [name]="nom()"
+    [attr.data-cy]="nom()"
+    [formControl]="date"
+    ngbDatepicker
+    #dp="ngbDatepicker"
+    [placeholder]="'entity.saisie.formatDate' | translate"
+    [attr.aria-required]="obligatoire() ? 'true' : null"
+    [attr.aria-invalid]="erreur() ? 'true' : null"
+    [attr.aria-describedby]="idErreur()"
+    (blur)="quitter()"
+  />
+  <button
+    type="button"
+    class="pec-btn pec-btn--secondaire"
+    [disabled]="date.disabled"
+    (click)="dp.toggle()"
+    [attr.aria-label]="'entity.saisie.ouvrirCalendrier' | translate"
+  >
+    <fa-icon icon="calendar-alt" />
+  </button>
+  <input
+    type="text"
+    class="pec-champ__ctrl pec-form__heure"
+    [name]="nom() + 'Heure'"
+    [attr.data-cy]="nom() + 'Heure'"
+    [formControl]="heure"
+    autocomplete="off"
+    maxlength="5"
+    placeholder="hh:mm"
+    [attr.aria-label]="'entity.saisie.heure' | translate"
+    [attr.aria-required]="obligatoire() ? 'true' : null"
+    [attr.aria-invalid]="erreur() ? 'true' : null"
+    [attr.aria-describedby]="idErreur()"
+    (blur)="quitter()"
+  />
+</div>
+@if (erreur()) {
+  <span class="pec-champ__err" [id]="'erreur_' + nom()" [attr.data-cy]="'erreur-' + nom()">
+    @if (incomplet()) {
+      <span jhiTranslate="entity.saisie.dateHeureInvalide">Indiquez une date (jj-mm-aa) et une heure (hh:mm) valides.</span>
+    } @else {
+      <span jhiTranslate="entity.validation.required">Ce champ est obligatoire.</span>
+    }
+  </span>
+}

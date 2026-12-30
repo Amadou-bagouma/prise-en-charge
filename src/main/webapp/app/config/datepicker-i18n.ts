@@ -1,16 +1,13 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { NgbDateStruct, NgbDatepickerI18n } from '@ng-bootstrap/ng-bootstrap/datepicker';
-import { TranslateService } from '@ngx-translate/core';
 
 /**
- * Noms des mois et des jours des calendriers dans la langue choisie dans l'application
- * (francais par defaut), au lieu de l'anglais impose par LOCALE_ID.
+ * Noms des mois et des jours des calendriers, toujours en francais comme le format jj-mm-aa,
+ * au lieu de l'anglais impose par LOCALE_ID ou par la langue enregistree sur un compte.
  * Le navigateur fournit les noms (Intl), il n'y a donc pas de liste a maintenir.
  */
 @Injectable()
 export class DatepickerI18n extends NgbDatepickerI18n {
-  private readonly translateService = inject(TranslateService);
-
   getWeekdayLabel(weekday: number, width?: 'long' | 'short' | 'narrow'): string {
     // weekday : 1 = lundi ... 7 = dimanche. Le 1er janvier 2024 etait un lundi.
     const date = new Date(Date.UTC(2024, 0, weekday));
@@ -34,8 +31,7 @@ export class DatepickerI18n extends NgbDatepickerI18n {
   }
 
   private format(options: Intl.DateTimeFormatOptions, date: Date): string {
-    const langue = this.translateService.getCurrentLang() ?? 'fr';
-    return new Intl.DateTimeFormat(langue, { ...options, timeZone: 'UTC' }).format(date);
+    return new Intl.DateTimeFormat('fr', { ...options, timeZone: 'UTC' }).format(date);
   }
 }
 

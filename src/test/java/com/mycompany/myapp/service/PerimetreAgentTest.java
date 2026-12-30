@@ -1,11 +1,13 @@
 package com.mycompany.myapp.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
 import com.mycompany.myapp.domain.Region;
 import com.mycompany.myapp.domain.User;
+import com.mycompany.myapp.repository.AgentRepository;
 import com.mycompany.myapp.repository.UserRepository;
 import com.mycompany.myapp.security.ActionsConstants;
 import com.mycompany.myapp.security.AuthoritiesConstants;
@@ -25,6 +27,9 @@ class PerimetreAgentTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private AgentRepository agentRepository;
 
     @InjectMocks
     private PerimetreAgent perimetreAgent;
@@ -53,6 +58,37 @@ class PerimetreAgentTest {
         connecter(AuthoritiesConstants.ADMIN);
 
         assertThatCode(() -> perimetreAgent.exigerRegionDuCompte(2L)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void leSecretaireMedicalVoitToutAgentMaisNeSortPasDeSaRegionPourLeReste() {
+        connecter(ActionsConstants.DEMANDE_TOUS_AGENTS);
+        Region niamey = new Region();
+        niamey.setId(1L);
+        User compte = new User();
+        compte.setRegion(niamey);
+        when(userRepository.findOneWithAuthoritiesByLogin("awa")).thenReturn(Optional.of(compte));
+
+        assertThat(perimetreAgent.filtreRegionBeneficiaires()).isEmpty();
+        assertThatCode(() -> perimetreAgent.exigerBeneficiaireVisible(99L)).doesNotThrowAnyException();
+
+        assertThat(perimetreAgent.regionDesEtablissements()).contains(1L);
+        assertThat(perimetreAgent.filtreRegion().orElseThrow().getEquals()).isEqualTo(1L);
+        assertThat(perimetreAgent.regionDuNouveauDossier(99L).map(Region::getId)).contains(1L);
+        assertThatThrownBy(() -> perimetreAgent.exigerDansLaRegion(99L)).isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void sansLeDroitSurTousLesAgentsOnNeVoitQueCeuxDeSaRegion() {
+        connecter(ActionsConstants.DEMANDE_CREER);
+        Region niamey = new Region();
+        niamey.setId(1L);
+        User compte = new User();
+        compte.setRegion(niamey);
+        when(userRepository.findOneWithAuthoritiesByLogin("awa")).thenReturn(Optional.of(compte));
+
+        assertThat(perimetreAgent.filtreRegionBeneficiaires().orElseThrow().getEquals()).isEqualTo(1L);
+        assertThatThrownBy(() -> perimetreAgent.exigerBeneficiaireVisible(99L)).isInstanceOf(AccessDeniedException.class);
     }
 
     private static void connecter(String droit) {

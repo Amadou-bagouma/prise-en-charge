@@ -16,7 +16,7 @@ import { FinDroitDialog } from 'app/shared/fin-droit/fin-droit-dialog';
 import { FinDroitHistorique } from 'app/shared/fin-droit/fin-droit-historique';
 import { IFinDroit, TYPES_FIN_DROIT_AYANT_DROIT } from 'app/shared/fin-droit/fin-droit.model';
 import { DecisionFinDroit, FinDroitService } from 'app/shared/fin-droit/fin-droit.service';
-import { MotifDialog } from 'app/shared/fin-droit/motif-dialog';
+import { MotifDialog, SaisieMotif } from 'app/shared/fin-droit/motif-dialog';
 import { TranslateDirective } from 'app/shared/language';
 import { AccountService } from 'app/core/auth/account.service';
 import { Action } from 'app/shared/jhipster/actions.constants';
@@ -308,7 +308,7 @@ export class AyantDroitDetail {
     modalRef.componentInstance.intitule = `${this.identite()} — code ${ayantDroit.codeAyantDroit ?? ''}`;
     modalRef.componentInstance.explication = 'L’ayant droit redevient actif, à condition que son agent le soit.';
     modalRef.componentInstance.action = 'Réintégrer';
-    modalRef.closed.subscribe((motif: string) => {
+    modalRef.closed.subscribe(({ motif }: SaisieMotif) => {
       this.finDroitService.reintegrerAyantDroit(ayantDroit.id, motif).subscribe(() => this.rafraichirSituation(ayantDroit.id));
     });
   }
@@ -323,7 +323,7 @@ export class AyantDroitDetail {
     modalRef.componentInstance.intitule = `${finDroit.libelleType} — ${finDroit.dateEffet?.format('DD/MM/YYYY') ?? ''}`;
     modalRef.componentInstance.explication = 'Elle ne s’appliquera pas. Elle reste visible dans l’historique, comme annulée.';
     modalRef.componentInstance.action = 'Annuler la fin de droit';
-    modalRef.closed.subscribe((motif: string) => {
+    modalRef.closed.subscribe(({ motif }: SaisieMotif) => {
       this.finDroitService.annuler(finDroit.id!, motif).subscribe(() => this.chargerFinsDroit(ayantDroitId));
     });
   }

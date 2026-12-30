@@ -155,9 +155,10 @@
     },
     "reintegration": {
       "age": {
-        "limite": "Un enfant qui a atteint l'âge limite ne peut pas être réintégré."
+        "limite": "Un enfant qui a atteint l'âge limite ne peut pas être réintégré.",
+        "retraite": "Un agent qui a atteint l'âge de la retraite ne peut pas être réintégré."
       },
-      "disponibilite": "Cet agent n'est pas en disponibilité."
+      "sansfindroit": "Aucune fin de droit appliquée ne permet de réintégrer cet agent."
     },
     "type": {
       "invalide": "Cette cause ne s'applique pas à cette personne."

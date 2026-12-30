@@ -78,12 +78,19 @@
             name="dateNaissance"
             ngbDatepicker
             #dateNaissanceDp="ngbDatepicker"
+            [maxDate]="aujourdhui"
+            [placeholder]="'entity.saisie.formatDate' | translate"
             formControlName="dateNaissance"
           />
           <button type="button" class="btn btn-secondary" (click)="dateNaissanceDp.toggle()" aria-label="Choisir une date">
             <fa-icon icon="calendar-alt" />
           </button>
         </div>
+        @if (editForm.controls.dateNaissance.invalid && editForm.controls.dateNaissance.touched) {
+          <span class="pec-champ__err" data-cy="erreur-dateNaissance" jhiTranslate="entity.saisie.dateInvalide"
+            >Saisissez une date valide, au format jj-mm-aa, ou utilisez le calendrier.</span
+          >
+        }
       </div>
 
       <div class="jhi-field">

@@ -24,6 +24,8 @@ export interface IFinDroit {
   clotureLe?: dayjs.Dayjs | null;
   cloturePar?: string | null;
   motifCloture?: string | null;
+  /** La décision qui a réintégré l'agent, quand la fin de droit est levée. */
+  decisionReintegration?: string | null;
 }
 
 /** Une cause de fin de droit proposée au choix, avec ce qu'elle entraîne. */
@@ -54,7 +56,7 @@ export const TYPES_FIN_DROIT_AGENT: TypeFinDroit[] = [
   { valeur: 'FIN_CONTRAT', libelle: 'Fin de contrat', consequence: 'Radié des effectifs, ainsi que ses ayants droit.' },
   {
     valeur: 'DISPONIBILITE',
-    libelle: 'Mise en disponibilité',
+    libelle: 'Disponibilité',
     consequence: 'Droits suspendus, pour lui et ses ayants droit, jusqu’à sa réintégration. Les cartes restent valables.',
     temporaire: true,
   },

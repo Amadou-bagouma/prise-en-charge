@@ -242,8 +242,8 @@ public class AgentResource {
             siens.setEquals(sien);
             criteria.setId(siens);
         });
-        // Hors administration, un compte ne voit que sa region : meme regle, meme moment.
-        perimetreAgent.filtreRegion().ifPresent(criteria::setRegionId);
+        // Hors administration, un compte ne voit que sa region, sauf s'il ouvre des demandes pour tout agent.
+        perimetreAgent.filtreRegionBeneficiaires().ifPresent(criteria::setRegionId);
 
         Page<AgentDTO> page = agentQueryService.findByCriteria(criteria, pageable, motCle, sansPhoto);
         HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), page);
@@ -267,8 +267,8 @@ public class AgentResource {
             siens.setEquals(sien);
             criteria.setId(siens);
         });
-        // Hors administration, un compte ne voit que sa region : meme regle, meme moment.
-        perimetreAgent.filtreRegion().ifPresent(criteria::setRegionId);
+        // Hors administration, un compte ne voit que sa region, sauf s'il ouvre des demandes pour tout agent.
+        perimetreAgent.filtreRegionBeneficiaires().ifPresent(criteria::setRegionId);
         return ResponseEntity.ok().body(agentQueryService.countByCriteria(criteria, motCle));
     }
 
@@ -283,7 +283,7 @@ public class AgentResource {
     public ResponseEntity<AgentDTO> getAgent(@PathVariable("id") Long id) {
         LOG.debug("REST request to get Agent : {}", id);
         // Une adresse tapee a la main ne doit pas ouvrir la fiche d'un autre.
-        perimetreAgent.exigerDansLePerimetre(id);
+        perimetreAgent.exigerBeneficiaireVisible(id);
         Optional<AgentDTO> agentDTO = agentService.findOne(id);
         return ResponseUtil.wrapOrNotFound(agentDTO);
     }

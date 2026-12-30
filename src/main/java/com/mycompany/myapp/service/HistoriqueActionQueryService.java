@@ -109,7 +109,7 @@ public class HistoriqueActionQueryService extends QueryService<HistoriqueAction>
     }
 
     /**
-     * Les actions qui relevent d'une region : celles d'un dossier dont l'agent y releve, et celles
+     * Les actions qui relevent d'une region : celles d'un dossier qu'elle traite, et celles
      * qui visent directement un agent ou un ayant droit de cette region.
      *
      * <p>Les actions qui ne visent ni dossier ni beneficiaire - comptes, profils, referentiels -
@@ -119,9 +119,7 @@ public class HistoriqueActionQueryService extends QueryService<HistoriqueAction>
         return (root, query, builder) -> {
             Path<Long> regionDuDossier = root
                 .join(HistoriqueAction_.demande, JoinType.LEFT)
-                .join(DemandePriseEnCharge_.agent, JoinType.LEFT)
-                .join(Agent_.direction, JoinType.LEFT)
-                .join(Direction_.region, JoinType.LEFT)
+                .join(DemandePriseEnCharge_.region, JoinType.LEFT)
                 .get(Region_.id);
 
             Subquery<Long> agents = query.subquery(Long.class);

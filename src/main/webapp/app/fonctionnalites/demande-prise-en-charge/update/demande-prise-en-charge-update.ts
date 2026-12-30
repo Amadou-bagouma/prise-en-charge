@@ -38,6 +38,9 @@ import { DemandePriseEnChargeFormGroup, DemandePriseEnChargeFormService } from '
  */
 const OPTIONS_PAR_LISTE = 500;
 
+/** Qui saisit une demande choisit parmi les agents de tout le pays : c'est la plus grande page que rende le serveur. */
+const AGENTS_PAR_LISTE = 2000;
+
 @Component({
   selector: 'jhi-demande-prise-en-charge-update',
   templateUrl: './demande-prise-en-charge-update.html',
@@ -230,7 +233,7 @@ export class DemandePriseEnChargeUpdate implements OnInit {
     // ne rend que la premiere page du serveur, et les agents au-dela n'apparaissaient nulle part
     // — impossible d'ouvrir un dossier a leur nom, sans que rien ne le signale.
     this.agentService
-      .query({ size: OPTIONS_PAR_LISTE, sort: ['matricule,asc'] })
+      .query({ size: AGENTS_PAR_LISTE, sort: ['matricule,asc'], sansPhoto: true })
       .pipe(map((res: HttpResponse<IAgent[]>) => res.body ?? []))
       .pipe(map((agents: IAgent[]) => this.agentService.addAgentToCollectionIfMissing<IAgent>(agents, this.demandePriseEnCharge?.agent)))
       .subscribe((agents: IAgent[]) => this.agentsSharedCollection.set(agents));

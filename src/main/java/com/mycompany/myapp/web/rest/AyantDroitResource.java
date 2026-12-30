@@ -243,8 +243,8 @@ public class AyantDroitResource {
             siens.setEquals(sien);
             criteria.setAgentId(siens);
         });
-        // Hors administration, un compte ne voit que sa region : meme regle, meme moment.
-        perimetreAgent.filtreRegion().ifPresent(criteria::setRegionId);
+        // Hors administration, un compte ne voit que sa region, sauf s'il ouvre des demandes pour tout agent.
+        perimetreAgent.filtreRegionBeneficiaires().ifPresent(criteria::setRegionId);
 
         Page<AyantDroitDTO> page = ayantDroitQueryService.findByCriteria(criteria, pageable, matriculeAgent, sansPhoto);
         HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), page);
@@ -268,8 +268,8 @@ public class AyantDroitResource {
             siens.setEquals(sien);
             criteria.setAgentId(siens);
         });
-        // Hors administration, un compte ne voit que sa region : meme regle, meme moment.
-        perimetreAgent.filtreRegion().ifPresent(criteria::setRegionId);
+        // Hors administration, un compte ne voit que sa region, sauf s'il ouvre des demandes pour tout agent.
+        perimetreAgent.filtreRegionBeneficiaires().ifPresent(criteria::setRegionId);
         return ResponseEntity.ok().body(ayantDroitQueryService.countByCriteria(criteria, matriculeAgent));
     }
 
@@ -306,7 +306,7 @@ public class AyantDroitResource {
         ayantDroitService
             .findOne(id)
             .ifPresent(ayantDroit ->
-                perimetreAgent.exigerDansLePerimetre(ayantDroit.getAgent() == null ? null : ayantDroit.getAgent().getId())
+                perimetreAgent.exigerBeneficiaireVisible(ayantDroit.getAgent() == null ? null : ayantDroit.getAgent().getId())
             );
         Optional<AyantDroitDTO> ayantDroitDTO = ayantDroitService.findOne(id);
         return ResponseUtil.wrapOrNotFound(ayantDroitDTO);

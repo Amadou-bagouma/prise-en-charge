@@ -37,8 +37,7 @@ public interface DemandePriseEnChargeRepository
             "left join demande.gestionnaireCreateur createur " +
             "left join demande.assigneA assigne " +
             "left join demande.agent agent " +
-            "left join agent.direction direction " +
-            "left join direction.region region " +
+            "left join demande.region region " +
             "where demande.dateCreation >= :dateDebut and demande.dateCreation <= :dateFin " +
             "and (:utilisateurId is null or createur.id = :utilisateurId or assigne.id = :utilisateurId) " +
             "and (:agentId is null or agent.id = :agentId) " +

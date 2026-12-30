@@ -124,18 +124,15 @@ public class DemandePriseEnChargeResource {
     }
 
     /**
-     * Refuse d'agir sur une demande dont l'agent releve d'une autre region que celle du compte.
+     * Refuse d'agir sur une demande traitee par une autre region que celle du compte.
      *
      * <p>Les listes sont deja bornees a la region ; ce controle couvre les adresses tapees a la
      * main et les actions du circuit, qui designent le dossier par son seul identifiant.
      */
     private void exigerDemandeDansLaRegion(Long id) {
-        if (id == null || perimetreAgent.regionDuCompteCourant().isEmpty()) {
-            return;
+        if (!perimetreAgent.estBorne()) {
+            perimetreAgent.exigerDemandeDansLePerimetre(id);
         }
-        demandePriseEnChargeRepository
-            .findById(id)
-            .ifPresent(demande -> perimetreAgent.exigerDansLaRegion(demande.getAgent() == null ? null : demande.getAgent().getId()));
     }
 
     /**
@@ -147,7 +144,7 @@ public class DemandePriseEnChargeResource {
             perimetreAgent.exigerDansLePerimetre(demande.getAgent() == null ? null : demande.getAgent().getId());
             return;
         }
-        perimetreAgent.exigerDansLaRegion(demande.getAgent() == null ? null : demande.getAgent().getId());
+        perimetreAgent.exigerDemandeDansLePerimetre(demande.getId());
         Long restrictToUserId = restrictToUserIdUnlessAdminOrValidateur();
         if (restrictToUserId == null) {
             return;
@@ -172,7 +169,9 @@ public class DemandePriseEnChargeResource {
         @Valid @RequestBody DemandePriseEnChargeDTO demandePriseEnChargeDTO
     ) throws URISyntaxException {
         LOG.debug("REST request to save DemandePriseEnCharge : {}", demandePriseEnChargeDTO);
-        perimetreAgent.exigerDansLaRegion(demandePriseEnChargeDTO.getAgent() == null ? null : demandePriseEnChargeDTO.getAgent().getId());
+        perimetreAgent.exigerBeneficiaireVisible(
+            demandePriseEnChargeDTO.getAgent() == null ? null : demandePriseEnChargeDTO.getAgent().getId()
+        );
         exigerEtablissementDeLaRegion(demandePriseEnChargeDTO);
         if (demandePriseEnChargeDTO.getId() != null) {
             throw new BadRequestAlertException("A new demandePriseEnCharge cannot already have an ID", ENTITY_NAME, "idexists");
@@ -201,7 +200,9 @@ public class DemandePriseEnChargeResource {
     ) throws URISyntaxException {
         LOG.debug("REST request to update DemandePriseEnCharge : {}, {}", id, demandePriseEnChargeDTO);
         exigerDemandeDansLaRegion(id);
-        perimetreAgent.exigerDansLaRegion(demandePriseEnChargeDTO.getAgent() == null ? null : demandePriseEnChargeDTO.getAgent().getId());
+        perimetreAgent.exigerBeneficiaireVisible(
+            demandePriseEnChargeDTO.getAgent() == null ? null : demandePriseEnChargeDTO.getAgent().getId()
+        );
         exigerEtablissementDeLaRegion(demandePriseEnChargeDTO);
         if (demandePriseEnChargeDTO.getId() == null) {
             throw new BadRequestAlertException("Invalid id", ENTITY_NAME, "idnull");
@@ -239,6 +240,9 @@ public class DemandePriseEnChargeResource {
     ) throws URISyntaxException {
         LOG.debug("REST request to partial update DemandePriseEnCharge partially : {}, {}", id, demandePriseEnChargeDTO);
         exigerDemandeDansLaRegion(id);
+        if (demandePriseEnChargeDTO.getAgent() != null) {
+            perimetreAgent.exigerBeneficiaireVisible(demandePriseEnChargeDTO.getAgent().getId());
+        }
         exigerEtablissementDeLaRegion(demandePriseEnChargeDTO);
         if (demandePriseEnChargeDTO.getId() == null) {
             throw new BadRequestAlertException("Invalid id", ENTITY_NAME, "idnull");

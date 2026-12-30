@@ -112,7 +112,7 @@ public class DemandePriseEnChargeCriteria implements Serializable, Criteria {
 
     private LongFilter assigneAId;
 
-    /** La region de la direction de l'agent concerne : borne un compte a sa region. */
+    /** La region qui traite le dossier : borne un compte a sa region. */
     private LongFilter regionId;
 
     private Boolean distinct;

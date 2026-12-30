@@ -200,36 +200,16 @@
               ><span jhiTranslate="peccnssApp.notification.dateCreation">Date de création</span>
               <span class="pec-champ__req" aria-hidden="true">*</span></label
             >
-            <input
-              type="datetime-local"
-              class="pec-champ__ctrl"
-              name="dateCreation"
-              id="field_dateCreation"
-              data-cy="dateCreation"
-              formControlName="dateCreation"
-              [attr.aria-invalid]="dateCreationEnErreur ? 'true' : null"
-              [attr.aria-describedby]="dateCreationEnErreur ? 'erreur_dateCreation' : null"
-              aria-required="true"
-            />
-            @if (dateCreationEnErreur) {
-              <span class="pec-champ__err" id="erreur_dateCreation" data-cy="erreur-dateCreation" jhiTranslate="entity.validation.required"
-                >Ce champ est obligatoire.</span
-              >
-            }
+            <jhi-champ-date-heure nom="dateCreation" formControlName="dateCreation" obligatoire [erreur]="dateCreationEnErreur" />
           </div>
 
-          <div class="pec-champ pec-champ--mono">
+          @let dateLectureRef = editForm.controls.dateLecture;
+          @let dateLectureEnErreur = dateLectureRef.invalid && (dateLectureRef.dirty || dateLectureRef.touched);
+          <div class="pec-champ pec-champ--mono" [class.pec-champ--erreur]="dateLectureEnErreur">
             <label class="pec-champ__lib" for="field_dateLecture"
               ><span jhiTranslate="peccnssApp.notification.dateLecture">Date de lecture</span></label
             >
-            <input
-              type="datetime-local"
-              class="pec-champ__ctrl"
-              name="dateLecture"
-              id="field_dateLecture"
-              data-cy="dateLecture"
-              formControlName="dateLecture"
-            />
+            <jhi-champ-date-heure nom="dateLecture" formControlName="dateLecture" [erreur]="dateLectureEnErreur" />
           </div>
 
           <div class="form-check pec-form__pleine">

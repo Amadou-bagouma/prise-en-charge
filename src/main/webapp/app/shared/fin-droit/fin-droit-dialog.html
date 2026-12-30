@@ -46,6 +46,7 @@
             [attr.aria-invalid]="soumis() && !date()"
             ngbDatepicker
             #dateDp="ngbDatepicker"
+            placeholder="jj-mm-aa"
             [ngModel]="dateEffet()"
             (ngModelChange)="dateEffet.set($event)"
           />
